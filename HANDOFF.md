@@ -8,13 +8,13 @@
 
 **Déploiement fait** (dépôt, D1, Worker, secrets, collecte, briefing). Suite, avec MOH :
 
-1. **Faire lire à MOH le premier briefing** (14/11, sans dossiers donc générique) et créer
-   avec lui ses 5 à 10 premiers dossiers avec état des lieux : c'est ce qui rend le briefing utile.
-2. Pourquoi `gemini-3.6-flash` et pas `3.8-flash` (premier de la liste) ? Probablement quota ou
-   indisponibilité au palier gratuit : regarder le repli dans `shared/` et l'onglet AI Studio.
-3. **Vérifier en production** : connexion, fil, mode terminal, PWA sur son téléphone (service
-   worker jamais testé), un appel MCP réel (le jeton est chez lui : lui faire lancer le `curl`).
-4. **Brancher le MCP** dans Claude Code / Claude Desktop (README §5).
+1. **Bug de prompt constaté sur le 1er briefing réel** : avec 0 dossier, Gemini a quand même
+   rempli « Dossiers suivis » avec des dossiers inventés (Ukraine, Indo-Pacifique…). Corriger
+   `shared/src/prompts.ts` (l. 45 et 75) : sans dossier, omettre la section. Ajouter un test.
+2. **Créer avec MOH ses 5 à 10 premiers dossiers** (avec état des lieux) : c'est ce qui rend le
+   briefing utile.
+3. Pourquoi `gemini-3.6-flash` et pas `3.8-flash` ? Probablement quota au palier gratuit.
+4. Reste à vérifier : PWA installée sur son téléphone (service worker jamais testé).
 
 Ensuite : relire avec lui un briefing fait **avec** dossiers pour ajuster `shared/src/prompts.ts`.
 
@@ -31,6 +31,8 @@ Hors du dossier `worker`, les commandes wrangler demandent `--name veille-geopo`
 - Secrets Worker : `APP_PASSPHRASE`, `SESSION_SECRET`, `INGEST_TOKEN`, `MCP_TOKEN`. `GEMINI_API_KEY`. Secrets
   GitHub : `VEILLE_API_URL`, `VEILLE_INGEST_TOKEN`, `GEMINI_API_KEY`. `SESSION_SECRET` et `INGEST_TOKEN` générés par Claude sans affichage :
   personne ne les connaît, il suffit d'en régénérer si besoin.
+- **MCP branché** dans Claude Desktop (connecteur `veille`, URL `/mcp/<jeton>`), appel réel OK.
+  `MCP_TOKEN` régénéré par Claude sans affichage, copié dans le presse-papiers de MOH.
 - Prod : 1re collecte 854 articles (40 sources, 0 échec), 1er briefing réel OK
   (`gemini-3.6-flash`, 350 articles, 0 dossier). 62 tests verts, typecheck propre.
 
@@ -44,7 +46,10 @@ Hors du dossier `worker`, les commandes wrangler demandent `--name veille-geopo`
 > la phrase de passe était obligatoire : expliqué (URL publique, quota Gemini, écriture en base),
 > il l'a gardée. Clé Gemini posée par MOH (Worker + GitHub). Collecte et Briefing lancés à la
 > main : succès. Le DNS de la box de MOH est tombé pendant le run : contourné avec
-> `curl --resolve` + `dig @1.1.1.1`. Reste : vérifs en prod, MCP, dossiers.
+> `curl --resolve` + `dig @1.1.1.1`. MOH s'est connecté à l'app : OK. Connecteur MCP : échec
+> « inscription OAuth » car la PWA répondait 200 sur `/.well-known/*` → 404 JSON ajoutés
+> (`run_worker_first` + routes, test). MOH avait aussi mis un mot de passe au lieu du jeton :
+> jeton régénéré, connecteur OK, briefing lu via MCP.
 
 > **14 novembre 2026 (fin) — mode terminal, commit initial, reprise de session.**
 > MOH voulait un outil « terminal, facilement utilisable et optimisé » : précisé par question, il
