@@ -106,5 +106,7 @@ export const sujetsEntrantSchema = z.object({
   apports: z.array(z.object({ articleId: z.string().length(16), apport: z.string().max(600).nullable() })).max(500).default([]),
   /** Sujets liés (mêmes acteurs, autre épisode) : remplace la liste enregistrée du sujet. */
   liens: z.array(z.object({ id: z.string().min(1).max(40), lies: z.array(z.string().min(1).max(40)).max(5) })).max(1000).default([]),
+  /** Tri géopolitique : horsChamp = faits divers, sport, culture… (masqué du fil, jamais supprimé). */
+  tri: z.array(z.object({ articleId: z.string().length(16), horsChamp: z.boolean() })).max(1000).default([]),
 });
 export type SujetsEntrant = z.infer<typeof sujetsEntrantSchema>;

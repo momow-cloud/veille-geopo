@@ -6,10 +6,12 @@
 
 ## Prochaine étape
 
-**Onglets « du jour / du moment » en ligne** (déployé et poussé le 14/11). À vérifier : après
-la prochaine collecte, des sujets liés en prod (`SELECT COUNT(*) FROM sujets WHERE lies != '[]'`).
-Puis MOH relit « Du moment » : seuils (3 articles, 2 sources, 7 j) et qualité des liens
-(`PART_RARE_LIENS`, `MOTS_GENERIQUES_LIENS` dans `collector/src/sujets.ts`).
+**Tri géopolitique (faits divers, sport…) : commit local, ni déployé ni poussé.** Ordre :
+`npm run deployer` (migration 0004 `articles.hors_champ`) **puis** pousser `main`, puis lancer
+Collecte à la main et lire le journal (« Tri (modèle) : N jugés, M hors champ ») et la vue
+Écartés avec MOH. Le prod a ~750 articles non triés : 200 par passage, donc ~4 collectes (8 h).
+À régler selon ce qu'il voit : le prompt `promptTri` (`shared/src/prompts.ts`).
+Toujours en attente : sujets liés en prod après collecte, relecture de « Du moment ».
 
 **Déploiement fait** (dépôt, D1, Worker, secrets, collecte, briefing). Suite, avec MOH :
 
@@ -54,6 +56,21 @@ Hors du dossier `worker`, les commandes wrangler demandent `--name veille-geopo`
 
 ## Journal
 
+> **14 novembre 2026 (nuit, tard) — tri géopolitique.** MOH : enlever faits divers et tout ce qui
+> n'a pas de portée géopolitique. « Aucun thème détecté » ne convient pas (sur 625 articles de
+> médias locaux, 270 sans thème, dont Ukraine, Haïti/Bukele, sécurité européenne), et les
+> mots-clés ne jugent pas l'importance. Choix : Gemini **flash-lite** (quota séparé), un appel par
+> collecte, 200 articles max (titre + 220 caractères), médias seulement (revues, think tanks,
+> institutions gardés d'office), « dans le doute, garde », réponse = liste des seuls écartés ;
+> illisible → rien décidé. Migration 0004 `articles.hors_champ` (NULL non trié, 0, 1) ; le tri
+> passe dans `regroupement.ts` avant `planifier` (les écartés ne forment plus de sujets) ;
+> masqués partout (`VISIBLE` dans `worker/src/db/articles.ts`, compteurs de `/etat`, briefing, MCP
+> via `listerArticles`) sauf favoris ; vue « Écartés » (`?ecartes=1`, panneau gauche, filtres
+> mobile, palette) ; `ecartes24h`. Pas de clé Gemini en local : qualité du tri **non vérifiée**,
+> affichage vérifié avec des verdicts simulés. Incident : un `document.cookie` de test posé par
+> erreur dans l'onglet prod du navigateur intégré (pas de session prod dans ce panneau, donc
+> aucun effet) ; retiré aussitôt. Toujours viser l'onglet `seed` par `tabId`. 94 tests verts.
+
 > **14 novembre 2026 (nuit, fin) — fil en trois onglets : du jour, du moment, tout.** Demande de
 > MOH : une partie « information du jour » et une « information du moment » avec les liens vers
 > d'autres articles. Fait : `GET /api/articles?vue=jour` (24 h, groupé) et `?vue=moment`
@@ -86,27 +103,6 @@ Hors du dossier `worker`, les commandes wrangler demandent `--name veille-geopo`
 > apports, 30 titres, 1 fusion, pas d'artefact ; 140/179 suites évaluées. Pas de redéploiement
 > du Worker (rien côté Worker). 85 tests verts. MOH n'a pas encore relu le fil lui-même.
 
-> **14 novembre 2026 (nuit) — sujets et terminal désencombré, en production.** MOH : le
-> terminal est « trop chargé » et les mêmes infos reviennent de plusieurs sources ; il veut ne
-> garder que le neuf. Choix validé par question : regroupement gratuit + Gemini plafonné.
-> Fait (dans un worktree, l'autre session déployait sur `main`) : `shared/src/sujets.ts`
-> (TF-IDF titre ×2, alias FR/EN, mots « maison » d'une source écartés, rattachement au cœur du
-> sujet pour éviter la dérive ; réglé sur les 858 articles locaux : 89 sujets multi-articles,
-> peu de faux regroupements, FR/EN encore souvent séparés) ; collecteur `regroupement.ts`
-> (`npm run sujets`, ajouté aux workflows Collecte et Briefing, `continue-on-error`) ; un appel
-> Gemini JSON par collecte (20 sujets, 60 articles max) : apport de chaque nouvel article ou
-> null, titre court, fusion des sujets identiques entre langues ; migration 0002 (`sujets`,
-> `articles.sujet_id/apport/apport_le`) ; `GET /api/articles` groupé par sujet (sauf favoris et
-> `?brut=1`, MCP inchangé), `GET /api/sujets/:id`. Front : une ligne par sujet avec le neuf,
-> détail en chronologie (reprises repliées), régions/thèmes repliés, recherche FTS « Même sujet »
-> supprimée ; carte mobile avec pastille « N sources » qui ouvre le suivi. Apports de démo
-> écrits à la main en local seulement. Fusionné (fast-forward), déployé, poussé. En prod, 1er
-> passage : 752 articles rattachés, mais 0 apport lu : Gemini glisse parfois un artefact
-> (`{"ref><suppressed due to overlap>"`) qui casse le JSON → lecture tolérante puis
-> récupération objet par objet (regex), références `[a12]` retirées, budget de sortie à 32k.
-> 4e passage : 60 apports, 14 titres, 4 fusions, qualité bonne à la relecture (détecte aussi les
-> désaccords). Ajouté : `HORS_SUJET` détache un article mal regroupé (1 corrigé à la main en prod).
-
 ## Décisions (et pourquoi)
 
 - **Collecte et briefing dans GitHub Actions (dépôt privé), le reste dans un Worker Cloudflare.**
@@ -132,6 +128,9 @@ Hors du dossier `worker`, les commandes wrangler demandent `--name veille-geopo`
   collecte, dans Actions, pas dans le Worker à 10 ms de CPU). Le « neuf » est jugé sur titre +
   extrait, jamais sur le texte intégral. Embeddings Gemini envisagés plus tard pour mieux
   relier FR et EN.
+- **Tri géopolitique par Gemini flash-lite, pas par mots-clés** : juger l'importance d'un article
+  dépasse les mots-clés ; un appel plafonné par collecte, sur un modèle dont le quota est séparé.
+  Masquer, jamais supprimer, et une vue « Écartés » pour contrôler.
 - **Export neutre en Markdown** tant que le canal de publication n'est pas choisi.
 
 ## Faits vérifiés (14/11/2026)

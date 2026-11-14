@@ -2,7 +2,7 @@
  * Regroupement en sujets et « ce qu'il y a de neuf ». Fonctions pures, testables sans réseau.
  * Le script `regroupement.ts` les enchaîne avec l'API du Worker et Gemini.
  */
-import { regrouper, sujetsVoisins, type ArticleSujet, type ReponseApports, type SujetAEvaluer, type SujetsEntrant } from '@veille/shared';
+import { regrouper, sujetsVoisins, type ArticleATrier, type ArticleSujet, type ReponseApports, type SujetAEvaluer, type SujetsEntrant } from '@veille/shared';
 
 /** Plafonds par passage : le quota Gemini doit rester au briefing et à l'atelier. */
 export const MAX_SUJETS_PAR_APPEL = 30;
@@ -24,6 +24,10 @@ const MOTS_GENERIQUES_LIENS = new Set(
 
 export interface ArticleContexteSujet extends ArticleSujet {
   sourceId: string;
+  /** media, revue, think-tank, institution. */
+  sourceType?: string;
+  /** Tri géopolitique : null pas encore trié, 0 gardé, 1 hors champ. */
+  horsChamp?: number | null;
   sujetId: string | null;
   apport: string | null;
   apportLe: string | null;
@@ -42,6 +46,33 @@ export interface PlanSujets {
 
 const parDate = (a: { publieLe: string; id: string }, b: { publieLe: string; id: string }) =>
   a.publieLe.localeCompare(b.publieLe) || a.id.localeCompare(b.id);
+
+/** Articles triés par passage : le reste attend le suivant (les plus récents d'abord). */
+export const MAX_TRI_PAR_APPEL = 200;
+
+export interface PlanTri {
+  /** Revues, think tanks, institutions : gardés sans demander à Gemini. */
+  gardesDOffice: SujetsEntrant['tri'];
+  aJuger: ArticleATrier[];
+}
+
+/** Ce qui reste à trier. Seuls les articles des médias passent par Gemini. */
+export function planifierTri(articles: ArticleContexteSujet[], max = MAX_TRI_PAR_APPEL): PlanTri {
+  const nonTries = articles.filter((a) => a.horsChamp === null || a.horsChamp === undefined);
+  const gardesDOffice = nonTries.filter((a) => a.sourceType && a.sourceType !== 'media').map((a) => ({ articleId: a.id, horsChamp: false }));
+  const aJuger = nonTries
+    .filter((a) => !a.sourceType || a.sourceType === 'media')
+    .sort((a, b) => b.publieLe.localeCompare(a.publieLe))
+    .slice(0, max)
+    .map((a) => ({ id: a.id, source: a.source, titre: a.titre, resume: a.resume }));
+  return { gardesDOffice, aJuger };
+}
+
+/** Verdicts à enregistrer : tout article jugé est gardé, sauf ceux que Gemini écarte. */
+export function verdictsTri(plan: PlanTri, ecartes: Set<string> | null): SujetsEntrant['tri'] {
+  const juges = ecartes ? plan.aJuger.map((a) => ({ articleId: a.id, horsChamp: ecartes.has(a.id) })) : [];
+  return [...plan.gardesDOffice, ...juges];
+}
 
 export function planifier(ctx: ContexteSujets): PlanSujets {
   const attributions = regrouper(ctx.articles);
@@ -62,6 +93,7 @@ export function planifier(ctx: ContexteSujets): PlanSujets {
     fusions: [],
     apports: [],
     liens: [],
+    tri: [],
   };
 
   const candidats: (SujetAEvaluer & { nbSources: number; dernier: string })[] = [];

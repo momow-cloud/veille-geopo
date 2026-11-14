@@ -106,7 +106,7 @@ export async function contexteBriefing(db: D1Database, heures: number) {
       .prepare(
         `SELECT a.id, s.nom AS source, a.url, a.titre, a.resume, a.publie_le AS publieLe
          FROM articles a LEFT JOIN sources s ON s.id = a.source_id
-         WHERE a.collecte_le >= ? AND a.publie_le >= ?
+         WHERE a.collecte_le >= ? AND a.publie_le >= ? AND COALESCE(a.hors_champ, 0) = 0
          ORDER BY a.publie_le DESC LIMIT 600`,
       )
       .bind(depuis, publieDepuis),
@@ -131,8 +131,9 @@ export async function contexteSujets(db: D1Database, heures: number) {
   const [articles, sujets] = await db.batch([
     db
       .prepare(
-        `SELECT a.id, a.source_id AS sourceId, COALESCE(s.nom, a.source_id) AS source, a.titre, a.resume,
-           a.publie_le AS publieLe, a.sujet_id AS sujetId, a.apport, a.apport_le AS apportLe
+        `SELECT a.id, a.source_id AS sourceId, COALESCE(s.nom, a.source_id) AS source, COALESCE(s.type, 'media') AS sourceType,
+           a.titre, a.resume, a.publie_le AS publieLe, a.sujet_id AS sujetId, a.apport, a.apport_le AS apportLe,
+           a.hors_champ AS horsChamp
          FROM articles a LEFT JOIN sources s ON s.id = a.source_id
          WHERE a.publie_le >= ? ORDER BY a.publie_le`,
       )
@@ -146,12 +147,15 @@ export async function contexteSujets(db: D1Database, heures: number) {
       id: string;
       sourceId: string;
       source: string;
+      sourceType: string;
       titre: string;
       resume: string;
       publieLe: string;
       sujetId: string | null;
       apport: string | null;
       apportLe: string | null;
+      /** null : pas encore trié ; 0 gardé ; 1 hors champ. */
+      horsChamp: number | null;
     }[],
     sujets: (sujets?.results ?? []) as { id: string; titre: string | null }[],
   };
@@ -172,6 +176,9 @@ export async function enregistrerSujets(db: D1Database, d: SujetsEntrant): Promi
   }
   for (const a of d.attributions) {
     instructions.push(db.prepare('UPDATE articles SET sujet_id = ? WHERE id = ?').bind(a.sujetId, a.articleId));
+  }
+  for (const t of d.tri) {
+    instructions.push(db.prepare('UPDATE articles SET hors_champ = ? WHERE id = ?').bind(t.horsChamp ? 1 : 0, t.articleId));
   }
   for (const l of d.liens) {
     instructions.push(db.prepare('UPDATE sujets SET lies = ? WHERE id = ?').bind(JSON.stringify(l.lies.filter((id) => id !== l.id)), l.id));

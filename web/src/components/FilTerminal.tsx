@@ -22,7 +22,7 @@ import { OngletsVue, vueSuivante } from './VuesFil';
 export function FilTerminal() {
   const filtres = useFiltres();
   const q = useDiffere(filtres.q, 300);
-  const fil = useFil({ vue: filtres.vue, q, regions: filtres.regions, themes: filtres.themes, sources: filtres.sources, favoris: filtres.favoris, ...(filtres.dossier ? { dossier: filtres.dossier } : {}) });
+  const fil = useFil({ vue: filtres.vue, ecartes: filtres.ecartes, q, regions: filtres.regions, themes: filtres.themes, sources: filtres.sources, favoris: filtres.favoris, ...(filtres.dossier ? { dossier: filtres.dossier } : {}) });
   const [selection, setSelection] = useState(0);
   const [feuille, setFeuille] = useState<'note' | 'piece' | null>(null);
   const [etat, setEtat] = useState<EtatGeneral | null>(null);
@@ -35,7 +35,7 @@ export function FilTerminal() {
     api.etat().then(setEtat, () => {});
   }, [fil.articles.length === 0]);
 
-  useEffect(() => setSelection(0), [filtres.vue, q, filtres.regions, filtres.themes, filtres.sources, filtres.favoris, filtres.dossier]);
+  useEffect(() => setSelection(0), [filtres.vue, filtres.ecartes, q, filtres.regions, filtres.themes, filtres.sources, filtres.favoris, filtres.dossier]);
 
   useEffect(() => {
     const focaliser = () => recherche.current?.focus();
@@ -76,7 +76,7 @@ export function FilTerminal() {
     { touches: 'a', actif, action: () => article && setFeuille('piece') },
     { touches: 'r', actif, action: fil.recharger },
     { touches: 'x', actif, action: filtres.reinitialiser },
-    { touches: 'v', actif, action: () => filtres.modifier({ vue: vueSuivante(filtres.vue), favoris: false }) },
+    { touches: 'v', actif, action: () => filtres.modifier({ vue: vueSuivante(filtres.vue), favoris: false, ecartes: false }) },
     ...Array.from({ length: 9 }, (_, i) => ({
       touches: String(i + 1),
       actif,
@@ -124,7 +124,7 @@ export function FilTerminal() {
         </div>
 
         <ListeDense
-          moment={filtres.vue === 'moment' && !filtres.favoris}
+          moment={filtres.vue === 'moment' && !filtres.favoris && !filtres.ecartes}
           fil={fil}
           selection={selection}
           choisir={setSelection}
@@ -146,6 +146,7 @@ function FiltresActifs({ etat }: { etat: EtatGeneral | null }) {
   const puces = [
     ...(dossier ? [{ cle: 'd', libelle: `Dossier : ${dossier.titre}`, retirer: () => f.modifier({ dossier: null }) }] : []),
     ...(f.favoris ? [{ cle: 'fav', libelle: 'Favoris', retirer: () => f.modifier({ favoris: false }) }] : []),
+    ...(f.ecartes ? [{ cle: 'ecartes', libelle: 'Écartés par le tri', retirer: () => f.modifier({ ecartes: false }) }] : []),
     ...f.regions.map((r) => ({ cle: r, libelle: LIBELLES_REGIONS[r as Region], retirer: () => f.basculer('regions', r) })),
     ...f.themes.map((t) => ({ cle: t, libelle: LIBELLES_THEMES[t as Theme], retirer: () => f.basculer('themes', t) })),
   ];
@@ -400,7 +401,12 @@ function PanneauFiltresTerminal({ etat }: { etat: EtatGeneral | null }) {
       ) : (
         <p className="px-2 text-xs text-encre-3">Aucun dossier suivi.</p>
       )}
-      <div className="mt-2">{ligne('favoris', 'Favoris', undefined, f.favoris, () => f.modifier({ favoris: !f.favoris }))}</div>
+      <div className="mt-2">
+        {ligne('favoris', 'Favoris', undefined, f.favoris, () => f.modifier({ favoris: !f.favoris, ecartes: false }))}
+        <span title="Faits divers, sport, culture… écartés du fil par le tri géopolitique (24 h). Pour vérifier le tri.">
+          {ligne('ecartes', 'Écartés', etat?.ecartes24h, f.ecartes, () => f.modifier({ ecartes: !f.ecartes, favoris: false }))}
+        </span>
+      </div>
       {repliable('regions', 'Régions', REGIONS, LIBELLES_REGIONS, etat?.regions24h)}
       {repliable('themes', 'Thèmes', THEMES, LIBELLES_THEMES, etat?.themes24h)}
     </nav>

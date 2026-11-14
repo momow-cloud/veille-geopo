@@ -259,6 +259,10 @@ Le fil a trois onglets, sur téléphone comme sur ordinateur (touche `v` pour pa
 
 Les filtres (régions, thèmes, dossier, recherche) s'appliquent aux trois. Les favoris ignorent l'onglet.
 
+### Le tri géopolitique (faits divers, sport, culture…)
+
+À chaque collecte, Gemini (modèles *flash-lite*, quota séparé de celui du briefing) lit le titre et un court extrait des nouveaux articles des **médias** et écarte ce qui n'a pas de portée géopolitique : faits divers, sport, culture, people, consommation, incidents techniques sans enjeu de souveraineté. Les revues, think tanks et institutions sont gardés d'office. Un fait divers qui devient une affaire entre États (otage, journaliste détenu, boycott) est gardé, et dans le doute aussi. Les articles écartés ne sont **pas supprimés** : ils disparaissent du fil, des sujets, des compteurs et du briefing, et restent visibles dans **Écartés** (panneau de gauche sur ordinateur, « Filtres » sur téléphone) pour vérifier le tri. Un favori reste toujours visible. Sans clé Gemini, ou si le quota est épuisé, rien n'est écarté et le tri est retenté au passage suivant (200 articles par passage, les plus récents d'abord).
+
 ### Le mode terminal (ordinateur)
 
 Sur un écran de 1024 px de large ou plus, le fil devient un terminal en trois colonnes, pilotable entièrement au clavier :

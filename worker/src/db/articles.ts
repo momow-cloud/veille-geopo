@@ -91,6 +91,8 @@ export interface FiltresArticles {
   favoris?: boolean | undefined;
   /** Identifiant de dossier : restreint aux articles qui correspondent à ses mots-clés. */
   dossier?: string | undefined;
+  /** Seulement les articles écartés par le tri géopolitique (faits divers, sport…), pour vérifier le tri. */
+  ecartes?: boolean | undefined;
   /** Ne garde que les articles publiés depuis cette date ISO. */
   depuis?: string | undefined;
   /** Curseur renvoyé par la page précédente. */
@@ -104,6 +106,9 @@ export interface FiltresArticles {
 export const HEURES_JOUR = 24;
 export const JOURS_MOMENT = 7;
 const HEURES_RECENTS = 72;
+/** Un article écarté par le tri (faits divers, sport, culture…) n'apparaît ni dans le fil ni dans les sujets. */
+export const VISIBLE = 'COALESCE(a.hors_champ, 0) = 0';
+const VISIBLE_B = 'COALESCE(b.hors_champ, 0) = 0';
 const ilYa = (heures: number) => new Date(Date.now() - heures * 3_600_000).toISOString();
 
 export interface PageArticles {
@@ -152,6 +157,9 @@ async function conditionsFiltres(db: D1Database, f: FiltresArticles): Promise<{ 
     params.push(...f.sources);
   }
   if (f.favoris) conditions.push('a.favori = 1');
+  // Les favoris restent visibles même écartés : c'est un choix explicite.
+  if (f.ecartes) conditions.push('a.hors_champ = 1');
+  else if (!f.favoris) conditions.push(VISIBLE);
   if (f.depuis) {
     conditions.push('a.publie_le >= ?');
     params.push(f.depuis);
@@ -217,13 +225,13 @@ async function joindreResumes(db: D1Database, tetes: ArticleVue[]): Promise<void
       .prepare(
         `SELECT a.sujet_id AS id, su.titre, COUNT(*) AS nb, COUNT(DISTINCT a.source_id) AS nb_sources, MIN(a.publie_le) AS debut
          FROM articles a LEFT JOIN sujets su ON su.id = a.sujet_id
-         WHERE a.sujet_id IN (${marques}) GROUP BY a.sujet_id`,
+         WHERE a.sujet_id IN (${marques}) AND ${VISIBLE} GROUP BY a.sujet_id`,
       )
       .bind(...ids),
     db
       .prepare(
-        `SELECT sujet_id AS id, apport FROM articles
-         WHERE sujet_id IN (${marques}) AND apport IS NOT NULL ORDER BY publie_le DESC`,
+        `SELECT a.sujet_id AS id, a.apport FROM articles a
+         WHERE a.sujet_id IN (${marques}) AND a.apport IS NOT NULL AND ${VISIBLE} ORDER BY a.publie_le DESC`,
       )
       .bind(...ids),
   ]);
@@ -244,7 +252,7 @@ export async function lireSujet(db: D1Database, id: string): Promise<{ sujet: Re
   const { results } = await db
     .prepare(
       `SELECT ${COLONNES} FROM articles a LEFT JOIN sources s ON s.id = a.source_id
-       WHERE a.sujet_id = ? ORDER BY a.publie_le DESC, a.id DESC LIMIT 200`,
+       WHERE a.sujet_id = ? AND ${VISIBLE} ORDER BY a.publie_le DESC, a.id DESC LIMIT 200`,
     )
     .bind(id)
     .all<LigneArticle>();
@@ -273,9 +281,9 @@ async function sujetsLies(db: D1Database, ids: string[]): Promise<SujetLie[]> {
   const { results } = await db
     .prepare(
       `SELECT su.id, su.titre, COUNT(a.id) AS nb, MAX(a.publie_le) AS fin,
-         (SELECT b.titre FROM articles b WHERE b.sujet_id = su.id ORDER BY b.publie_le DESC LIMIT 1) AS titre_article
+         (SELECT b.titre FROM articles b WHERE b.sujet_id = su.id AND ${VISIBLE_B} ORDER BY b.publie_le DESC LIMIT 1) AS titre_article
        FROM sujets su JOIN articles a ON a.sujet_id = su.id
-       WHERE su.id IN (${marques}) GROUP BY su.id`,
+       WHERE su.id IN (${marques}) AND ${VISIBLE} GROUP BY su.id`,
     )
     .bind(...ids)
     .all<{ id: string; titre: string | null; nb: number; fin: string; titre_article: string }>();
@@ -302,17 +310,17 @@ export async function listerMoment(db: D1Database, f: FiltresArticles, limite = 
        stats AS (
          SELECT a.sujet_id AS id, COUNT(*) AS nb, COUNT(DISTINCT a.source_id) AS nb_sources,
            MIN(a.publie_le) AS debut, MAX(a.publie_le) AS fin, SUM(a.publie_le >= ?) AS recents
-         FROM articles a WHERE a.sujet_id IN (SELECT id FROM candidats)
+         FROM articles a WHERE a.sujet_id IN (SELECT id FROM candidats) AND ${VISIBLE}
          GROUP BY a.sujet_id HAVING nb >= 3 AND nb_sources >= 2
          ORDER BY recents DESC, fin DESC LIMIT ?
        ),
        tetes AS (
          SELECT ${COLONNES}, ROW_NUMBER() OVER (PARTITION BY a.sujet_id ORDER BY a.publie_le DESC, a.id DESC) AS rang
          FROM articles a LEFT JOIN sources s ON s.id = a.source_id
-         WHERE a.sujet_id IN (SELECT id FROM stats)
+         WHERE a.sujet_id IN (SELECT id FROM stats) AND ${VISIBLE}
        )
        SELECT t.*, st.nb, st.nb_sources, st.debut, st.fin, st.recents, su.titre AS titre_sujet,
-         (SELECT b.apport FROM articles b WHERE b.sujet_id = st.id AND b.apport IS NOT NULL ORDER BY b.publie_le DESC LIMIT 1) AS dernier_apport
+         (SELECT b.apport FROM articles b WHERE b.sujet_id = st.id AND b.apport IS NOT NULL AND ${VISIBLE_B} ORDER BY b.publie_le DESC LIMIT 1) AS dernier_apport
        FROM tetes t JOIN stats st ON st.id = t.sujet_id LEFT JOIN sujets su ON su.id = t.sujet_id
        WHERE t.rang = 1 ORDER BY st.recents DESC, st.fin DESC`,
     )

@@ -14,12 +14,14 @@ export function ListeArticles({ filtres, vide }: { filtres: FiltresFil; vide?: R
 
   if (erreur && articles.length === 0) return <Erreur message={erreur} reessayer={recharger} />;
   if (chargement && articles.length === 0) return <Squelettes />;
-  const moment = filtres.vue === 'moment' && !filtres.favoris;
+  const moment = filtres.vue === 'moment' && !filtres.favoris && !filtres.ecartes;
   if (articles.length === 0)
     return (
       vide ?? (
         <EtatVide icone={<Newspaper size={36} strokeWidth={1.5} />} titre="Rien ici">
-          {moment
+          {filtres.ecartes
+            ? 'Aucun article écarté par le tri.'
+            : moment
             ? 'Aucune affaire en cours ne correspond (au moins 3 articles de 2 sources, actifs ces 7 jours).'
             : filtres.vue === 'jour' && !filtres.favoris
               ? 'Rien de paru ces dernières 24 h qui corresponde. Essaie « Tout ».'

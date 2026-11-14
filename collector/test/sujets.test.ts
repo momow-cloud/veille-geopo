@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { appliquerReponse, planifier, sujetsLies, type ArticleContexteSujet } from '../src/sujets.ts';
+import { appliquerReponse, planifier, planifierTri, sujetsLies, verdictsTri, type ArticleContexteSujet } from '../src/sujets.ts';
 
 const h = (heures: number) => new Date(Date.UTC(2026, 10, 14, heures)).toISOString();
 const art = (id: string, sourceId: string, titre: string, heures: number, extra: Partial<ArticleContexteSujet> = {}): ArticleContexteSujet => ({
@@ -49,7 +49,7 @@ describe('planifier', () => {
 
 describe('appliquerReponse', () => {
   it('pose titres et apports, refuse les fusions en chaîne', () => {
-    const plan = { entrant: { sujets: [{ id: 's1', titre: null }], attributions: [], fusions: [], apports: [], liens: [] }, aEvaluer: [], autres: [] };
+    const plan = { entrant: { sujets: [{ id: 's1', titre: null }], attributions: [], fusions: [], apports: [], liens: [], tri: [] }, aEvaluer: [], autres: [] };
     const entrant = appliquerReponse(plan, {
       titres: new Map([['s1', 'Titre court']]),
       apports: new Map([['x', 'Fait nouveau'], ['y', null]]),
@@ -68,7 +68,7 @@ describe('appliquerReponse', () => {
       { id: 's2', lies: ['s1'] },
       { id: 's4', lies: ['s2', 's3'] },
     ];
-    const plan = { entrant: { sujets: [], attributions: [], fusions: [], apports: [], liens }, aEvaluer: [], autres: [] };
+    const plan = { entrant: { sujets: [], attributions: [], fusions: [], apports: [], liens, tri: [] }, aEvaluer: [], autres: [] };
     const entrant = appliquerReponse(plan, { titres: new Map(), apports: new Map(), fusions: new Map([['s2', 's3']]), horsSujet: new Set() });
     expect(entrant.liens).toEqual([
       { id: 's1', lies: ['s3', 's4'] },
@@ -91,5 +91,25 @@ describe('sujetsLies', () => {
     expect(liens.get('n1')).toEqual(['n2']);
     expect(liens.get('g')).toEqual([]);
     expect(liens.get('u')).toEqual([]);
+  });
+});
+
+describe('tri', () => {
+  it('garde d’office revues et think tanks, fait juger les médias non triés', () => {
+    const articles = [
+      art('m1', 'bbc', 'Média récent', 5, { sourceType: 'media', horsChamp: null }),
+      art('m2', 'bbc', 'Média ancien', 1, { sourceType: 'media', horsChamp: null }),
+      art('m3', 'bbc', 'Déjà trié', 2, { sourceType: 'media', horsChamp: 0 }),
+      art('r1', 'iris', 'Note d’IRIS', 3, { sourceType: 'think-tank', horsChamp: null }),
+    ];
+    const plan = planifierTri(articles, 1);
+    expect(plan.gardesDOffice).toEqual([{ articleId: 'r1', horsChamp: false }]);
+    expect(plan.aJuger.map((a) => a.id)).toEqual(['m1']);
+    expect(verdictsTri(plan, new Set(['m1']))).toEqual([
+      { articleId: 'r1', horsChamp: false },
+      { articleId: 'm1', horsChamp: true },
+    ]);
+    // Réponse illisible : seuls les gardés d'office sont enregistrés, m1 sera rejugé.
+    expect(verdictsTri(plan, null)).toEqual([{ articleId: 'r1', horsChamp: false }]);
   });
 });

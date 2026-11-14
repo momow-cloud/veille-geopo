@@ -372,3 +372,59 @@ function recupererParMorceaux(texte: string, prompt: PromptApports, r: ReponseAp
   const apport = new RegExp(String.raw`\{\s*"ref"\s*:\s*"(a\d+)"\s*,\s*"neuf"\s*:\s*(?:null|${CHAINE})\s*\}`, 'g');
   for (const m of texte.matchAll(apport)) poserApport(r, prompt, m[1], m[2] === undefined ? null : decoder(m[2]));
 }
+
+// ── Tri géopolitique ─────────────────────────────────────────────────
+
+export interface ArticleATrier {
+  id: string;
+  source: string;
+  titre: string;
+  resume: string;
+}
+
+export interface PromptTri {
+  systeme: string;
+  message: string;
+  /** a1 → id de l'article. */
+  refs: Map<string, string>;
+}
+
+/**
+ * Écarte du fil ce qui n'a pas de portée géopolitique (faits divers, sport, culture…).
+ * Jugé sur le titre et un court extrait. Seuls les articles écartés sont cités dans la réponse :
+ * une sortie courte, et un article oublié par le modèle reste dans le fil.
+ */
+export function promptTri(articles: ArticleATrier[]): PromptTri {
+  const refs = new Map<string, string>();
+  const lignes = articles.map((a, i) => {
+    const ref = `a${i + 1}`;
+    refs.set(ref, a.id);
+    const extrait = a.resume.length > 220 ? `${a.resume.slice(0, 220)}…` : a.resume;
+    return `[${ref}] (${a.source}) ${a.titre}${extrait ? ` — ${extrait}` : ''}`;
+  });
+  const systeme = `Tu tries le fil de veille d'un analyste en géopolitique. Il ne veut voir que ce qui compte pour comprendre les rapports de force entre États et acteurs internationaux.
+
+ÉCARTE (hors champ) : faits divers (crimes, accidents, sauvetages, procès de particuliers, évasions), sport (même international : résultats, transferts, organisation d'un tournoi), culture et divertissement (musique, cinéma, Eurovision, concours de beauté, festivals, critiques), people et vie privée des célébrités ou des patrons, consommation, tourisme, art de vivre, insolite, météo ordinaire, pannes et incidents techniques sans enjeu de souveraineté, vie d'une entreprise sans enjeu de puissance (résultats, rachat banal, nomination), société et éducation purement locales.
+
+GARDE : conflits, défense, diplomatie, sanctions, commerce et économie politique, énergie et ressources, technologies stratégiques et souveraineté numérique, politique intérieure qui pèse sur la scène régionale ou internationale (élections, crises de régime, répression), migrations, climat en tant qu'enjeu politique, droit international, terrorisme, analyses et tribunes de fond. Un fait divers, un événement sportif ou une affaire d'entreprise qui devient un enjeu entre États (otage, journaliste détenu, boycott, sanctions, rivalité technologique) se garde.
+
+Dans le doute, garde.
+
+Réponds uniquement en JSON, sans texte autour : {"hors_champ":["a3","a17"]} — la liste des seules références écartées, vide si tout se garde.`;
+  return { systeme, message: `## Articles (${articles.length})\n\n${lignes.join('\n')}`, refs };
+}
+
+/** Identifiants des articles écartés ; null si la réponse est illisible (rien n'est alors décidé). */
+export function lireReponseTri(texte: string, prompt: PromptTri): Set<string> | null {
+  const debut = texte.indexOf('{');
+  const fin = texte.lastIndexOf('}');
+  if (debut < 0 || fin < debut) return null;
+  const json = analyserJson(texte.slice(debut, fin + 1)) as { hors_champ?: unknown } | undefined;
+  if (!json || !Array.isArray(json.hors_champ)) return null;
+  const ids = new Set<string>();
+  for (const ref of json.hors_champ) {
+    const id = typeof ref === 'string' ? prompt.refs.get(ref.replace(/[[\]\s]/g, '')) : undefined;
+    if (id) ids.add(id);
+  }
+  return ids;
+}

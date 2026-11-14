@@ -436,6 +436,35 @@ describe('sujets', () => {
     expect(detail.lies).toEqual([{ id: v1.id, titre: 'Wagner in Niger', nbArticles: 2, fin: v2.publieLe }]);
   });
 
+  it('masque les articles écartés par le tri, sauf dans « Écartés » et les favoris', async () => {
+    const donnees = await jeuDeDonnees();
+    const sport = await article('https://rfi.fr/sport', { titre: 'Le Mali bat le Sénégal au football', publieLe: ilYa(2) });
+    await ingerer({ ...donnees, articles: [...donnees.articles, sport] });
+    const [a1, a2, a3] = donnees.articles.map((a) => a.id) as [string, string, string];
+
+    // Le contexte du collecteur porte l'état du tri et le type de source.
+    const ctx = (await (await requete('/api/ingest/sujets?heures=48', { headers: { authorization: `Bearer ${JETON_INGEST}` } })).json()) as any;
+    expect(ctx.articles.find((a: any) => a.id === sport.id)).toMatchObject({ horsChamp: null, sourceType: 'media' });
+
+    await ecrireSujets({
+      sujets: [{ id: a2, titre: null }],
+      attributions: [{ articleId: sport.id, sujetId: a2 }, { articleId: a2, sujetId: a2 }],
+      tri: [{ articleId: sport.id, horsChamp: true }, { articleId: a1, horsChamp: false }],
+    });
+
+    const ids = async (chemin: string) => ((await api(chemin)).corps.articles as any[]).map((a) => a.id);
+    expect(await ids('/articles?vue=jour')).toEqual([a3, a2, a1]);
+    expect(await ids('/articles?brut=1')).not.toContain(sport.id);
+    expect(await ids('/articles?ecartes=1')).toEqual([sport.id]);
+    // Le sujet ne compte plus l'article écarté.
+    expect((await api(`/sujets/${a2}`)).corps.articles).toHaveLength(1);
+    const etat = (await api('/etat')).corps;
+    expect(etat).toMatchObject({ articles24h: 3, ecartes24h: 1 });
+
+    await api(`/articles/${sport.id}/favori`, json('POST', { favori: true }));
+    expect(await ids('/articles?favoris=1')).toEqual([sport.id]);
+  });
+
   it('exige le jeton du collecteur', async () => {
     expect((await requete('/api/ingest/sujets', json('POST', {}))).status).toBe(401);
   });

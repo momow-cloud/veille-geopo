@@ -102,6 +102,8 @@ export interface EtatGeneral {
   derniereCollecte: string | null;
   sources: { ok: number; vide: number; panne: number };
   articles24h: number;
+  /** Articles écartés par le tri géopolitique ces dernières 24 h. */
+  ecartes24h: number;
   briefingDuJour: string | null;
   regions24h: Record<string, number>;
   themes24h: Record<string, number>;
@@ -113,7 +115,7 @@ export async function etatGeneral(db: D1Database, aujourdhui: string): Promise<E
   const depuis = new Date(Date.now() - 86_400_000).toISOString();
   // Les noms de colonnes viennent des constantes du code, jamais de l'utilisateur.
   const somme = (colonne: string, valeurs: readonly string[]) =>
-    valeurs.map((v) => `SUM(${colonne} LIKE '%,${v},%') AS "${v}"`).join(', ');
+    valeurs.map((v) => `SUM(${colonne} LIKE '%,${v},%' AND COALESCE(hors_champ, 0) = 0) AS "${v}"`).join(', ');
   const [sante, compteurs, briefing, dossiers] = await db.batch([
     db.prepare(
       `SELECT MAX(h.derniere_tentative) AS derniere,
@@ -121,7 +123,12 @@ export async function etatGeneral(db: D1Database, aujourdhui: string): Promise<E
          COUNT(h.source_id) AS total
        FROM sources s JOIN sante_sources h ON h.source_id = s.id WHERE s.actif = 1`,
     ),
-    db.prepare(`SELECT COUNT(*) AS total, ${somme('regions', REGIONS)}, ${somme('themes', THEMES)} FROM articles WHERE publie_le >= ?`).bind(depuis),
+    db
+      .prepare(
+        `SELECT SUM(COALESCE(hors_champ, 0) = 0) AS total, SUM(hors_champ = 1) AS ecartes, ${somme('regions', REGIONS)}, ${somme('themes', THEMES)}
+         FROM articles WHERE publie_le >= ?`,
+      )
+      .bind(depuis),
     db.prepare('SELECT date FROM briefings WHERE date = ?').bind(aujourdhui),
     db.prepare('SELECT id, titre, mots_cles FROM dossiers WHERE actif = 1 ORDER BY titre'),
   ]);
@@ -148,7 +155,7 @@ export async function etatGeneral(db: D1Database, aujourdhui: string): Promise<E
           .map((r) =>
             db
               .prepare(
-                `SELECT COUNT(*) AS n FROM articles a WHERE a.publie_le >= ?
+                `SELECT COUNT(*) AS n FROM articles a WHERE a.publie_le >= ? AND COALESCE(a.hors_champ, 0) = 0
                  AND a.rowid IN (SELECT rowid FROM articles_fts WHERE articles_fts MATCH ?)`,
               )
               .bind(depuis, r.q),
@@ -163,6 +170,7 @@ export async function etatGeneral(db: D1Database, aujourdhui: string): Promise<E
     derniereCollecte: s.derniere ?? null,
     sources: { ok: Number(s.total ?? 0) - panne - Number(vides ?? 0), vide: Number(vides ?? 0), panne },
     articles24h: Number(c.total ?? 0),
+    ecartes24h: Number(c.ecartes ?? 0),
     briefingDuJour: ((briefing?.results[0] as { date?: string }) ?? {}).date ?? null,
     regions24h: Object.fromEntries(REGIONS.map((r) => [r, Number(c[r] ?? 0)])),
     themes24h: Object.fromEntries(THEMES.map((t) => [t, Number(c[t] ?? 0)])),

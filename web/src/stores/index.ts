@@ -25,7 +25,7 @@ interface EtatFiltres extends Required<Omit<FiltresFil, 'dossier'>> {
   reinitialiser: () => void;
 }
 
-const FILTRES_VIDES = { vue: 'jour' as VueFil, q: '', regions: [] as string[], themes: [] as string[], sources: [] as string[], favoris: false, dossier: null as string | null };
+const FILTRES_VIDES = { vue: 'jour' as VueFil, q: '', regions: [] as string[], themes: [] as string[], sources: [] as string[], favoris: false, ecartes: false, dossier: null as string | null };
 
 export const useFiltres = create<EtatFiltres>()(
   persist(

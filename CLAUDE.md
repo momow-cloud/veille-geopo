@@ -80,7 +80,7 @@ Secrets locaux : `worker/.dev.vars` (copie de `.dev.vars.exemple`, ignoré par g
 
 1. Lire ce fichier et `HANDOFF.md`.
 2. Construire. Petites étapes, tests au fur et à mesure.
-3. `npm run typecheck` et `npm test` (89 tests au 14/11/2026).
+3. `npm run typecheck` et `npm test` (94 tests au 14/11/2026).
 4. Vérifier le rendu dans le navigateur, mobile **et** grand écran, clair **et** sombre.
 5. Mettre à jour `HANDOFF.md`, committer.
 

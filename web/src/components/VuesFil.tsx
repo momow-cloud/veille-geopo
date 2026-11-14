@@ -13,7 +13,7 @@ export const vueSuivante = (v: VueFil): VueFil => VUES[(VUES.findIndex((x) => x.
 /** Onglets segmentés. Grisés quand les favoris sont affichés (ils ignorent la vue) ; un clic les quitte. */
 export function OngletsVue({ dense = false }: { dense?: boolean }) {
   const vue = useFiltres((s) => s.vue);
-  const favoris = useFiltres((s) => s.favoris);
+  const favoris = useFiltres((s) => s.favoris || s.ecartes);
   const modifier = useFiltres((s) => s.modifier);
   return (
     <div role="tablist" aria-label="Vue du fil" className={`flex rounded-lg bg-surface-2 p-0.5 ${favoris ? 'opacity-50' : ''} ${dense ? '' : 'w-full'}`}>
@@ -23,7 +23,7 @@ export function OngletsVue({ dense = false }: { dense?: boolean }) {
           role="tab"
           aria-selected={vue === v.valeur}
           title={v.aide}
-          onClick={() => modifier({ vue: v.valeur, favoris: false })}
+          onClick={() => modifier({ vue: v.valeur, favoris: false, ecartes: false })}
           className={`flex-1 rounded-md font-medium whitespace-nowrap text-encre-3 transition-colors hover:text-encre aria-selected:bg-surface aria-selected:text-encre aria-selected:shadow-sm ${dense ? 'h-7 px-3 text-[0.78rem]' : 'h-9 px-2 text-[0.88rem]'}`}
         >
           {v.libelle}

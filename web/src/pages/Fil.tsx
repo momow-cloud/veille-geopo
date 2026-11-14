@@ -61,9 +61,14 @@ function FilMobile() {
         <button className="puce" aria-pressed={nbFiltres > 0} onClick={() => setPanneau(true)}>
           <SlidersHorizontal size={15} /> Filtres{nbFiltres > 0 && ` · ${nbFiltres}`}
         </button>
-        <button className="puce" aria-pressed={filtres.favoris} onClick={() => filtres.modifier({ favoris: !filtres.favoris })}>
+        <button className="puce" aria-pressed={filtres.favoris} onClick={() => filtres.modifier({ favoris: !filtres.favoris, ecartes: false })}>
           <Bookmark size={15} fill={filtres.favoris ? 'currentColor' : 'none'} /> Favoris
         </button>
+        {filtres.ecartes && (
+          <button className="puce" aria-pressed onClick={() => filtres.modifier({ ecartes: false })}>
+            Écartés <X size={14} />
+          </button>
+        )}
         {filtres.dossier && (
           <button className="puce" aria-pressed onClick={() => filtres.modifier({ dossier: null })}>
             Dossier <X size={14} />
@@ -85,6 +90,7 @@ function FilMobile() {
         key={rafraichir}
         filtres={{
           vue: filtres.vue,
+          ecartes: filtres.ecartes,
           q,
           regions: filtres.regions,
           themes: filtres.themes,
@@ -137,6 +143,13 @@ function PanneauFiltres({ fermer }: { fermer: () => void }) {
       {groupe('Thèmes', 'themes', THEMES.map((t) => ({ valeur: t, libelle: LIBELLES_THEMES[t] })))}
       {sources.length > 0 && groupe('Sources', 'sources', sources.map((s) => ({ valeur: s.id, libelle: s.nom })))}
       <p className="text-xs leading-relaxed text-encre-3">Plusieurs choix dans un même groupe s’additionnent (« ou ») ; les groupes se combinent (« et »).</p>
+      <fieldset className="mt-5">
+        <legend className="etiquette mb-2">Tri géopolitique</legend>
+        <button type="button" className="puce" aria-pressed={filtres.ecartes} onClick={() => filtres.modifier({ ecartes: !filtres.ecartes, favoris: false })}>
+          Voir les articles écartés
+        </button>
+        <p className="mt-2 text-xs leading-relaxed text-encre-3">Faits divers, sport, culture… sont masqués du fil. Cette vue sert à vérifier que rien d’important n’a été écarté.</p>
+      </fieldset>
     </Feuille>
   );
 }

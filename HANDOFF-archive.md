@@ -2,6 +2,27 @@
 
 > Notes sorties de HANDOFF.md, la plus récente en haut. Ne pas lire en entier : grep, puis sed.
 
+> **14 novembre 2026 (nuit) — sujets et terminal désencombré, en production.** MOH : le
+> terminal est « trop chargé » et les mêmes infos reviennent de plusieurs sources ; il veut ne
+> garder que le neuf. Choix validé par question : regroupement gratuit + Gemini plafonné.
+> Fait (dans un worktree, l'autre session déployait sur `main`) : `shared/src/sujets.ts`
+> (TF-IDF titre ×2, alias FR/EN, mots « maison » d'une source écartés, rattachement au cœur du
+> sujet pour éviter la dérive ; réglé sur les 858 articles locaux : 89 sujets multi-articles,
+> peu de faux regroupements, FR/EN encore souvent séparés) ; collecteur `regroupement.ts`
+> (`npm run sujets`, ajouté aux workflows Collecte et Briefing, `continue-on-error`) ; un appel
+> Gemini JSON par collecte (20 sujets, 60 articles max) : apport de chaque nouvel article ou
+> null, titre court, fusion des sujets identiques entre langues ; migration 0002 (`sujets`,
+> `articles.sujet_id/apport/apport_le`) ; `GET /api/articles` groupé par sujet (sauf favoris et
+> `?brut=1`, MCP inchangé), `GET /api/sujets/:id`. Front : une ligne par sujet avec le neuf,
+> détail en chronologie (reprises repliées), régions/thèmes repliés, recherche FTS « Même sujet »
+> supprimée ; carte mobile avec pastille « N sources » qui ouvre le suivi. Apports de démo
+> écrits à la main en local seulement. Fusionné (fast-forward), déployé, poussé. En prod, 1er
+> passage : 752 articles rattachés, mais 0 apport lu : Gemini glisse parfois un artefact
+> (`{"ref><suppressed due to overlap>"`) qui casse le JSON → lecture tolérante puis
+> récupération objet par objet (regex), références `[a12]` retirées, budget de sortie à 32k.
+> 4e passage : 60 apports, 14 titres, 4 fusions, qualité bonne à la relecture (détecte aussi les
+> désaccords). Ajouté : `HORS_SUJET` détache un article mal regroupé (1 corrigé à la main en prod).
+
 > **14 novembre 2026 (soir) — déploiement.** Dépôt privé créé et poussé ; `wrangler login` fait
 > par MOH ; D1 créée et migrée ; sous-domaine `moh-geopo` enregistré par l'API Cloudflare (le nom
 > par défaut était pris, `wrangler deploy` échouait) ; Worker déployé, HTTPS vérifié (401 sans

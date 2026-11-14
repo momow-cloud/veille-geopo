@@ -74,10 +74,11 @@ export async function envoyerSujets(config: ConfigApi, d: SujetsEntrant): Promis
   }
   // Liens avant les fusions dans le même envoi : le Worker les écrit dans cet ordre.
   const liens = d.liens.slice(0, 1000);
-  if (d.fusions.length || d.apports.length || liens.length) {
+  const tri = d.tri.slice(0, 1000);
+  if (d.fusions.length || d.apports.length || liens.length || tri.length) {
     const r = await appeler<{ ecritures: number }>(config, '/api/ingest/sujets', {
       method: 'POST',
-      body: JSON.stringify({ fusions: d.fusions, apports: d.apports, liens }),
+      body: JSON.stringify({ fusions: d.fusions, apports: d.apports, liens, tri }),
     });
     ecritures += r.ecritures;
   }

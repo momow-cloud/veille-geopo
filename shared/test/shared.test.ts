@@ -225,7 +225,7 @@ describe('réponse Gemini cassée', () => {
   });
 });
 
-import { estRevueDePresse, nettoyerApport, sujetsVoisins } from '../src/index.ts';
+import { estRevueDePresse, lireReponseTri, nettoyerApport, promptTri, sujetsVoisins } from '../src/index.ts';
 
 describe('sujets : faux regroupements', () => {
   const a = (id: string, sourceId: string, titre: string, h: number) => ({
@@ -282,5 +282,28 @@ describe('nettoyage des apports', () => {
     expect(nettoyerApport('Kallas interpelle Israël sur l’accès de l’aide. me')).toBe('Kallas interpelle Israël sur l’accès de l’aide.');
     expect(nettoyerApport('Selon [a3] le bilan monte. me')).toBe('Selon le bilan monte.');
     expect(nettoyerApport('Il cite un mot de la langue me')).toBe('Il cite un mot de la langue me');
+  });
+});
+
+describe('tri géopolitique', () => {
+  const articles = [
+    { id: 'id-eurovision', source: 'BBC', titre: 'Philippines wins Eurovision Asia', resume: '' },
+    { id: 'id-ukraine', source: 'RFI', titre: 'Pourparlers sur l’Ukraine', resume: 'x'.repeat(400) },
+  ];
+  it('numérote les articles et tronque les extraits', () => {
+    const p = promptTri(articles);
+    expect(p.refs.get('a1')).toBe('id-eurovision');
+    expect(p.message).toContain('[a2] (RFI) Pourparlers');
+    expect(p.message).not.toContain('x'.repeat(221));
+  });
+  it('ne retient que les références connues', () => {
+    const p = promptTri(articles);
+    expect(lireReponseTri('```json\n{"hors_champ":["a1","a9","[a1]"]}\n```', p)).toEqual(new Set(['id-eurovision']));
+    expect(lireReponseTri('{"hors_champ":[]}', p)).toEqual(new Set());
+  });
+  it('renvoie null sur une réponse illisible : rien n’est décidé', () => {
+    const p = promptTri(articles);
+    expect(lireReponseTri('pas de json', p)).toBeNull();
+    expect(lireReponseTri('{"autre":1}', p)).toBeNull();
   });
 });

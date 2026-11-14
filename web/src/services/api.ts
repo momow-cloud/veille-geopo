@@ -9,6 +9,8 @@ export interface EtatGeneral {
   derniereCollecte: string | null;
   sources: { ok: number; vide: number; panne: number };
   articles24h: number;
+  /** Articles écartés par le tri géopolitique ces dernières 24 h. */
+  ecartes24h: number;
   briefingDuJour: string | null;
   regions24h: Record<string, number>;
   themes24h: Record<string, number>;
@@ -59,12 +61,15 @@ export interface FiltresFil {
   themes?: string[];
   sources?: string[];
   favoris?: boolean;
+  /** Articles écartés par le tri géopolitique (faits divers, sport…), pour vérifier le tri. */
+  ecartes?: boolean;
   dossier?: string;
 }
 
 export function parametres(f: FiltresFil, avant?: string | null): string {
   const p = new URLSearchParams();
-  if (f.vue && f.vue !== 'tout' && !f.favoris) p.set('vue', f.vue);
+  if (f.vue && f.vue !== 'tout' && !f.favoris && !f.ecartes) p.set('vue', f.vue);
+  if (f.ecartes) p.set('ecartes', '1');
   if (f.q?.trim()) p.set('q', f.q.trim());
   if (f.regions?.length) p.set('regions', f.regions.join(','));
   if (f.themes?.length) p.set('themes', f.themes.join(','));

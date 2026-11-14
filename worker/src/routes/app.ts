@@ -51,15 +51,17 @@ app.get('/articles', async (c) => {
     sources: liste(q.sources),
     dossier: q.dossier || undefined,
   };
-  if (q.vue === 'moment' && q.favoris !== '1') return c.json(await listerMoment(c.env.DB, filtres));
+  const ecartes = q.ecartes === '1';
+  if (q.vue === 'moment' && q.favoris !== '1' && !ecartes) return c.json(await listerMoment(c.env.DB, filtres));
   const page = await listerArticles(c.env.DB, {
     ...filtres,
     favoris: q.favoris === '1',
-    depuis: q.vue === 'jour' ? new Date(Date.now() - HEURES_JOUR * 3_600_000).toISOString() : undefined,
+    ecartes,
+    depuis: q.vue === 'jour' && !ecartes ? new Date(Date.now() - HEURES_JOUR * 3_600_000).toISOString() : undefined,
     avant: q.avant || undefined,
     limite: q.limite ? Number(q.limite) : undefined,
     // Une ligne par sujet, sauf pour les favoris (on les veut tous) ou si on demande le fil brut.
-    grouper: q.favoris !== '1' && q.brut !== '1',
+    grouper: q.favoris !== '1' && q.brut !== '1' && !ecartes,
   });
   return c.json(page);
 });

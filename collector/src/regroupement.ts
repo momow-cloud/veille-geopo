@@ -5,9 +5,12 @@
  *   npm run sujets                (VEILLE_API_URL, VEILLE_INGEST_TOKEN ; GEMINI_API_KEY facultatif)
  *   npm run sujets -- --a-sec     → affiche le plan et la réponse de Gemini sans rien enregistrer
  */
-import { appelerGemini, derniereErreurJson, lireModeles, lireReponseApports, promptApports } from '@veille/shared';
+import { appelerGemini, derniereErreurJson, lireModeles, lireReponseApports, lireReponseTri, promptApports, promptTri } from '@veille/shared';
 import { configDepuisEnv, envoyerSujets, lireContexteSujets } from './api.ts';
-import { appliquerReponse, planifier } from './sujets.ts';
+import { appliquerReponse, planifier, planifierTri, verdictsTri } from './sujets.ts';
+
+/** Le tri passe d'abord par les modèles « lite » : quota séparé, celui des autres reste aux apports et au briefing. */
+const MODELES_TRI = ['gemini-3.5-flash-lite', 'gemini-3.1-flash-lite'];
 
 const config = configDepuisEnv();
 if (!config) {
@@ -17,8 +20,38 @@ if (!config) {
 const aSec = process.argv.includes('--a-sec');
 const cle = process.env.GEMINI_API_KEY;
 
-const contexte = await lireContexteSujets(config, 96);
+const brut = await lireContexteSujets(config, 96);
+
+// 1. Tri géopolitique : faits divers, sport, culture… sont écartés du fil (et des sujets).
+const planTri = planifierTri(brut.articles);
+let ecartes: Set<string> | null = null;
+if (planTri.aJuger.length && cle) {
+  const prompt = promptTri(planTri.aJuger);
+  try {
+    const { texte, modele } = await appelerGemini({
+      cle,
+      modeles: [...MODELES_TRI, ...lireModeles(process.env.GEMINI_MODELS)],
+      systeme: prompt.systeme,
+      message: prompt.message,
+      temperature: 0,
+      json: true,
+      maxSortie: 8_192,
+    });
+    ecartes = lireReponseTri(texte, prompt);
+    if (ecartes) console.log(`Tri (${modele}) : ${planTri.aJuger.length} articles jugés, ${ecartes.size} hors champ.`);
+    else console.warn(`Tri : réponse illisible (${texte.length} caractères), reporté. ${derniereErreurJson ?? ''}`);
+    if (aSec && ecartes) for (const a of planTri.aJuger) if (ecartes.has(a.id)) console.log(`  ✗ ${a.titre}`);
+  } catch (e) {
+    console.warn(`Tri reporté (Gemini indisponible) : ${(e as Error).message}`);
+  }
+}
+const tri = verdictsTri(planTri, ecartes);
+const horsChamp = new Set(tri.filter((t) => t.horsChamp).map((t) => t.articleId));
+const contexte = { ...brut, articles: brut.articles.filter((a) => a.horsChamp !== 1 && !horsChamp.has(a.id)) };
+
+// 2. Regroupement en sujets et « ce qu'il y a de neuf », sans les articles écartés.
 const plan = planifier(contexte);
+plan.entrant.tri = tri;
 const multiples = plan.entrant.sujets.length;
 console.log(
   `${contexte.articles.length} articles sur 96 h, ${plan.entrant.attributions.length} nouvellement rattachés, ` +
