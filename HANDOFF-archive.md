@@ -2,6 +2,24 @@
 
 > Notes sorties de HANDOFF.md, la plus récente en haut. Ne pas lire en entier : grep, puis sed.
 
+> **14 novembre 2026 (nuit, fin) — fil en trois onglets : du jour, du moment, tout.** Demande de
+> MOH : une partie « information du jour » et une « information du moment » avec les liens vers
+> d'autres articles. Fait : `GET /api/articles?vue=jour` (24 h, groupé) et `?vue=moment`
+> (`listerMoment` : sujets ≥ 3 articles et 2 sources, actifs sur 7 j, classés par articles en
+> 72 h, une ligne par sujet, sans pagination ; filtres appliqués aux articles récents) ; filtres
+> SQL extraits dans `conditionsFiltres`. **Sujets liés** : migration 0003 (`sujets.lies`, JSON),
+> calculés par le collecteur (`sujetsLies` : `sujetsVoisins` avec rareté jugée sur tout le lot,
+> articles seuls compris, 1 %, 2 mots communs, liste `MOTS_GENERIQUES_LIENS`), envoyés avec les
+> apports, remappés en cas de fusion ; `GET /api/sujets/:id` renvoie `lies`. Réglage sur une
+> collecte locale réelle (730 articles, 71 sujets) : 19 sujets liés, tous justes (Nvidia, RDC /
+> Ebola, Kushner / pourparlers, Apec / Trump-Xi-Poutine) ; sans la rareté globale, Gaza ↔ Ukraine
+> par « killed, injured ». Bug corrigé au passage : `envoyerSujets` n'envoyait que les champs
+> connus. Front : `OngletsVue` (mobile et terminal, touche `v`, palette), lignes « J+n » / « +n »
+> dans « du moment », « ↺ n j » dans « du jour », `SuiviSujet` (chronologie + sujets liés ouverts
+> sur place avec retour) dans le panneau terminal et la feuille mobile. Vérifié au navigateur :
+> terminal sombre 1440 px, mobile clair. 89 tests verts, typecheck propre. Déployé (migration 0003 appliquée, colonne `lies` vérifiée
+> en prod) et poussé (`dd17007`).
+
 > **14 novembre 2026 (nuit, suite) — revue du fil, cinq correctifs aux sujets.** Revue des
 > 81 sujets multiples en prod (lecture D1). Constats : un « me » parasite en fin du dernier
 > apport de chaque sujet (artefact Gemini) ; faux regroupements (paires d'une même source sur des

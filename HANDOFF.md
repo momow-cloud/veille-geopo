@@ -6,6 +6,10 @@
 
 ## Prochaine étape
 
+**18 nouvelles sources** (15/11, dont 14 via Google News) : poussées, actives à la prochaine
+collecte. Surveiller dans l'onglet Sources si Google limite les requêtes depuis GitHub Actions,
+et dans « Écartés » si le tri sur titre seul tient avec AP. Si AP noie le fil, le retirer.
+
 **Catalogue et repli de la colonne droite** (15/11) : **en ligne et poussés** (`25956df`,
 version Worker `7d266ba6`). MOH l'essaie : cibles qui manquent, mots-clés
 trop larges (comptes 7 j anormalement hauts : « Défense », « Commerce » ?), réglage dans
@@ -60,6 +64,20 @@ Hors du dossier `worker`, les commandes wrangler demandent `--name veille-geopo`
 
 ## Journal
 
+> **15 novembre 2026 (suite) — sources via Google News, inspirées de World Monitor.** MOH a
+> demandé ce qui existe déjà : World Monitor (koala73/worldmonitor, AGPL-3.0, très suivi) est le plus
+> proche (tableau de bord de crises, carte, ~700 flux). Son MCP et son API exigent une clé « pro » :
+> non retenus. Son code n'est pas repris (licence AGPL, architecture sans rapport). Idée reprise :
+> les recherches RSS Google News `site:…` pour les sites sans flux. Collecteur : `estGoogleNews`,
+> `nettoyerTitreGoogleNews` (retire « - Éditeur »), pas d'extrait (la description ne contient que
+> le titre). 14 sources Google News (Reuters World et Business, AP, Chatham House, ECFR, ISW,
+> Brookings, Carnegie, CSIS, RUSI, FPRI, IFRI, FRS, Arctic Today) et 4 RSS directes (Responsible
+> Statecraft, Jamestown, InSight Crime, AIEA) : 54 sources, collecte à sec 1 264 articles, 0 échec.
+> AP est bruyant (actualité américaine) : c'est au tri de filtrer. Les think tanks sont gardés
+> d'office (un « mug Chatham House » passera). Rien à déployer côté Worker : le collecteur lit
+> `sources.yaml` depuis le dépôt. Idées notées, non faites : un niveau de fiabilité par source,
+> un baromètre des tensions bilatérales par GDELT (API de données, pas RSS : à décider avec MOH).
+
 > **15 novembre 2026 — colonne de droite repliable, onglet Catalogue.** Demande de MOH : pouvoir
 > réduire la partie droite du fil, et un onglet « catalogue / recherche » pour cibler des sujets
 > (régions, pays, économie, écologie…) proches de la géopolitique et de la géoéconomie. Fait :
@@ -94,24 +112,6 @@ Hors du dossier `worker`, les commandes wrangler demandent `--name veille-geopo`
 > verdicts remis à NULL en prod, 2e collecte : 62/200 écartés, liste propre. Incident : un `document.cookie` de test posé par
 > erreur dans l'onglet prod du navigateur intégré (pas de session prod dans ce panneau, donc
 > aucun effet) ; retiré aussitôt. Toujours viser l'onglet `seed` par `tabId`. 94 tests verts.
-
-> **14 novembre 2026 (nuit, fin) — fil en trois onglets : du jour, du moment, tout.** Demande de
-> MOH : une partie « information du jour » et une « information du moment » avec les liens vers
-> d'autres articles. Fait : `GET /api/articles?vue=jour` (24 h, groupé) et `?vue=moment`
-> (`listerMoment` : sujets ≥ 3 articles et 2 sources, actifs sur 7 j, classés par articles en
-> 72 h, une ligne par sujet, sans pagination ; filtres appliqués aux articles récents) ; filtres
-> SQL extraits dans `conditionsFiltres`. **Sujets liés** : migration 0003 (`sujets.lies`, JSON),
-> calculés par le collecteur (`sujetsLies` : `sujetsVoisins` avec rareté jugée sur tout le lot,
-> articles seuls compris, 1 %, 2 mots communs, liste `MOTS_GENERIQUES_LIENS`), envoyés avec les
-> apports, remappés en cas de fusion ; `GET /api/sujets/:id` renvoie `lies`. Réglage sur une
-> collecte locale réelle (730 articles, 71 sujets) : 19 sujets liés, tous justes (Nvidia, RDC /
-> Ebola, Kushner / pourparlers, Apec / Trump-Xi-Poutine) ; sans la rareté globale, Gaza ↔ Ukraine
-> par « killed, injured ». Bug corrigé au passage : `envoyerSujets` n'envoyait que les champs
-> connus. Front : `OngletsVue` (mobile et terminal, touche `v`, palette), lignes « J+n » / « +n »
-> dans « du moment », « ↺ n j » dans « du jour », `SuiviSujet` (chronologie + sujets liés ouverts
-> sur place avec retour) dans le panneau terminal et la feuille mobile. Vérifié au navigateur :
-> terminal sombre 1440 px, mobile clair. 89 tests verts, typecheck propre. Déployé (migration 0003 appliquée, colonne `lies` vérifiée
-> en prod) et poussé (`dd17007`).
 
 ## Décisions (et pourquoi)
 

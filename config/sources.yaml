@@ -61,9 +61,33 @@ sources:
   - { id: euiss, nom: EUISS, url: "https://www.iss.europa.eu/rss.xml", langue: en, type: institution, regions: [europe] }
   - { id: sipri, nom: SIPRI, url: "https://www.sipri.org/rss/combined.xml", langue: en, type: think-tank }
 
-# Sources testées le 14/11/2026 et écartées (flux supprimé, bloqué ou figé) :
-#   Reuters (flux supprimé), AP (403), Chatham House (403), ECFR (403), ISW (403),
-#   Brookings et Carnegie (flux vides), CSIS et FRS (404), IFRI (flux figé en 2023),
-#   ONU Info en français (flux vide).
-# Pour l'une d'elles, une alternative RSS-Bridge ou une lettre d'information peut
-# venir plus tard. On ne scrape pas les sites.
+  # ── Revues, think tanks et institutions (ajoutés le 15/11/2026) ─────
+  - { id: responsible-statecraft, nom: Responsible Statecraft, url: "https://responsiblestatecraft.org/feed/", langue: en, type: revue }
+  - { id: jamestown, nom: Jamestown Foundation, url: "https://jamestown.org/feed/", langue: en, type: think-tank }
+  - { id: insight-crime, nom: InSight Crime, url: "https://insightcrime.org/feed/", langue: en, type: revue, regions: [amerique-latine] }
+  - { id: aiea, nom: AIEA, url: "https://www.iaea.org/feeds/topnews", langue: en, type: institution }
+
+  # ── Via Google News (sites sans flux RSS utilisable) ───────────────
+  # Recherche « site:… » de Google News : titre et lien seulement, sans extrait.
+  # Le collecteur retire le « - Éditeur » final du titre. Les liens passent par Google.
+  - { id: reuters-monde, nom: Reuters – World, url: "https://news.google.com/rss/search?q=site:reuters.com/world+when:1d&hl=en-US&gl=US&ceid=US:en", site: "https://www.reuters.com/world/", langue: en }
+  - { id: reuters-economie, nom: Reuters – Business, url: "https://news.google.com/rss/search?q=site:reuters.com/business+when:1d&hl=en-US&gl=US&ceid=US:en", site: "https://www.reuters.com/business/", langue: en }
+  - { id: ap, nom: AP News, url: "https://news.google.com/rss/search?q=site:apnews.com/article+when:1d&hl=en-US&gl=US&ceid=US:en", site: "https://apnews.com/", langue: en }
+  - { id: chatham-house, nom: Chatham House, url: "https://news.google.com/rss/search?q=site:chathamhouse.org+when:7d&hl=en-US&gl=US&ceid=US:en", site: "https://www.chathamhouse.org/", langue: en, type: think-tank }
+  - { id: ecfr, nom: ECFR, url: "https://news.google.com/rss/search?q=site:ecfr.eu+when:7d&hl=en-US&gl=US&ceid=US:en", site: "https://ecfr.eu/", langue: en, type: think-tank, regions: [europe] }
+  - { id: isw, nom: ISW, url: "https://news.google.com/rss/search?q=site:understandingwar.org+when:7d&hl=en-US&gl=US&ceid=US:en", site: "https://understandingwar.org/", langue: en, type: think-tank }
+  - { id: brookings, nom: Brookings, url: "https://news.google.com/rss/search?q=site:brookings.edu+when:7d&hl=en-US&gl=US&ceid=US:en", site: "https://www.brookings.edu/", langue: en, type: think-tank }
+  - { id: carnegie, nom: Carnegie Endowment, url: "https://news.google.com/rss/search?q=site:carnegieendowment.org+when:7d&hl=en-US&gl=US&ceid=US:en", site: "https://carnegieendowment.org/", langue: en, type: think-tank }
+  - { id: csis, nom: CSIS, url: "https://news.google.com/rss/search?q=site:csis.org+when:7d&hl=en-US&gl=US&ceid=US:en", site: "https://www.csis.org/", langue: en, type: think-tank }
+  - { id: rusi, nom: RUSI, url: "https://news.google.com/rss/search?q=site:rusi.org+when:7d&hl=en-US&gl=US&ceid=US:en", site: "https://www.rusi.org/", langue: en, type: think-tank }
+  - { id: fpri, nom: FPRI, url: "https://news.google.com/rss/search?q=site:fpri.org+when:7d&hl=en-US&gl=US&ceid=US:en", site: "https://www.fpri.org/", langue: en, type: think-tank }
+  - { id: ifri, nom: IFRI, url: "https://news.google.com/rss/search?q=site:ifri.org+when:7d&hl=fr&gl=FR&ceid=FR:fr", site: "https://www.ifri.org/", langue: fr, type: think-tank }
+  - { id: frs, nom: FRS, url: "https://news.google.com/rss/search?q=site:frstrategie.org+when:7d&hl=fr&gl=FR&ceid=FR:fr", site: "https://www.frstrategie.org/", langue: fr, type: think-tank }
+  - { id: arctic-today, nom: Arctic Today, url: "https://news.google.com/rss/search?q=site:arctictoday.com+when:7d&hl=en-US&gl=US&ceid=US:en", site: "https://www.arctictoday.com/", langue: en, regions: [poles] }
+
+# Sources sans flux direct utilisable (testées le 14/11/2026) : Reuters (flux supprimé),
+# AP, Chatham House, ECFR, ISW (403), Brookings et Carnegie (flux vides), CSIS (figé en 2016),
+# FRS (404), IFRI (figé en 2023). Elles sont suivies depuis le 15/11/2026 par une recherche
+# Google News « site:… » (section plus haut ; idée reprise de World Monitor).
+# Encore écartées : ONU Info en français (flux vide), USTR (figé en 2009), EIA (404).
+# On ne scrape pas les sites.

@@ -35,7 +35,7 @@ signaux faibles, les désaccords entre sources, les angles. Les consignes sont d
 `shared/src/prompts.ts`.
 
 **Contraintes non négociables** : 0 €, aucun service qui exige une carte bancaire ; interface en
-français ; RSS seulement, pas de scraping ; jamais le texte intégral d'un article (titre, extrait
+français ; RSS seulement, pas de scraping (les recherches RSS de Google News comptent comme du RSS) ; jamais le texte intégral d'un article (titre, extrait
 ≤ 600 caractères, ≤ 300 si payant, lien) ; aucun secret committé.
 
 ## Stack
@@ -80,7 +80,7 @@ Secrets locaux : `worker/.dev.vars` (copie de `.dev.vars.exemple`, ignoré par g
 
 1. Lire ce fichier et `HANDOFF.md`.
 2. Construire. Petites étapes, tests au fur et à mesure.
-3. `npm run typecheck` et `npm test` (97 tests au 15/11/2026).
+3. `npm run typecheck` et `npm test` (98 tests au 15/11/2026).
 4. Vérifier le rendu dans le navigateur, mobile **et** grand écran, clair **et** sombre.
 5. Mettre à jour `HANDOFF.md`, committer.
 

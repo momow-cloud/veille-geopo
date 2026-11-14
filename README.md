@@ -1,6 +1,6 @@
 # Veille géopolitique
 
-Outil de veille personnel : un fil d'actualité géopolitique unifié (40 sources RSS), un briefing quotidien rédigé par IA qui ne te donne que **ce qui a changé** par rapport à ce que tu sais déjà, des dossiers suivis, un atelier pour préparer tes analyses, et un serveur MCP pour que Claude ou Hermes Agent puissent fouiller ta base et y écrire des notes.
+Outil de veille personnel : un fil d'actualité géopolitique unifié (54 sources RSS), un briefing quotidien rédigé par IA qui ne te donne que **ce qui a changé** par rapport à ce que tu sais déjà, des dossiers suivis, un atelier pour préparer tes analyses, et un serveur MCP pour que Claude ou Hermes Agent puissent fouiller ta base et y écrire des notes.
 
 Coût : **0 €**, sans carte bancaire (GitHub, Cloudflare Workers + D1, Gemini via Google AI Studio).
 
@@ -345,7 +345,7 @@ Règles de structure côté front : les écrans n'appellent jamais `fetch` direc
   - Les quotas Gemini gratuits ne sont pas publiés et peuvent baisser.
   - Les chapôs RSS de certaines sources payantes sont maigres.
   - La recherche est lexicale, pas sémantique.
-  - Les flux Reuters, AP, Chatham House, ECFR et ISW, entre autres, ne sont pas disponibles (détail à la fin de `config/sources.yaml`).
+  - Reuters, AP, Chatham House, ECFR, ISW, Brookings, Carnegie, CSIS, RUSI, FPRI, IFRI et la FRS n'ont pas de flux utilisable : ils sont suivis par une recherche Google News (`news.google.com/rss/search?q=site:…`). On n'a alors que le titre (le « - Éditeur » final est retiré) et un lien qui passe par Google, sans extrait ; le tri et les sujets ne jugent que sur le titre. Pour en ajouter une, copie une ligne de la section « Via Google News » de `config/sources.yaml` en changeant le `site:`. Google peut limiter les requêtes : une source en panne apparaîtra dans l'onglet Sources.
 
 ### Pistes pour la v2
 

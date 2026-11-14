@@ -39,14 +39,35 @@ export async function telecharger(url: string, faireFetch: typeof fetch = fetch,
   throw derniereErreur instanceof Error ? derniereErreur : new Error(String(derniereErreur));
 }
 
+/**
+ * Flux de recherche Google News (`news.google.com/rss/search?q=site:…`) : le seul moyen, en RSS,
+ * de suivre les sites qui n'ont pas (ou plus) de flux (Reuters, AP, Chatham House…).
+ * Le titre se termine par « - Éditeur » et la description ne contient que ce titre : pas d'extrait.
+ */
+export function estGoogleNews(url: string): boolean {
+  try {
+    return new URL(url).hostname === 'news.google.com';
+  } catch {
+    return false;
+  }
+}
+
+/** Retire le « - Éditeur » final ajouté par Google News. */
+export function nettoyerTitreGoogleNews(titre: string): string {
+  const coupe = titre.replace(/\s+[-–—]\s+[^-–—]{2,80}$/, '').trim();
+  return coupe || titre;
+}
+
 export async function analyserFlux(xml: string, source: Source, maintenant = new Date()): Promise<Article[]> {
   const flux = parseFeed(xml);
+  const googleNews = estGoogleNews(source.url);
   const limite = maintenant.getTime() - AGE_MAX_JOURS * 86_400_000;
   const vus = new Set<string>();
   const articles: Article[] = [];
 
   for (const item of flux.items) {
-    const titre = texteBrut(item.title ?? '').slice(0, 500);
+    const brut = texteBrut(item.title ?? '');
+    const titre = (googleNews ? nettoyerTitreGoogleNews(brut) : brut).slice(0, 500);
     if (!item.url || !titre) continue;
     let url: string;
     try {
@@ -64,7 +85,7 @@ export async function analyserFlux(xml: string, source: Source, maintenant = new
     vus.add(id);
 
     // On préfère le chapô (description) au contenu, qui est parfois le texte intégral.
-    const resume = extrait(item.description ?? item.content ?? '', source.payant);
+    const resume = googleNews ? '' : extrait(item.description ?? item.content ?? '', source.payant);
     const { regions, themes } = classer(`${titre} ${resume}`, source.regions);
     articles.push({
       id,

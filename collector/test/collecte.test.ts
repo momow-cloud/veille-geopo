@@ -24,6 +24,15 @@ describe('analyserFlux', () => {
     expect(premier?.publieLe).toBe('2026-11-14T07:00:00.000Z');
   });
 
+  it('lit un flux de recherche Google News : titre sans l’éditeur, pas d’extrait, classement sur le titre', async () => {
+    const gn = source({ url: 'https://news.google.com/rss/search?q=site:chathamhouse.org+when:7d&hl=en-US&gl=US&ceid=US:en', site: 'https://www.chathamhouse.org/' });
+    const articles = await analyserFlux(fixture('googlenews.xml'), gn, maintenant);
+    expect(articles.map((a) => a.titre)).toEqual(['Will the US and Iran return to war?', 'Russia - Ukraine: the Black Sea front']);
+    expect(articles.every((a) => a.resume === '')).toBe(true);
+    expect(articles[0]?.url).toMatch(/^https:\/\/news\.google\.com\/rss\/articles\//);
+    expect(articles[0]?.regions).toContain('moyen-orient');
+  });
+
   it('ne stocke jamais le texte intégral', async () => {
     const [, long] = await analyserFlux(fixture('rss2.xml'), source(), maintenant);
     expect(long?.resume.length).toBeLessThanOrEqual(601);
