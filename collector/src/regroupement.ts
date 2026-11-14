@@ -29,15 +29,21 @@ let entrant = plan.entrant;
 if (plan.aEvaluer.length && cle) {
   const prompt = promptApports(plan.aEvaluer, plan.autres);
   try {
-    const { texte, modele } = await appelerGemini({
+    const { texte, modele, fin } = await appelerGemini({
       cle,
       modeles: lireModeles(process.env.GEMINI_MODELS),
       systeme: prompt.systeme,
       message: prompt.message,
       temperature: 0.2,
       json: true,
+      // Les modèles 3.x comptent leur réflexion dans la sortie : large marge pour ~60 apports.
+      maxSortie: 32_768,
     });
     const reponse = lireReponseApports(texte, prompt);
+    if (reponse.apports.size === 0) {
+      // Diagnostic : la forme de la réponse (pas de contenu d'article sensible, ce sont des chapôs publics).
+      console.warn(`Réponse illisible (${texte.length} caractères, fin : ${fin ?? '?'}). Début : ${texte.slice(0, 400)} … Fin : ${texte.slice(-200)}`);
+    }
     entrant = appliquerReponse(plan, reponse);
     const rien = [...reponse.apports.values()].filter((a) => a === null).length;
     console.log(

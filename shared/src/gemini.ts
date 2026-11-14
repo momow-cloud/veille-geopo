@@ -23,6 +23,8 @@ export interface OptionsGemini {
 export interface ReponseGemini {
   texte: string;
   modele: string;
+  /** finishReason de Gemini : MAX_TOKENS signale une réponse tronquée. */
+  fin?: string;
 }
 
 export class ErreurGemini extends Error {
@@ -88,7 +90,8 @@ export async function appelerGemini(options: OptionsGemini): Promise<ReponseGemi
       tentatives.push(`${modele} : réponse vide (${corps.candidates?.[0]?.finishReason ?? 'inconnu'})`);
       continue;
     }
-    return { texte, modele };
+    const fin = corps.candidates?.[0]?.finishReason;
+    return fin ? { texte, modele, fin } : { texte, modele };
   }
   throw new ErreurGemini(`Aucun modèle Gemini n'a répondu. ${tentatives.join(' | ')}`, tentatives);
 }

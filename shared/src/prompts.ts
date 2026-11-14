@@ -262,8 +262,8 @@ ${listeAutres.length ? listeAutres.join('\n') : '(aucun)'}`;
 /** Lit la réponse JSON du modèle ; ignore tout ce qui ne renvoie pas à une référence connue. */
 export function lireReponseApports(texte: string, prompt: PromptApports): ReponseApports {
   const reponse: ReponseApports = { titres: new Map(), apports: new Map(), fusions: new Map() };
-  const debut = texte.indexOf('{');
-  const fin = texte.lastIndexOf('}');
+  const debut = texte.search(/[[{]/);
+  const fin = Math.max(texte.lastIndexOf('}'), texte.lastIndexOf(']'));
   if (debut < 0 || fin <= debut) return reponse;
   let brut: unknown;
   try {
@@ -271,7 +271,10 @@ export function lireReponseApports(texte: string, prompt: PromptApports): Repons
   } catch {
     return reponse;
   }
-  const sujets = (brut as { sujets?: unknown }).sujets;
+  // Tolère un tableau nu, ou une autre clé de premier niveau qui contient le tableau.
+  const sujets = Array.isArray(brut)
+    ? brut
+    : ((brut as { sujets?: unknown }).sujets ?? Object.values(brut as object).find((v) => Array.isArray(v)));
   if (!Array.isArray(sujets)) return reponse;
   for (const s of sujets as Record<string, unknown>[]) {
     const id = typeof s.ref === 'string' ? prompt.refsSujets.get(s.ref) : undefined;
