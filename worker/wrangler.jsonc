@@ -18,8 +18,7 @@
     {
       "binding": "DB",
       "database_name": "veille",
-      // Remplace par l'identifiant affiché par `npx wrangler d1 create veille`.
-      "database_id": "00000000-0000-0000-0000-000000000000",
+      "database_id": "4acd7b93-03e2-4c92-a8ee-a74f7223a45c",
       "migrations_dir": "migrations"
     }
   ],
