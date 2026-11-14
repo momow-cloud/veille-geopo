@@ -6,11 +6,10 @@
 
 ## Prochaine étape
 
-**Tri géopolitique (faits divers, sport…) : commit local, ni déployé ni poussé.** Ordre :
-`npm run deployer` (migration 0004 `articles.hors_champ`) **puis** pousser `main`, puis lancer
-Collecte à la main et lire le journal (« Tri (modèle) : N jugés, M hors champ ») et la vue
-Écartés avec MOH. Le prod a ~750 articles non triés : 200 par passage, donc ~4 collectes (8 h).
-À régler selon ce qu'il voit : le prompt `promptTri` (`shared/src/prompts.ts`).
+**Tri géopolitique en ligne** (déployé, poussé, deux collectes lancées à la main le 14/11).
+Le reste des ~750 articles non triés se trie à 200 par collecte (quelques heures). MOH relit la
+vue « Écartés » ; cas limites connus : visite du pape au Pérou (écartée en FR, gardée en EN),
+Eurovision sous angle géopolitique, Oscars/Palestine, procès Zecler. Réglage : `promptTri`.
 Toujours en attente : sujets liés en prod après collecte, relecture de « Du moment ».
 
 **Déploiement fait** (dépôt, D1, Worker, secrets, collecte, briefing). Suite, avec MOH :
@@ -67,7 +66,10 @@ Hors du dossier `worker`, les commandes wrangler demandent `--name veille-geopo`
 > masqués partout (`VISIBLE` dans `worker/src/db/articles.ts`, compteurs de `/etat`, briefing, MCP
 > via `listerArticles`) sauf favoris ; vue « Écartés » (`?ecartes=1`, panneau gauche, filtres
 > mobile, palette) ; `ecartes24h`. Pas de clé Gemini en local : qualité du tri **non vérifiée**,
-> affichage vérifié avec des verdicts simulés. Incident : un `document.cookie` de test posé par
+> affichage vérifié avec des verdicts simulés. **Suite (déployé)** : 1re collecte, 94/200 écartés,
+> trop sévère (Nvidia, TSMC, Reko Diq, yen, Brexit, manifestations Portugal) ; consignes
+> resserrées (listes ÉCARTE / GARDE explicites, même verdict quelle que soit la langue), 94
+> verdicts remis à NULL en prod, 2e collecte : 62/200 écartés, liste propre. Incident : un `document.cookie` de test posé par
 > erreur dans l'onglet prod du navigateur intégré (pas de session prod dans ce panneau, donc
 > aucun effet) ; retiré aussitôt. Toujours viser l'onglet `seed` par `tabId`. 94 tests verts.
 
