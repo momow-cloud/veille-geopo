@@ -218,6 +218,7 @@ describe('réponse Gemini cassée', () => {
       '{"sujets":[{"ref":"S1","titre":"Titre \\"cité\\"","meme_que":null,"apports":[{"ref":"a2","neuf":"Fait A [a2]."},{"ref><suppressed due to overlap>","neuf":"x"},{"ref":"a4","neuf":null}]}]}';
     const r = lireReponseApports(texte, prompt);
     expect(r.titres.get('s')).toBe('Titre "cité"');
+    expect(lireReponseApports('{"sujets":[{"ref":"S1","titre":"T","apports":[{"ref":"a3","neuf":"HORS_SUJET"}]}]}', prompt).horsSujet.has('x3')).toBe(true);
     expect(r.apports.get('x2')).toBe('Fait A.');
     expect(r.apports.has('x3')).toBe(false);
     expect(r.apports.get('x4')).toBeNull();

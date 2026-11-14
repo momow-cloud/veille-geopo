@@ -54,7 +54,9 @@ describe('appliquerReponse', () => {
       titres: new Map([['s1', 'Titre court']]),
       apports: new Map([['x', 'Fait nouveau'], ['y', null]]),
       fusions: new Map([['s1', 's2'], ['s2', 's3']]),
+      horsSujet: new Set(['z']),
     });
+    expect(entrant.attributions).toContainEqual({ articleId: 'z', sujetId: 'z' });
     expect(entrant.apports).toEqual([{ articleId: 'x', apport: 'Fait nouveau' }, { articleId: 'y', apport: null }]);
     expect(entrant.fusions).toEqual([{ de: 's2', vers: 's3' }]);
     expect(entrant.sujets).toEqual([{ id: 's1', titre: 'Titre court' }]);

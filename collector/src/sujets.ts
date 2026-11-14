@@ -108,6 +108,14 @@ export function appliquerReponse(plan: PlanSujets, r: ReponseApports): SujetsEnt
     else entrant.sujets.push({ id, titre });
   }
   for (const [articleId, apport] of r.apports) entrant.apports.push({ articleId, apport });
+  // Un article rangé à tort redevient un sujet à lui seul (son identifiant), sans apport.
+  const horsSujet = r.horsSujet ?? new Set<string>();
+  if (horsSujet.size) {
+    entrant.attributions = [
+      ...entrant.attributions.filter((a) => !horsSujet.has(a.articleId)),
+      ...[...horsSujet].map((articleId) => ({ articleId, sujetId: articleId })),
+    ];
+  }
 
   const absorbes = new Set<string>();
   for (const [de, vers] of r.fusions) {

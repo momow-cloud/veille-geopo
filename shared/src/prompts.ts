@@ -204,6 +204,8 @@ export interface ReponseApports {
   apports: Map<string, string | null>;
   /** id du sujet absorbé → id du sujet qui le garde. */
   fusions: Map<string, string>;
+  /** Articles rangés à tort dans le sujet : ils en sont retirés. */
+  horsSujet: Set<string>;
 }
 
 const ligneArticle = (ref: string, a: ArticleSujet) =>
@@ -244,6 +246,7 @@ ${s.nouveaux.map((a) => ligneArticle(refArticle(a), a)).join('\n')}`;
 Tu tries la veille. Chaque sujet ci-dessous regroupe des articles de presse sur un même événement. Le lecteur a déjà lu les articles « déjà connus ».
 Pour chaque article « à évaluer », dis en une phrase (deux au plus, 300 caractères maximum) ce qu'il apporte de NEUF par rapport aux articles connus et aux articles à évaluer qui le précèdent : fait, chiffre, déclaration, réaction d'un acteur, cadrage ou désaccord avec les autres sources. Pas de reformulation de ce qui est déjà dit.
 S'il n'apporte rien de neuf, mets null. Sois strict : la plupart des reprises n'apportent rien.
+Si un article ne parle pas du même événement (regroupement erroné), mets exactement "HORS_SUJET".
 Donne aussi à chaque sujet un titre factuel en français, 80 caractères au plus, sans point final.
 Si un sujet est en réalité le même événement qu'un autre sujet de la liste (souvent dans une autre langue), indique-le dans "meme_que" avec la référence de l'autre sujet ; sinon null.
 
@@ -289,7 +292,7 @@ function analyserJson(texte: string): unknown {
 
 /** Lit la réponse JSON du modèle ; ignore tout ce qui ne renvoie pas à une référence connue. */
 export function lireReponseApports(texte: string, prompt: PromptApports): ReponseApports {
-  const reponse: ReponseApports = { titres: new Map(), apports: new Map(), fusions: new Map() };
+  const reponse: ReponseApports = { titres: new Map(), apports: new Map(), fusions: new Map(), horsSujet: new Set() };
   const debut = texte.search(/[[{]/);
   const fin = Math.max(texte.lastIndexOf('}'), texte.lastIndexOf(']'));
   if (debut < 0 || fin <= debut) return reponse;
@@ -325,6 +328,10 @@ function poserSujet(r: ReponseApports, prompt: PromptApports, id: string, titre:
 function poserApport(r: ReponseApports, prompt: PromptApports, ref: unknown, neuf: unknown) {
   const articleId = typeof ref === 'string' ? prompt.refsArticles.get(ref) : undefined;
   if (!articleId) return;
+  if (typeof neuf === 'string' && /^\s*HORS[_ ]SUJET/i.test(neuf)) {
+    r.horsSujet.add(articleId);
+    return;
+  }
   // Les références [a12] n'ont pas de sens pour le lecteur : on les retire.
   const texte = typeof neuf === 'string' ? neuf.replace(/\s*\[a\d+\]/g, '').trim() : '';
   r.apports.set(articleId, texte ? texte.slice(0, 400) : null);
