@@ -6,19 +6,17 @@
 
 ## Prochaine étape
 
-**Finir le déploiement avec MOH** (README §3.4 et suivantes). Fait : dépôt, D1, Worker, 4 secrets.
+**Déploiement fait** (dépôt, D1, Worker, secrets, collecte, briefing). Suite, avec MOH :
 
-1. **Clé Gemini** (3.4) : il la crée dans AI Studio, sans facturation, puis la pose lui-même :
-   `npx wrangler secret put GEMINI_API_KEY --name veille-geopo` et
-   `gh secret set GEMINI_API_KEY --repo momow-cloud/veille-geopo` (saisie masquée).
-2. **Workflows** : lancer à la main **Collecte** puis **Briefing** (`gh workflow run`), vérifier
-   l'onglet Sources et le briefing du jour. Premier vrai appel Gemini.
+1. **Faire lire à MOH le premier briefing** (14/11, sans dossiers donc générique) et créer
+   avec lui ses 5 à 10 premiers dossiers avec état des lieux : c'est ce qui rend le briefing utile.
+2. Pourquoi `gemini-3.6-flash` et pas `3.8-flash` (premier de la liste) ? Probablement quota ou
+   indisponibilité au palier gratuit : regarder le repli dans `shared/` et l'onglet AI Studio.
 3. **Vérifier en production** : connexion, fil, mode terminal, PWA sur son téléphone (service
    worker jamais testé), un appel MCP réel (le jeton est chez lui : lui faire lancer le `curl`).
 4. **Brancher le MCP** dans Claude Code / Claude Desktop (README §5).
 
-Ensuite : l'aider à créer ses 5 à 10 premiers dossiers (avec état des lieux), puis lire ensemble
-le premier vrai briefing pour ajuster `shared/src/prompts.ts`.
+Ensuite : relire avec lui un briefing fait **avec** dossiers pour ajuster `shared/src/prompts.ts`.
 
 **Secrets** : ne jamais lire le terminal de MOH juste après une génération (`node -e …`) : la
 valeur y est en clair. Vérifier avec `wrangler secret list` / `gh secret list` (noms seulement).
@@ -30,11 +28,11 @@ Hors du dossier `worker`, les commandes wrangler demandent `--name veille-geopo`
   Cloudflare). D1 `veille` (WEUR, id dans `worker/wrangler.jsonc`), migration 0001 appliquée,
   base de prod **vide**.
 - Dépôt privé **momow-cloud/veille-geopo** (compte `gh` : momow-cloud), `main` poussée.
-- Secrets Worker : `APP_PASSPHRASE`, `SESSION_SECRET`, `INGEST_TOKEN`, `MCP_TOKEN`. Manque
-  `GEMINI_API_KEY`. Secrets GitHub : `VEILLE_API_URL`, `VEILLE_INGEST_TOKEN`. Manque
-  `GEMINI_API_KEY`. `SESSION_SECRET` et `INGEST_TOKEN` générés par Claude sans affichage :
+- Secrets Worker : `APP_PASSPHRASE`, `SESSION_SECRET`, `INGEST_TOKEN`, `MCP_TOKEN`. `GEMINI_API_KEY`. Secrets
+  GitHub : `VEILLE_API_URL`, `VEILLE_INGEST_TOKEN`, `GEMINI_API_KEY`. `SESSION_SECRET` et `INGEST_TOKEN` générés par Claude sans affichage :
   personne ne les connaît, il suffit d'en régénérer si besoin.
-- 62 tests verts, typecheck propre. Gemini jamais appelé pour de vrai.
+- Prod : 1re collecte 854 articles (40 sources, 0 échec), 1er briefing réel OK
+  (`gemini-3.6-flash`, 350 articles, 0 dossier). 62 tests verts, typecheck propre.
 
 ## Journal
 
@@ -44,7 +42,9 @@ Hors du dossier `worker`, les commandes wrangler demandent `--name veille-geopo`
 > session, attendu, après ~15 min d'émission du certificat). Secrets posés (voir État). Un
 > premier secret généré par MOH a été vu dans son terminal : écarté, régénéré. MOH a demandé si
 > la phrase de passe était obligatoire : expliqué (URL publique, quota Gemini, écriture en base),
-> il l'a gardée. Reste : Gemini, workflows, vérifs en prod, MCP.
+> il l'a gardée. Clé Gemini posée par MOH (Worker + GitHub). Collecte et Briefing lancés à la
+> main : succès. Le DNS de la box de MOH est tombé pendant le run : contourné avec
+> `curl --resolve` + `dig @1.1.1.1`. Reste : vérifs en prod, MCP, dossiers.
 
 > **14 novembre 2026 (fin) — mode terminal, commit initial, reprise de session.**
 > MOH voulait un outil « terminal, facilement utilisable et optimisé » : précisé par question, il
