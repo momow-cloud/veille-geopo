@@ -5,6 +5,7 @@
   "scripts": {
     "collecter": "node src/main.ts",
     "briefing": "node src/briefing.ts",
+    "sujets": "node src/regroupement.ts",
     "test": "vitest run",
     "typecheck": "tsc -p ."
   },

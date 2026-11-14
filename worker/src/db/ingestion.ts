@@ -1,5 +1,5 @@
 /** Écritures du collecteur : sources, santé, articles, briefing. Et lecture du contexte du briefing. */
-import { dateParis, type BriefingEntrant, type Ingestion } from '@veille/shared';
+import { dateParis, type BriefingEntrant, type Ingestion, type SujetsEntrant } from '@veille/shared';
 import { depuisListe, jsonListe, maintenantIso } from './outils.ts';
 
 export async function ingerer(db: D1Database, donnees: Ingestion, retentionJours: number): Promise<{ inseres: number }> {
@@ -73,6 +73,7 @@ export async function ingerer(db: D1Database, donnees: Ingestion, retentionJours
         )
         .bind(limite),
     );
+    instructions.push(db.prepare('DELETE FROM sujets WHERE id NOT IN (SELECT DISTINCT sujet_id FROM articles WHERE sujet_id IS NOT NULL)'));
   }
 
   if (instructions.length === 0) return { inseres: 0 };
@@ -122,4 +123,66 @@ export async function contexteBriefing(db: D1Database, heures: number) {
     })),
     briefingPrecedent: ((precedent?.results ?? [])[0] as { contenu?: string } | undefined)?.contenu ?? null,
   };
+}
+
+/** Articles récents avec leur sujet, pour le regroupement fait par le collecteur. */
+export async function contexteSujets(db: D1Database, heures: number) {
+  const depuis = new Date(Date.now() - heures * 3_600_000).toISOString();
+  const [articles, sujets] = await db.batch([
+    db
+      .prepare(
+        `SELECT a.id, a.source_id AS sourceId, COALESCE(s.nom, a.source_id) AS source, a.titre, a.resume,
+           a.publie_le AS publieLe, a.sujet_id AS sujetId, a.apport, a.apport_le AS apportLe
+         FROM articles a LEFT JOIN sources s ON s.id = a.source_id
+         WHERE a.publie_le >= ? ORDER BY a.publie_le`,
+      )
+      .bind(depuis),
+    db
+      .prepare('SELECT id, titre FROM sujets WHERE id IN (SELECT DISTINCT sujet_id FROM articles WHERE publie_le >= ? AND sujet_id IS NOT NULL)')
+      .bind(depuis),
+  ]);
+  return {
+    articles: (articles?.results ?? []) as {
+      id: string;
+      sourceId: string;
+      source: string;
+      titre: string;
+      resume: string;
+      publieLe: string;
+      sujetId: string | null;
+      apport: string | null;
+      apportLe: string | null;
+    }[],
+    sujets: (sujets?.results ?? []) as { id: string; titre: string | null }[],
+  };
+}
+
+export async function enregistrerSujets(db: D1Database, d: SujetsEntrant): Promise<{ ecritures: number }> {
+  const maintenant = maintenantIso();
+  const instructions: D1PreparedStatement[] = [];
+  for (const s of d.sujets) {
+    instructions.push(
+      db
+        .prepare(
+          `INSERT INTO sujets (id, titre, maj_le) VALUES (?1, ?2, ?3)
+           ON CONFLICT (id) DO UPDATE SET titre = COALESCE(?2, sujets.titre), maj_le = ?3`,
+        )
+        .bind(s.id, s.titre, maintenant),
+    );
+  }
+  for (const a of d.attributions) {
+    instructions.push(db.prepare('UPDATE articles SET sujet_id = ? WHERE id = ?').bind(a.sujetId, a.articleId));
+  }
+  for (const f of d.fusions) {
+    if (f.de === f.vers) continue;
+    instructions.push(
+      db.prepare('UPDATE articles SET sujet_id = ? WHERE sujet_id = ?').bind(f.vers, f.de),
+      db.prepare('DELETE FROM sujets WHERE id = ?').bind(f.de),
+    );
+  }
+  for (const a of d.apports) {
+    instructions.push(db.prepare('UPDATE articles SET apport = ?, apport_le = ? WHERE id = ?').bind(a.apport, maintenant, a.articleId));
+  }
+  if (instructions.length) await db.batch(instructions);
+  return { ecritures: instructions.length };
 }

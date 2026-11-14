@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { motsPorteurs } from '../src/components/FilTerminal';
+import { titreLigne } from '../src/components/Sujet';
 import { correspond, nomTouche, scoreFlou } from '../src/lib/clavier';
 
 describe('raccourcis', () => {
@@ -47,11 +47,14 @@ describe('recherche floue de la palette', () => {
   });
 });
 
-describe('articles proches', () => {
-  it('retient les deux mots les plus porteurs du titre, noms propres d’abord', () => {
-    expect(motsPorteurs('Russie-Afrique : une stratégie d’influence entravée par les retombées de la guerre en Ukraine')).toBe(
-      'Russie-Afrique Ukraine',
-    );
-    expect(motsPorteurs('Il a dit oui')).toBe('');
+describe('ligne du fil', () => {
+  const base = {
+    id: 'a', sourceId: 'rfi', sourceNom: 'RFI', url: 'https://rfi.fr/a', titre: 'Titre de l’article', resume: '',
+    publieLe: '2026-11-14T08:00:00Z', regions: [], themes: [], payant: false, favori: false, sujetId: 's', apport: null, redondant: false,
+  };
+  it('affiche le titre du sujet quand Gemini en a rédigé un, sinon celui de l’article', () => {
+    expect(titreLigne(base)).toBe('Titre de l’article');
+    expect(titreLigne({ ...base, sujet: { id: 's', titre: 'Titre du sujet', nbArticles: 3, nbSources: 2, debut: '', dernierApport: null } })).toBe('Titre du sujet');
+    expect(titreLigne({ ...base, sujet: { id: 's', titre: null, nbArticles: 3, nbSources: 2, debut: '', dernierApport: null } })).toBe('Titre de l’article');
   });
 });

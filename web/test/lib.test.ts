@@ -35,6 +35,7 @@ describe('export Markdown', () => {
   const article: Article = {
     id: 'a', sourceId: 'rfi', sourceNom: 'RFI', url: 'https://rfi.fr/a', titre: 'Titre', resume: '',
     publieLe: '2026-11-14T08:00:00Z', regions: [], themes: [], payant: false, favori: false,
+    sujetId: null, apport: null, redondant: false,
   };
   it('produit le brouillon puis les sources', () => {
     const md = pieceEnMarkdown(piece, [article], []);

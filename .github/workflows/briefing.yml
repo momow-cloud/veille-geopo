@@ -30,6 +30,15 @@ jobs:
         env:
           VEILLE_API_URL: ${{ secrets.VEILLE_API_URL }}
           VEILLE_INGEST_TOKEN: ${{ secrets.VEILLE_INGEST_TOKEN }}
+      # Regroupement en sujets et « ce qu'il y a de neuf » (un appel Gemini plafonné).
+      # Un échec ici ne doit pas faire échouer la collecte, déjà enregistrée.
+      - run: npm run sujets
+        continue-on-error: true
+        env:
+          VEILLE_API_URL: ${{ secrets.VEILLE_API_URL }}
+          VEILLE_INGEST_TOKEN: ${{ secrets.VEILLE_INGEST_TOKEN }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_MODELS: ${{ vars.GEMINI_MODELS }}
       - run: npm run briefing
         env:
           VEILLE_API_URL: ${{ secrets.VEILLE_API_URL }}

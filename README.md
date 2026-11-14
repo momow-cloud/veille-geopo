@@ -38,7 +38,7 @@ Coût : **0 €**, sans carte bancaire (GitHub, Cloudflare Workers + D1, Gemini 
 |---|---|
 | `config/sources.yaml` | La liste des sources. C'est le fichier que tu modifieras le plus. |
 | `shared/` | Modèle de données (zod), classement par région/thème, consignes envoyées à l'IA, client Gemini. Partagé par tout le reste. |
-| `collector/` | Scripts Node exécutés par GitHub Actions : collecte RSS (`main.ts`) et briefing (`briefing.ts`). |
+| `collector/` | Scripts Node exécutés par GitHub Actions : collecte RSS (`main.ts`), regroupement en sujets (`regroupement.ts`) et briefing (`briefing.ts`). |
 | `worker/` | Le Worker Cloudflare : API, authentification, base D1, serveur MCP. |
 | `web/` | La PWA : React 19, Vite, Tailwind 4. |
 | `.github/workflows/` | Collecte (toutes les 2 h), briefing (chaque matin), tests (à chaque push). |
@@ -254,8 +254,14 @@ Hermes peut ensuite, par exemple, t'envoyer le briefing sur Telegram chaque mati
 Sur un écran de 1024 px de large ou plus, le fil devient un terminal en trois colonnes, pilotable entièrement au clavier :
 
 - **à gauche**, tes dossiers, les régions et les thèmes, avec le nombre d'articles des dernières 24 heures ; un clic filtre ;
-- **au centre**, la liste dense des articles (heure, source, titre) ;
-- **à droite**, l'article sélectionné, tes notes dessus et les articles **du même sujet dans d'autres sources**, pour comparer les cadrages d'un coup d'œil.
+- **au centre**, une ligne par **sujet** : quand plusieurs sources couvrent le même événement, tu ne vois qu'une ligne, avec le nombre de sources et, en dessous, ce que le dernier article apporte de neuf ;
+- **à droite**, le sujet sélectionné : chaque article avec seulement ce qu'il ajoute aux précédents, les reprises sans rien de neuf repliées en une ligne, et tes notes.
+
+Les régions et les thèmes sont repliés par défaut (un clic sur le titre les ouvre) et n'affichent que ce qui a bougé en 24 h.
+
+### Les sujets et « ce qu'il y a de neuf »
+
+Après chaque collecte, `npm run sujets` (dans le même workflow) regroupe les articles des 96 dernières heures qui parlent du même événement. Le regroupement se fait par mots, sans IA (`shared/src/sujets.ts`). Ensuite, un seul appel Gemini par collecte, plafonné à 20 sujets et 60 articles, rédige pour chaque nouvel article ce qu'il apporte par rapport aux précédents (ou « rien de neuf »), donne un titre court au sujet et fusionne deux sujets qui sont le même événement dans deux langues. Sans clé Gemini, ou si le quota est épuisé, le regroupement est quand même enregistré et les apports sont tentés au passage suivant. Le « neuf » est jugé sur le titre et l'extrait (600 caractères au plus), jamais sur l'article entier. Sur téléphone, la pastille « N sources » d'une carte ouvre ce suivi.
 
 En haut, une barre d'état indique l'heure de Paris, la santé des sources, l'ancienneté de la dernière collecte, le volume sur 24 h et si le briefing du jour est prêt. Sur téléphone, l'app garde sa vue simple, utilisable au pouce.
 
@@ -293,10 +299,11 @@ L'IA ne rédige pas à ta place. L'export Markdown (copier ou télécharger) ajo
 |---|---|
 | Ajouter ou retirer une source | `config/sources.yaml`, puis commit et push : prise en compte à la collecte suivante. Teste d'abord avec `npm run collecter -- --a-sec`. |
 | Améliorer le classement région/thème | `shared/src/taxonomie.ts` (listes de mots-clés commentées) |
+| Régler le regroupement en sujets | `shared/src/sujets.ts` (seuil, alias FR/EN) ; plafonds Gemini dans `collector/src/sujets.ts`. Essai sans rien écrire : `npm run sujets -- --a-sec` |
 | Changer le ton ou la structure du briefing, ou les actions de l'atelier | `shared/src/prompts.ts` |
 | Changer de modèle Gemini | `GEMINI_MODELS` dans `worker/wrangler.jsonc` (atelier) et la variable GitHub (briefing) |
 | Ajouter un outil MCP | une entrée dans `OUTILS`, `worker/src/mcp.ts` (schéma zod + fonction) |
-| Modifier la base | un nouveau fichier `worker/migrations/0002_….sql`, jamais modifier `0001` ; `npm run deployer` l'applique |
+| Modifier la base | un nouveau fichier `worker/migrations/0003_….sql`, jamais modifier les précédents ; `npm run deployer` l'applique |
 | Ajouter un écran | `web/src/pages/` + une route dans `web/src/main.tsx` + un onglet dans `web/src/components/Coquille.tsx` |
 | Changer les couleurs ou la typographie | les jetons en tête de `web/src/styles.css` (clair et sombre) |
 
@@ -319,4 +326,4 @@ Règles de structure côté front : les écrans n'appellent jamais `fetch` direc
 
 ### Pistes pour la v2
 
-Livraison du briefing sur Telegram via Hermes, regroupement des articles qui traitent du même événement, recherche sémantique (Workers AI ou embeddings Gemini), statistiques de publication, déploiement automatique à chaque push.
+Livraison du briefing sur Telegram via Hermes, regroupement en sujets par embeddings (meilleur entre langues), recherche sémantique (Workers AI ou embeddings Gemini), statistiques de publication, déploiement automatique à chaque push.

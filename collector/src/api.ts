@@ -1,5 +1,6 @@
 /** Échanges avec le Worker (l'API privée de l'app). */
-import type { Article, BriefingEntrant, Ingestion } from '@veille/shared';
+import type { Article, BriefingEntrant, Ingestion, SujetsEntrant } from '@veille/shared';
+import type { ContexteSujets } from './sujets.ts';
 
 export interface ConfigApi {
   url: string;
@@ -53,4 +54,30 @@ export function lireContexte(config: ConfigApi, heures: number): Promise<Context
 
 export function envoyerBriefing(config: ConfigApi, briefing: BriefingEntrant): Promise<unknown> {
   return appeler(config, '/api/ingest/briefing', { method: 'POST', body: JSON.stringify(briefing) });
+}
+
+export function lireContexteSujets(config: ConfigApi, heures: number): Promise<ContexteSujets> {
+  return appeler(config, `/api/ingest/sujets?heures=${heures}`);
+}
+
+/** Envoie le regroupement par morceaux (le premier passage en production rattache des centaines d'articles). */
+export async function envoyerSujets(config: ConfigApi, d: SujetsEntrant): Promise<{ ecritures: number }> {
+  const MORCEAU = 400;
+  let ecritures = 0;
+  // Sujets et attributions d'abord, fusions et apports à la fin : une fusion doit voir les attributions.
+  for (let i = 0; i < Math.max(d.sujets.length, d.attributions.length); i += MORCEAU) {
+    const r = await appeler<{ ecritures: number }>(config, '/api/ingest/sujets', {
+      method: 'POST',
+      body: JSON.stringify({ sujets: d.sujets.slice(i, i + MORCEAU), attributions: d.attributions.slice(i, i + MORCEAU) }),
+    });
+    ecritures += r.ecritures;
+  }
+  if (d.fusions.length || d.apports.length) {
+    const r = await appeler<{ ecritures: number }>(config, '/api/ingest/sujets', {
+      method: 'POST',
+      body: JSON.stringify({ fusions: d.fusions, apports: d.apports }),
+    });
+    ecritures += r.ecritures;
+  }
+  return { ecritures };
 }

@@ -94,3 +94,15 @@ export const pieceSchema = z.object({
 });
 export type PieceEntrante = z.infer<typeof pieceSchema>;
 
+
+/** Résultat du regroupement en sujets, envoyé par le collecteur. */
+export const sujetsEntrantSchema = z.object({
+  /** Sujets créés ou dont le titre change. */
+  sujets: z.array(z.object({ id: z.string().min(1).max(40), titre: z.string().max(200).nullable() })).max(1000).default([]),
+  attributions: z.array(z.object({ articleId: z.string().length(16), sujetId: z.string().min(1).max(40) })).max(1000).default([]),
+  /** Sujet `de` absorbé par `vers` (même événement, souvent dans une autre langue). */
+  fusions: z.array(z.object({ de: z.string().min(1).max(40), vers: z.string().min(1).max(40) })).max(200).default([]),
+  /** apport null = l'article n'apporte rien de neuf. */
+  apports: z.array(z.object({ articleId: z.string().length(16), apport: z.string().max(600).nullable() })).max(500).default([]),
+});
+export type SujetsEntrant = z.infer<typeof sujetsEntrantSchema>;

@@ -1,12 +1,12 @@
 /**
  * Fil en mode terminal (grand écran) : trois colonnes, tout au clavier.
  *   gauche  : dossiers, régions, thèmes avec le volume des dernières 24 h
- *   centre  : liste dense des articles (j/k pour naviguer)
- *   droite  : l'article sélectionné, tes notes dessus, les articles proches
+ *   centre  : une ligne par sujet (j/k pour naviguer), avec ce qu'il y a de neuf
+ *   droite  : le sujet sélectionné, ses articles (seul le neuf est montré), tes notes
  */
 import { LIBELLES_REGIONS, LIBELLES_THEMES, REGIONS, THEMES, type Region, type Theme } from '@veille/shared/constantes';
-import { Bookmark, ExternalLink, FilePlus2, Lock, NotebookPen, RotateCw, Search, X } from 'lucide-react';
-import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
+import { Bookmark, ChevronRight, ExternalLink, FilePlus2, Lock, NotebookPen, RotateCw, Search, X } from 'lucide-react';
+import { Fragment, useEffect, useRef, useState } from 'react';
 import { useRaccourcis } from '@/lib/clavier';
 import { cleDuJour, depuis, heureDe, libelleJour } from '@/lib/dates';
 import { useDiffere, useVisible } from '@/lib/hooks';
@@ -15,24 +15,8 @@ import { api, type EtatGeneral } from '@/services/api';
 import type { Article, Note } from '@/services/types';
 import { signalerErreur, useFiltres, useInterface } from '@/stores';
 import { FeuilleAjoutPiece, FeuilleNote } from './articles';
+import { ChronologieSujet, titreLigne, useSujet } from './Sujet';
 import { EVENEMENT_RECHERCHE } from './Terminal';
-
-const MOTS_VIDES = new Set(
-  'dans avec pour sans sous entre apres avant contre selon leurs leur cette ces mais plus moins comment pourquoi quand where which while their there about after before against under over into from with this that what will would could should have been being were'.split(
-    ' ',
-  ),
-);
-
-/** Deux mots les plus porteurs du titre, pour retrouver les articles proches. */
-export function motsPorteurs(titre: string): string {
-  return titre
-    .replace(/[«»"“”‘’'(),.:;!?]/g, ' ')
-    .split(/\s+/)
-    .filter((m) => m.length >= 5 && !MOTS_VIDES.has(m.toLowerCase()))
-    .sort((a, b) => Number(/^[A-ZÀ-Ý]/.test(b)) - Number(/^[A-ZÀ-Ý]/.test(a)) || b.length - a.length)
-    .slice(0, 2)
-    .join(' ');
-}
 
 export function FilTerminal() {
   const filtres = useFiltres();
@@ -102,7 +86,7 @@ export function FilTerminal() {
   ]);
 
   return (
-    <div className="grid h-[calc(100dvh-2rem)] grid-cols-[13.5rem_minmax(0,1fr)_minmax(22rem,30vw)] overflow-hidden">
+    <div className="grid h-[calc(100dvh-2rem)] grid-cols-[12.5rem_minmax(0,1fr)_minmax(24rem,34vw)] overflow-hidden">
       <PanneauFiltresTerminal etat={etat} />
 
       <section className="flex min-w-0 flex-col border-r border-trait" aria-label="Fil d’articles">
@@ -211,15 +195,26 @@ function ListeDense({
               aria-selected={i === selection}
               onClick={() => choisir(i)}
               onDoubleClick={() => window.open(a.url, '_blank', 'noopener,noreferrer')}
-              className="grid cursor-default grid-cols-[2.8rem_7.5rem_minmax(0,1fr)_auto] items-baseline gap-3 border-b border-l-2 border-b-trait/60 border-l-transparent px-3 py-[0.42rem] text-[0.86rem] hover:bg-surface-2/60 aria-selected:border-l-accent aria-selected:bg-accent-doux"
+              className="grid cursor-default grid-cols-[2.6rem_minmax(0,1fr)_auto] items-baseline gap-x-3 border-b border-l-2 border-b-trait/50 border-l-transparent px-3 py-[0.45rem] hover:bg-surface-2/60 aria-selected:border-l-accent aria-selected:bg-accent-doux"
             >
-              <time className="font-mono text-[0.75rem] text-encre-3 tabular-nums">{heureDe(a.publieLe)}</time>
-              <span className="truncate font-mono text-[0.72rem] font-semibold text-encre-2 uppercase">{a.sourceNom}</span>
-              <span className="truncate text-encre">{a.titre}</span>
-              <span className="flex items-center gap-1.5 text-encre-3">
-                {a.payant && <Lock size={11} aria-label="payant" />}
-                {a.favori && <Bookmark size={12} className="text-accent" fill="currentColor" aria-label="favori" />}
+              <time className="font-mono text-[0.72rem] text-encre-3 tabular-nums">{heureDe(a.publieLe)}</time>
+              <span className="truncate text-[0.88rem] text-encre">{titreLigne(a)}</span>
+              <span className="flex items-center gap-1.5 font-mono text-[0.68rem] text-encre-3 uppercase">
+                {a.favori && <Bookmark size={11} className="text-accent" fill="currentColor" aria-label="favori" />}
+                {a.sujet ? (
+                  <span className="rounded bg-surface-2 px-1.5 py-px font-semibold text-encre-2 tabular-nums" title={`${a.sujet.nbArticles} articles, ${a.sujet.nbSources} sources`}>
+                    {a.sujet.nbSources > 1 ? `${a.sujet.nbSources} src` : `${a.sujet.nbArticles} art`}
+                  </span>
+                ) : (
+                  <span className="max-w-32 truncate">{a.sourceNom}</span>
+                )}
               </span>
+              {a.sujet?.dernierApport && (
+                <span className="col-start-2 col-end-4 truncate text-[0.78rem] text-encre-3">
+                  <span className="text-accent">↳ </span>
+                  {a.sujet.dernierApport}
+                </span>
+              )}
             </div>
           </Fragment>
         );
@@ -240,72 +235,78 @@ function Detail({
   actionFeuille: (f: 'note' | 'piece') => void;
 }) {
   const id = useDiffere(article?.id, 180);
+  const sujetId = useDiffere(article?.sujet?.id, 180);
   const [notes, setNotes] = useState<Note[]>([]);
-  const [proches, setProches] = useState<Article[] | null>(null);
-  const titre = article?.titre;
-  const mots = useMemo(() => (titre ? motsPorteurs(titre) : ''), [titre]);
+  const sujet = useSujet(sujetId);
 
   useEffect(() => {
     if (!id) return;
     let actif = true;
-    setProches(null);
     api.notes({ article: id }).then((r) => actif && setNotes(r.notes), () => {});
-    if (mots)
-      api.articles({ q: mots }).then(
-        (r) => actif && setProches(r.articles.filter((a) => a.id !== id && a.titre !== titre).slice(0, 6)),
-        () => actif && setProches([]),
-      );
-    else setProches([]);
     return () => {
       actif = false;
     };
-  }, [id, mots, titre]);
+  }, [id]);
 
-  if (!article) return <aside className="p-8 text-sm text-encre-3">Sélectionne un article (j / k).</aside>;
+  if (!article) return <aside className="p-8 text-sm text-encre-3">Sélectionne une ligne (j / k).</aside>;
 
   const date = new Date(article.publieLe).toLocaleString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Paris' });
   const bouton = (touche: string, libelle: string, Icone: typeof Bookmark, action: () => void, actifEtat = false) => (
-    <button onClick={action} className={`flex h-9 items-center gap-2 rounded-lg border border-trait px-2.5 text-[0.82rem] font-medium hover:bg-surface-2 ${actifEtat ? 'text-accent' : 'text-encre-2'}`}>
-      <Icone size={15} fill={actifEtat ? 'currentColor' : 'none'} /> {libelle} <kbd className="touche">{touche}</kbd>
+    <button
+      onClick={action}
+      title={`${libelle} (${touche})`}
+      className={`flex h-8 items-center gap-1.5 rounded-md px-2 text-[0.8rem] hover:bg-surface-2 ${actifEtat ? 'text-accent' : 'text-encre-2'}`}
+    >
+      <Icone size={15} fill={actifEtat ? 'currentColor' : 'none'} /> {libelle}
     </button>
   );
 
   return (
-    <aside className="min-w-0 overflow-y-auto bg-surface px-7 py-6" aria-label="Article sélectionné">
-      <div className="font-mono text-[0.72rem] tracking-wide text-encre-3 uppercase">
-        <span className="font-semibold text-encre-2">{article.sourceNom}</span> · {date}
-        {article.payant && ' · abonné'}
+    <aside className="min-w-0 overflow-y-auto bg-surface px-7 py-6" aria-label="Sujet sélectionné">
+      <div className="font-mono text-[0.7rem] tracking-wide text-encre-3 uppercase">
+        {article.sujet ? (
+          <>
+            <span className="font-semibold text-encre-2">{article.sujet.nbSources} sources</span> · {article.sujet.nbArticles} articles · depuis {depuis(article.sujet.debut)}
+          </>
+        ) : (
+          <>
+            <span className="font-semibold text-encre-2">{article.sourceNom}</span> · {date}
+            {article.payant && (
+              <>
+                {' · '}
+                <Lock size={10} className="inline" aria-hidden /> abonné
+              </>
+            )}
+          </>
+        )}
       </div>
-      <h2 className="mt-3 font-texte text-[1.45rem] leading-snug font-semibold tracking-[-0.01em]">{article.titre}</h2>
-      {article.resume ? (
-        <p className="mt-3 font-texte text-[1.02rem] leading-relaxed text-encre-2">{article.resume}</p>
-      ) : (
-        <p className="mt-3 text-sm text-encre-3">Pas de chapô dans le flux.</p>
-      )}
-      <div className="mt-4 flex flex-wrap gap-1.5">
-        {article.regions.map((r) => (
-          <span key={r} className="rounded-md bg-surface-2 px-2 py-0.5 text-xs text-encre-2">
-            {LIBELLES_REGIONS[r as Region] ?? r}
-          </span>
+      <h2 className="mt-2.5 font-texte text-[1.4rem] leading-snug font-semibold tracking-[-0.01em]">{titreLigne(article)}</h2>
+      {!article.sujet &&
+        (article.resume ? (
+          <p className="mt-3 font-texte text-[1rem] leading-relaxed text-encre-2">{article.resume}</p>
+        ) : (
+          <p className="mt-3 text-sm text-encre-3">Pas de chapô dans le flux.</p>
         ))}
-        {article.themes.map((t) => (
-          <span key={t} className="rounded-md border border-trait px-2 py-0.5 text-xs text-encre-3">
-            {LIBELLES_THEMES[t as Theme] ?? t}
-          </span>
-        ))}
-      </div>
-      <div className="mt-5 flex flex-wrap gap-2">
+      <div className="-ml-2 mt-3 flex flex-wrap gap-0.5">
         {bouton('o', 'Ouvrir', ExternalLink, () => window.open(article.url, '_blank', 'noopener,noreferrer'))}
-        {bouton('f', article.favori ? 'Favori' : 'Favori', Bookmark, () => void basculerFavori(article), article.favori)}
+        {bouton('f', 'Favori', Bookmark, () => void basculerFavori(article), article.favori)}
         {bouton('n', 'Note', NotebookPen, () => actionFeuille('note'))}
         {bouton('a', 'Analyse', FilePlus2, () => actionFeuille('piece'))}
       </div>
 
-      <section className="mt-8">
-        <h3 className="font-mono text-[0.7rem] font-semibold tracking-wider text-encre-3 uppercase">Tes notes · {notes.length}</h3>
-        {notes.length === 0 ? (
-          <p className="mt-2 text-sm text-encre-3">Aucune. « n » pour en ajouter une.</p>
-        ) : (
+      {article.sujet && (
+        <section className="mt-6">
+          {sujet === 'chargement' || sujet === null ? (
+            <p className="font-mono text-xs text-encre-3">…</p>
+          ) : (
+            <ChronologieSujet detail={sujet} courant={article.id} />
+          )}
+        </section>
+      )}
+
+      {notes.length > 0 && (
+        <section className="mt-8">
+          <h3 className="font-mono text-[0.68rem] font-semibold tracking-wider text-encre-3 uppercase">Tes notes · {notes.length}</h3>
           <ul className="mt-2 space-y-2">
             {notes.map((n) => (
               <li key={n.id} className="border-l-2 border-accent pl-3 font-texte text-[0.95rem] leading-relaxed">
@@ -314,39 +315,15 @@ function Detail({
               </li>
             ))}
           </ul>
-        )}
-      </section>
-
-      <section className="mt-8">
-        <h3 className="font-mono text-[0.7rem] font-semibold tracking-wider text-encre-3 uppercase">
-          Même sujet{mots && <span className="font-normal normal-case"> · « {mots} »</span>}
-        </h3>
-        {proches === null ? (
-          <p className="mt-2 font-mono text-xs text-encre-3">…</p>
-        ) : proches.length === 0 ? (
-          <p className="mt-2 text-sm text-encre-3">Rien de proche dans la base.</p>
-        ) : (
-          <ul className="mt-2 divide-y divide-trait/70">
-            {proches.map((p) => (
-              <li key={p.id} className="py-2">
-                <a href={p.url} target="_blank" rel="noopener noreferrer" className="group block">
-                  <span className="font-mono text-[0.68rem] text-encre-3 uppercase">
-                    {p.sourceNom} · {depuis(p.publieLe)}
-                  </span>
-                  <span className="block text-[0.9rem] leading-snug group-hover:underline">{p.titre}</span>
-                </a>
-              </li>
-            ))}
-          </ul>
-        )}
-        <p className="mt-2 text-xs text-encre-3">Compare les cadrages : c’est souvent là que se trouvent les désaccords.</p>
-      </section>
+        </section>
+      )}
     </aside>
   );
 }
 
 function PanneauFiltresTerminal({ etat }: { etat: EtatGeneral | null }) {
   const f = useFiltres();
+  const [ouverts, setOuverts] = useState({ regions: false, themes: false });
   const ligne = (cle: string, libelle: string, compte: number | undefined, actif: boolean, action: () => void, touche?: string) => (
     <button
       key={cle}
@@ -366,6 +343,27 @@ function PanneauFiltresTerminal({ etat }: { etat: EtatGeneral | null }) {
     </h2>
   );
 
+  // Régions et thèmes : repliés par défaut, et seulement ce qui a bougé en 24 h (ou ce qui est coché).
+  const repliable = (cle: 'regions' | 'themes', t: string, valeurs: readonly string[], libelles: Record<string, string>, comptes: Record<string, number> | undefined) => {
+    const actifs = f[cle];
+    const visibles = valeurs.filter((v) => (comptes?.[v] ?? 0) > 0 || actifs.includes(v));
+    const ouvert = ouverts[cle] || actifs.length > 0;
+    return (
+      <div className="mt-4">
+        <button
+          onClick={() => setOuverts((o) => ({ ...o, [cle]: !o[cle] }))}
+          aria-expanded={ouvert}
+          className="flex w-full items-center gap-1 px-2 font-mono text-[0.66rem] font-semibold tracking-wider text-encre-3 uppercase hover:text-encre"
+        >
+          <ChevronRight size={12} className={`transition-transform ${ouvert ? 'rotate-90' : ''}`} />
+          {t}
+          {actifs.length > 0 && <span className="ml-auto font-normal text-accent normal-case">{actifs.length} actif{actifs.length > 1 ? 's' : ''}</span>}
+        </button>
+        {ouvert && <div className="mt-1">{visibles.map((v) => ligne(v, libelles[v] ?? v, comptes?.[v], actifs.includes(v), () => f.basculer(cle, v)))}</div>}
+      </div>
+    );
+  };
+
   return (
     <nav aria-label="Filtres du fil" className="overflow-y-auto border-r border-trait px-2 py-3">
       {titre('Dossiers', '24 h')}
@@ -376,12 +374,9 @@ function PanneauFiltresTerminal({ etat }: { etat: EtatGeneral | null }) {
       ) : (
         <p className="px-2 text-xs text-encre-3">Aucun dossier suivi.</p>
       )}
-      {titre('Mes favoris')}
-      {ligne('favoris', 'Favoris', undefined, f.favoris, () => f.modifier({ favoris: !f.favoris }))}
-      {titre('Régions', '24 h')}
-      {REGIONS.map((r) => ligne(r, LIBELLES_REGIONS[r], etat?.regions24h[r], f.regions.includes(r), () => f.basculer('regions', r)))}
-      {titre('Thèmes', '24 h')}
-      {THEMES.map((t) => ligne(t, LIBELLES_THEMES[t], etat?.themes24h[t], f.themes.includes(t), () => f.basculer('themes', t)))}
+      <div className="mt-2">{ligne('favoris', 'Favoris', undefined, f.favoris, () => f.modifier({ favoris: !f.favoris }))}</div>
+      {repliable('regions', 'Régions', REGIONS, LIBELLES_REGIONS, etat?.regions24h)}
+      {repliable('themes', 'Thèmes', THEMES, LIBELLES_THEMES, etat?.themes24h)}
     </nav>
   );
 }

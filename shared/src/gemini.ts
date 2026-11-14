@@ -14,6 +14,8 @@ export interface OptionsGemini {
   message: string;
   temperature?: number;
   maxSortie?: number;
+  /** Demande une réponse JSON brute (sans bloc de code autour). */
+  json?: boolean;
   /** Injection de fetch pour les tests. */
   fetch?: typeof fetch;
 }
@@ -63,6 +65,7 @@ export async function appelerGemini(options: OptionsGemini): Promise<ReponseGemi
           generationConfig: {
             temperature: options.temperature ?? 0.4,
             maxOutputTokens: options.maxSortie ?? 8192,
+            ...(options.json ? { responseMimeType: 'application/json' } : {}),
           },
         }),
       });

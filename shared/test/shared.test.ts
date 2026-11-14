@@ -136,3 +136,65 @@ describe('sigles anglais', () => {
     expect(classer('Let us talk about it').regions).toEqual([]);
   });
 });
+
+import { lireReponseApports, motsPorteurs as motsSujet, promptApports, regrouper } from '../src/index.ts';
+
+describe('regroupement en sujets', () => {
+  const h = (heures: number) => new Date(Date.UTC(2026, 10, 14, heures)).toISOString();
+  const lot = [
+    { id: 'a', sourceId: 'bbc', titre: 'US floats Nato membership for Donbas withdrawal, Zelensky says', resume: '', publieLe: h(1) },
+    { id: 'b', sourceId: 'ft', titre: 'Zelenskyy: US suggested Ukraine could give up Donbas for NATO membership', resume: '', publieLe: h(2) },
+    { id: 'c', sourceId: 'rfi', titre: 'Zelensky : Washington propose le Donbass contre une adhésion à l’Otan', resume: '', publieLe: h(3) },
+    { id: 'd', sourceId: 'bbc', titre: 'Microsoft says services restored after global outage', resume: '', publieLe: h(2) },
+    { id: 'e', sourceId: 'dw', titre: 'Pope Leo XIV welcomed in Chiclayo, Peru', resume: '', publieLe: h(4) },
+  ];
+
+  it('unifie les graphies françaises et anglaises courantes', () => {
+    expect(motsSujet('Les États-Unis et l’OTAN')).toEqual(['usa', 'nato']);
+    expect(motsSujet('Russian strikes')).toEqual(['russia', 'strike']);
+  });
+
+  it('rassemble le même événement, y compris entre langues, et sépare le reste', () => {
+    const r = regrouper(lot);
+    expect(r.get('b')).toBe('a');
+    expect(r.get('c')).toBe('a');
+    expect(r.get('d')).toBe('d');
+    expect(r.get('e')).toBe('e');
+  });
+
+  it('ne déplace jamais un article déjà rattaché et rattache les nouveaux aux sujets existants', () => {
+    const r = regrouper([{ ...lot[0]!, sujetId: 'ancien' }, lot[1]!, { ...lot[3]!, sujetId: 'autre' }]);
+    expect(r.has('a')).toBe(false);
+    expect(r.get('b')).toBe('ancien');
+  });
+
+  it('ferme un sujet resté sans nouvel article au-delà de la fenêtre', () => {
+    const r = regrouper([lot[0]!, { ...lot[1]!, publieLe: h(1 + 100) }]);
+    expect(r.get('b')).toBe('b');
+  });
+});
+
+describe('apports de Gemini', () => {
+  const art = (id: string) => ({ id, source: 'BBC', titre: `Titre ${id}`, resume: '', publieLe: '2026-11-14T10:00:00Z' });
+  const prompt = promptApports([{ id: 'sujet1', connus: [art('x1')], nouveaux: [art('x2'), art('x3')] }], [{ id: 'sujet2', titre: 'Autre' }]);
+
+  it('numérote sujets et articles', () => {
+    expect(prompt.message).toContain('### S1');
+    expect(prompt.message).toContain('[a2] (BBC, 2026-11-14 10:00) Titre x2');
+    expect(prompt.message).toContain('[S2] Autre');
+  });
+
+  it('lit la réponse, y compris entourée de texte, et ignore les références inventées', () => {
+    const texte = '```json\n{"sujets":[{"ref":"S1","titre":"Donbass contre OTAN.","meme_que":"S2","apports":[{"ref":"a2","neuf":"Chiffre inédit"},{"ref":"a3","neuf":null},{"ref":"a99","neuf":"x"}]},{"ref":"S7","titre":"?"}]}\n```';
+    const r = lireReponseApports(texte, prompt);
+    expect(r.titres.get('sujet1')).toBe('Donbass contre OTAN');
+    expect(r.apports.get('x2')).toBe('Chiffre inédit');
+    expect(r.apports.get('x3')).toBeNull();
+    expect(r.apports.size).toBe(2);
+    expect(r.fusions.get('sujet1')).toBe('sujet2');
+  });
+
+  it('renvoie une réponse vide sur un JSON illisible', () => {
+    expect(lireReponseApports('pas de json', prompt).apports.size).toBe(0);
+  });
+});

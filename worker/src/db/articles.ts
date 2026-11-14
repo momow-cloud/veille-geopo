@@ -14,6 +14,22 @@ export interface ArticleVue {
   themes: string[];
   payant: boolean;
   favori: boolean;
+  sujetId: string | null;
+  /** Ce que l'article apporte de neuf dans son sujet (null : pas évalué, ou rien de neuf si `redondant`). */
+  apport: string | null;
+  redondant: boolean;
+  /** Présent dans le fil groupé : l'article est la tête de son sujet. */
+  sujet?: ResumeSujet;
+}
+
+export interface ResumeSujet {
+  id: string;
+  titre: string | null;
+  nbArticles: number;
+  nbSources: number;
+  debut: string;
+  /** Apport le plus récent du sujet (pas forcément celui de l'article de tête). */
+  dernierApport: string | null;
 }
 
 interface LigneArticle {
@@ -28,10 +44,13 @@ interface LigneArticle {
   themes: string;
   payant: number;
   favori: number;
+  sujet_id: string | null;
+  apport: string | null;
+  apport_le: string | null;
 }
 
 const COLONNES = `a.id, a.source_id, s.nom AS source_nom, a.url, a.titre, a.resume, a.publie_le,
-  a.regions, a.themes, a.payant, a.favori`;
+  a.regions, a.themes, a.payant, a.favori, a.sujet_id, a.apport, a.apport_le`;
 
 export function versVue(l: LigneArticle): ArticleVue {
   return {
@@ -46,6 +65,9 @@ export function versVue(l: LigneArticle): ArticleVue {
     themes: versListe(l.themes),
     payant: l.payant === 1,
     favori: l.favori === 1,
+    sujetId: l.sujet_id,
+    apport: l.apport,
+    redondant: l.apport_le !== null && l.apport === null,
   };
 }
 
@@ -62,6 +84,8 @@ export interface FiltresArticles {
   /** Curseur renvoyé par la page précédente. */
   avant?: string | undefined;
   limite?: number | undefined;
+  /** Une ligne par sujet : seul l'article le plus récent de chaque sujet est renvoyé, avec le résumé du sujet. */
+  grouper?: boolean | undefined;
 }
 
 export interface PageArticles {
@@ -123,17 +147,95 @@ export async function listerArticles(db: D1Database, f: FiltresArticles): Promis
   }
 
   const where = conditions.length ? `WHERE ${conditions.join(' AND ')}` : '';
+  // Groupé, on lit plus de lignes que la limite : plusieurs articles d'un même sujet se suivent.
+  const aLire = f.grouper ? limite * 3 : limite;
   const { results } = await db
     .prepare(
       `SELECT ${COLONNES} FROM articles a LEFT JOIN sources s ON s.id = a.source_id
        ${where} ORDER BY a.publie_le DESC, a.id DESC LIMIT ?`,
     )
-    .bind(...params, limite + 1)
+    .bind(...params, aLire + 1)
     .all<LigneArticle>();
 
-  const articles = results.slice(0, limite).map(versVue);
-  const dernier = articles.at(-1);
-  return { articles, suivant: results.length > limite && dernier ? `${dernier.publieLe}|${dernier.id}` : null };
+  if (!f.grouper) {
+    const articles = results.slice(0, limite).map(versVue);
+    const dernier = articles.at(-1);
+    return { articles, suivant: results.length > limite && dernier ? `${dernier.publieLe}|${dernier.id}` : null };
+  }
+
+  // Une tête par sujet. Le client écarte un sujet déjà vu sur une page précédente.
+  const tetes: ArticleVue[] = [];
+  const vus = new Set<string>();
+  let consommees = 0;
+  for (const l of results.slice(0, aLire)) {
+    if (tetes.length >= limite) break;
+    consommees++;
+    const cle = l.sujet_id ?? l.id;
+    if (vus.has(cle)) continue;
+    vus.add(cle);
+    tetes.push(versVue(l));
+  }
+  const derniere = results[consommees - 1];
+  const reste = consommees < results.length;
+  await joindreResumes(db, tetes);
+  return { articles: tetes, suivant: reste && derniere ? `${derniere.publie_le}|${derniere.id}` : null };
+}
+
+/** Ajoute à chaque tête de sujet le nombre d'articles et de sources, le titre et le dernier apport. */
+async function joindreResumes(db: D1Database, tetes: ArticleVue[]): Promise<void> {
+  const ids = [...new Set(tetes.map((a) => a.sujetId).filter((id): id is string => id !== null))];
+  if (ids.length === 0) return;
+  const marques = ids.map(() => '?').join(',');
+  const [stats, apports] = await db.batch([
+    db
+      .prepare(
+        `SELECT a.sujet_id AS id, su.titre, COUNT(*) AS nb, COUNT(DISTINCT a.source_id) AS nb_sources, MIN(a.publie_le) AS debut
+         FROM articles a LEFT JOIN sujets su ON su.id = a.sujet_id
+         WHERE a.sujet_id IN (${marques}) GROUP BY a.sujet_id`,
+      )
+      .bind(...ids),
+    db
+      .prepare(
+        `SELECT sujet_id AS id, apport FROM articles
+         WHERE sujet_id IN (${marques}) AND apport IS NOT NULL ORDER BY publie_le DESC`,
+      )
+      .bind(...ids),
+  ]);
+  const dernierApport = new Map<string, string>();
+  for (const l of (apports?.results ?? []) as { id: string; apport: string }[]) if (!dernierApport.has(l.id)) dernierApport.set(l.id, l.apport);
+  const parId = new Map(
+    ((stats?.results ?? []) as { id: string; titre: string | null; nb: number; nb_sources: number; debut: string }[]).map((l) => [l.id, l]),
+  );
+  for (const a of tetes) {
+    const l = a.sujetId ? parId.get(a.sujetId) : undefined;
+    if (!l || !a.sujetId || l.nb < 2) continue; // un article seul n’est pas un sujet à afficher
+    a.sujet = { id: a.sujetId, titre: l.titre, nbArticles: l.nb, nbSources: l.nb_sources, debut: l.debut, dernierApport: dernierApport.get(a.sujetId) ?? null };
+  }
+}
+
+/** Un sujet et tous ses articles, du plus récent au plus ancien. */
+export async function lireSujet(db: D1Database, id: string): Promise<{ sujet: ResumeSujet; articles: ArticleVue[] } | null> {
+  const { results } = await db
+    .prepare(
+      `SELECT ${COLONNES} FROM articles a LEFT JOIN sources s ON s.id = a.source_id
+       WHERE a.sujet_id = ? ORDER BY a.publie_le DESC, a.id DESC LIMIT 200`,
+    )
+    .bind(id)
+    .all<LigneArticle>();
+  if (results.length === 0) return null;
+  const articles = results.map(versVue);
+  const titre = await db.prepare('SELECT titre FROM sujets WHERE id = ?').bind(id).first<string>('titre');
+  return {
+    sujet: {
+      id,
+      titre: titre ?? null,
+      nbArticles: articles.length,
+      nbSources: new Set(articles.map((a) => a.sourceId)).size,
+      debut: articles.at(-1)?.publieLe ?? '',
+      dernierApport: articles.find((a) => a.apport)?.apport ?? null,
+    },
+    articles,
+  };
 }
 
 export async function articlesParIds(db: D1Database, ids: string[]): Promise<ArticleVue[]> {

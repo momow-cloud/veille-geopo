@@ -170,3 +170,122 @@ export function resoudreReferences(texte: string, refs: Map<string, ArticleConte
       .join(' '),
   ).replace(/ +([.,;])/g, '$1');
 }
+
+// ── Sujets : ce que chaque nouvel article apporte ──────────────────────
+
+export interface ArticleSujet {
+  id: string;
+  source: string;
+  titre: string;
+  resume: string;
+  publieLe: string;
+}
+
+export interface SujetAEvaluer {
+  id: string;
+  /** Articles déjà connus du lecteur (le fondateur et ceux déjà évalués), du plus ancien au plus récent. */
+  connus: ArticleSujet[];
+  /** Articles dont il faut dire ce qu'ils apportent. */
+  nouveaux: ArticleSujet[];
+}
+
+export interface PromptApports {
+  systeme: string;
+  message: string;
+  /** S1 → id du sujet, a1 → id de l'article. */
+  refsSujets: Map<string, string>;
+  refsArticles: Map<string, string>;
+}
+
+export interface ReponseApports {
+  /** id du sujet → titre court. */
+  titres: Map<string, string>;
+  /** id d'article → apport (null : rien de neuf). Seuls les articles demandés y figurent. */
+  apports: Map<string, string | null>;
+  /** id du sujet absorbé → id du sujet qui le garde. */
+  fusions: Map<string, string>;
+}
+
+const ligneArticle = (ref: string, a: ArticleSujet) =>
+  `[${ref}] (${a.source}, ${a.publieLe.slice(0, 16).replace('T', ' ')}) ${a.titre}${a.resume ? ` — ${a.resume}` : ''}`;
+
+/**
+ * Un seul appel par collecte : pour chaque sujet, ce que les nouveaux articles apportent
+ * par rapport aux précédents, un titre court, et les sujets qui sont en fait le même
+ * événement (le regroupement par mots rate souvent le passage d'une langue à l'autre).
+ */
+export function promptApports(sujets: SujetAEvaluer[], autres: { id: string; titre: string }[] = []): PromptApports {
+  const refsSujets = new Map<string, string>();
+  const refsArticles = new Map<string, string>();
+  let n = 0;
+  const refArticle = (a: ArticleSujet) => {
+    const ref = `a${++n}`;
+    refsArticles.set(ref, a.id);
+    return ref;
+  };
+  const blocs = sujets.map((s, i) => {
+    const ref = `S${i + 1}`;
+    refsSujets.set(ref, s.id);
+    return `### ${ref}
+Déjà connu :
+${s.connus.map((a) => ligneArticle(refArticle(a), a)).join('\n')}
+À évaluer :
+${s.nouveaux.map((a) => ligneArticle(refArticle(a), a)).join('\n')}`;
+  });
+  const decalage = sujets.length;
+  const listeAutres = autres.map((s, i) => {
+    const ref = `S${decalage + i + 1}`;
+    refsSujets.set(ref, s.id);
+    return `[${ref}] ${s.titre}`;
+  });
+
+  const systeme = `${PROFIL_LECTEUR}
+
+Tu tries la veille. Chaque sujet ci-dessous regroupe des articles de presse sur un même événement. Le lecteur a déjà lu les articles « déjà connus ».
+Pour chaque article « à évaluer », dis en une phrase (deux au plus, 300 caractères maximum) ce qu'il apporte de NEUF par rapport aux articles connus et aux articles à évaluer qui le précèdent : fait, chiffre, déclaration, réaction d'un acteur, cadrage ou désaccord avec les autres sources. Pas de reformulation de ce qui est déjà dit.
+S'il n'apporte rien de neuf, mets null. Sois strict : la plupart des reprises n'apportent rien.
+Donne aussi à chaque sujet un titre factuel en français, 80 caractères au plus, sans point final.
+Si un sujet est en réalité le même événement qu'un autre sujet de la liste (souvent dans une autre langue), indique-le dans "meme_que" avec la référence de l'autre sujet ; sinon null.
+
+Réponds uniquement en JSON, sans texte autour, au format :
+{"sujets":[{"ref":"S1","titre":"…","meme_que":null,"apports":[{"ref":"a3","neuf":"…"},{"ref":"a4","neuf":null}]}]}`;
+
+  const message = `## Sujets à traiter (${sujets.length})
+
+${blocs.join('\n\n')}
+
+## Autres sujets en cours (pour "meme_que" seulement)
+${listeAutres.length ? listeAutres.join('\n') : '(aucun)'}`;
+  return { systeme, message, refsSujets, refsArticles };
+}
+
+/** Lit la réponse JSON du modèle ; ignore tout ce qui ne renvoie pas à une référence connue. */
+export function lireReponseApports(texte: string, prompt: PromptApports): ReponseApports {
+  const reponse: ReponseApports = { titres: new Map(), apports: new Map(), fusions: new Map() };
+  const debut = texte.indexOf('{');
+  const fin = texte.lastIndexOf('}');
+  if (debut < 0 || fin <= debut) return reponse;
+  let brut: unknown;
+  try {
+    brut = JSON.parse(texte.slice(debut, fin + 1));
+  } catch {
+    return reponse;
+  }
+  const sujets = (brut as { sujets?: unknown }).sujets;
+  if (!Array.isArray(sujets)) return reponse;
+  for (const s of sujets as Record<string, unknown>[]) {
+    const id = typeof s.ref === 'string' ? prompt.refsSujets.get(s.ref) : undefined;
+    if (!id) continue;
+    if (typeof s.titre === 'string' && s.titre.trim()) reponse.titres.set(id, s.titre.trim().replace(/\.$/, '').slice(0, 120));
+    const vers = typeof s.meme_que === 'string' ? prompt.refsSujets.get(s.meme_que) : undefined;
+    if (vers && vers !== id) reponse.fusions.set(id, vers);
+    if (!Array.isArray(s.apports)) continue;
+    for (const a of s.apports as Record<string, unknown>[]) {
+      const articleId = typeof a.ref === 'string' ? prompt.refsArticles.get(a.ref) : undefined;
+      if (!articleId) continue;
+      const neuf = typeof a.neuf === 'string' && a.neuf.trim() ? a.neuf.trim().slice(0, 400) : null;
+      reponse.apports.set(articleId, neuf);
+    }
+  }
+  return reponse;
+}

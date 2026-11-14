@@ -1,0 +1,121 @@
+/**
+ * Regroupement en sujets et « ce qu'il y a de neuf ». Fonctions pures, testables sans réseau.
+ * Le script `regroupement.ts` les enchaîne avec l'API du Worker et Gemini.
+ */
+import { regrouper, type ArticleSujet, type ReponseApports, type SujetAEvaluer, type SujetsEntrant } from '@veille/shared';
+
+/** Plafonds par passage : le quota Gemini doit rester au briefing et à l'atelier. */
+export const MAX_SUJETS_PAR_APPEL = 20;
+export const MAX_NOUVEAUX_PAR_APPEL = 60;
+const MAX_CONNUS_PAR_SUJET = 6;
+const MAX_NOUVEAUX_PAR_SUJET = 6;
+const MAX_AUTRES = 80;
+
+export interface ArticleContexteSujet extends ArticleSujet {
+  sourceId: string;
+  sujetId: string | null;
+  apport: string | null;
+  apportLe: string | null;
+}
+
+export interface ContexteSujets {
+  articles: ArticleContexteSujet[];
+  sujets: { id: string; titre: string | null }[];
+}
+
+export interface PlanSujets {
+  entrant: SujetsEntrant;
+  aEvaluer: SujetAEvaluer[];
+  autres: { id: string; titre: string }[];
+}
+
+const parDate = (a: { publieLe: string; id: string }, b: { publieLe: string; id: string }) =>
+  a.publieLe.localeCompare(b.publieLe) || a.id.localeCompare(b.id);
+
+export function planifier(ctx: ContexteSujets): PlanSujets {
+  const attributions = regrouper(ctx.articles);
+  const titres = new Map(ctx.sujets.map((s) => [s.id, s.titre]));
+
+  const membres = new Map<string, ArticleContexteSujet[]>();
+  for (const a of ctx.articles) {
+    const sujetId = a.sujetId ?? attributions.get(a.id);
+    if (!sujetId) continue;
+    let liste = membres.get(sujetId);
+    if (!liste) membres.set(sujetId, (liste = []));
+    liste.push(a);
+  }
+
+  const entrant: SujetsEntrant = {
+    sujets: [],
+    attributions: [...attributions].map(([articleId, sujetId]) => ({ articleId, sujetId })),
+    fusions: [],
+    apports: [],
+  };
+
+  const candidats: (SujetAEvaluer & { nbSources: number; dernier: string })[] = [];
+  const multiples: { id: string; titre: string; dernier: string }[] = [];
+  for (const [id, liste] of membres) {
+    if (liste.length < 2) continue;
+    liste.sort(parDate);
+    // Une ligne dans `sujets` seulement pour les sujets à plusieurs articles.
+    if (!titres.has(id)) entrant.sujets.push({ id, titre: null });
+    const dernier = liste.at(-1) as ArticleContexteSujet;
+    multiples.push({ id, titre: titres.get(id) ?? dernier.titre, dernier: dernier.publieLe });
+    const [fondateur, ...suite] = liste as [ArticleContexteSujet, ...ArticleContexteSujet[]];
+    const connus = [fondateur, ...suite.filter((a) => a.apportLe !== null)];
+    const nouveaux = suite.filter((a) => a.apportLe === null);
+    if (nouveaux.length === 0) continue;
+    candidats.push({
+      id,
+      connus: connus.slice(-MAX_CONNUS_PAR_SUJET).map(versArticleSujet),
+      nouveaux: nouveaux.slice(0, MAX_NOUVEAUX_PAR_SUJET).map(versArticleSujet),
+      nbSources: new Set(liste.map((a) => a.sourceId)).size,
+      dernier: dernier.publieLe,
+    });
+  }
+
+  // Les sujets les plus repris d'abord, puis les plus récents.
+  candidats.sort((a, b) => b.nbSources - a.nbSources || b.dernier.localeCompare(a.dernier));
+  const aEvaluer: SujetAEvaluer[] = [];
+  let total = 0;
+  for (const c of candidats) {
+    if (aEvaluer.length >= MAX_SUJETS_PAR_APPEL) break;
+    if (total + c.nouveaux.length > MAX_NOUVEAUX_PAR_APPEL) continue;
+    aEvaluer.push({ id: c.id, connus: c.connus, nouveaux: c.nouveaux });
+    total += c.nouveaux.length;
+  }
+  const evalues = new Set(aEvaluer.map((s) => s.id));
+  const autres = multiples
+    .filter((s) => !evalues.has(s.id))
+    .sort((a, b) => b.dernier.localeCompare(a.dernier))
+    .slice(0, MAX_AUTRES)
+    .map(({ id, titre }) => ({ id, titre }));
+
+  return { entrant, aEvaluer, autres };
+}
+
+function versArticleSujet(a: ArticleContexteSujet): ArticleSujet {
+  return { id: a.id, source: a.source, titre: a.titre, resume: a.resume, publieLe: a.publieLe };
+}
+
+/** Ajoute au plan ce que Gemini a répondu : titres, apports, fusions (sans chaîne ni cycle). */
+export function appliquerReponse(plan: PlanSujets, r: ReponseApports): SujetsEntrant {
+  const entrant: SujetsEntrant = { ...plan.entrant, sujets: [...plan.entrant.sujets], fusions: [], apports: [] };
+  const parId = new Map(entrant.sujets.map((s) => [s.id, s]));
+  for (const [id, titre] of r.titres) {
+    const s = parId.get(id);
+    if (s) s.titre = titre;
+    else entrant.sujets.push({ id, titre });
+  }
+  for (const [articleId, apport] of r.apports) entrant.apports.push({ articleId, apport });
+
+  const absorbes = new Set<string>();
+  for (const [de, vers] of r.fusions) {
+    // Pas de chaîne (A→B puis B→C) ni de cycle : un sujet absorbé n'absorbe rien et n'est jamais une cible.
+    if (absorbes.has(vers) || r.fusions.has(vers) || absorbes.has(de)) continue;
+    entrant.fusions.push({ de, vers });
+    absorbes.add(de);
+  }
+  if (absorbes.size) entrant.sujets = entrant.sujets.filter((s) => !absorbes.has(s.id));
+  return entrant;
+}

@@ -1,17 +1,18 @@
 /** Carte d'article et actions associées (favori, note, ajout à une pièce). */
 import { LIBELLES_REGIONS, type Region } from '@veille/shared/constantes';
-import { Bookmark, FilePlus2, Lock, NotebookPen, Plus } from 'lucide-react';
+import { Bookmark, FilePlus2, Layers, Lock, NotebookPen, Plus } from 'lucide-react';
 import { useState } from 'react';
 import { heureDe } from '@/lib/dates';
 import { useChargement } from '@/lib/hooks';
 import { api } from '@/services/api';
 import type { Article } from '@/services/types';
 import { signaler, signalerErreur } from '@/stores';
+import { ChronologieSujet, titreLigne, useSujet } from './Sujet';
 import { Feuille } from './ui';
 
 export function CarteArticle({ article, surChangement, compacte = false }: { article: Article; surChangement?: (a: Article) => void; compacte?: boolean }) {
   const [favori, setFavori] = useState(article.favori);
-  const [feuille, setFeuille] = useState<'note' | 'piece' | null>(null);
+  const [feuille, setFeuille] = useState<'note' | 'piece' | 'sujet' | null>(null);
 
   async function basculerFavori() {
     const nouveau = !favori;
@@ -42,12 +43,28 @@ export function CarteArticle({ article, surChangement, compacte = false }: { art
         )}
       </div>
       <a href={article.url} target="_blank" rel="noopener noreferrer" className="block after:absolute after:inset-0 after:content-['']">
-        <h3 className="font-texte text-[1.06rem] leading-snug font-semibold tracking-[-0.005em] text-encre">{article.titre}</h3>
+        <h3 className="font-texte text-[1.06rem] leading-snug font-semibold tracking-[-0.005em] text-encre">{titreLigne(article)}</h3>
       </a>
-      {!compacte && article.resume && <p className="mt-1.5 line-clamp-3 text-[0.92rem] leading-relaxed text-encre-2">{article.resume}</p>}
+      {article.sujet?.dernierApport ? (
+        <p className="mt-1.5 line-clamp-3 text-[0.92rem] leading-relaxed text-encre-2">
+          <span className="font-mono text-[0.68rem] font-semibold tracking-wider text-accent uppercase">Neuf </span>
+          {article.sujet.dernierApport}
+        </p>
+      ) : (
+        !compacte && article.resume && <p className="mt-1.5 line-clamp-3 text-[0.92rem] leading-relaxed text-encre-2">{article.resume}</p>
+      )}
       <div className="relative z-10 mt-1 flex items-center justify-between">
         <div className="flex min-w-0 gap-1.5 overflow-hidden">
-          {regions.map((r) => (
+          {article.sujet && (
+            <button
+              onClick={() => setFeuille('sujet')}
+              className="flex h-8 shrink-0 items-center gap-1.5 rounded-lg bg-surface-2 px-2.5 text-[0.78rem] font-medium text-encre-2"
+              aria-label={`Voir le suivi : ${article.sujet.nbArticles} articles de ${article.sujet.nbSources} sources`}
+            >
+              <Layers size={14} aria-hidden /> {article.sujet.nbSources > 1 ? `${article.sujet.nbSources} sources` : `${article.sujet.nbArticles} articles`}
+            </button>
+          )}
+          {!article.sujet && regions.map((r) => (
             <span key={r} className="truncate rounded-md bg-surface-2 px-1.5 py-0.5 text-[0.72rem] text-encre-2">
               {r}
             </span>
@@ -73,7 +90,18 @@ export function CarteArticle({ article, surChangement, compacte = false }: { art
       </div>
       {feuille === 'note' && <FeuilleNote articles={[article]} fermer={() => setFeuille(null)} />}
       {feuille === 'piece' && <FeuilleAjoutPiece article={article} fermer={() => setFeuille(null)} />}
+      {feuille === 'sujet' && article.sujet && <FeuilleSujet id={article.sujet.id} titre={titreLigne(article)} fermer={() => setFeuille(null)} />}
     </article>
+  );
+}
+
+/** Le suivi d'un sujet sur téléphone : ce que chaque article a apporté. */
+function FeuilleSujet({ id, titre, fermer }: { id: string; titre: string; fermer: () => void }) {
+  const detail = useSujet(id);
+  return (
+    <Feuille ouverte fermer={fermer} titre={titre}>
+      {detail === 'chargement' || detail === null ? <p className="py-6 text-sm text-encre-3">Chargement…</p> : <ChronologieSujet detail={detail} />}
+    </Feuille>
   );
 }
 

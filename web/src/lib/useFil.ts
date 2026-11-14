@@ -2,6 +2,8 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { api, parametres, type FiltresFil } from '@/services/api';
 import type { Article } from '@/services/types';
 
+const cleSujet = (a: Article) => a.sujetId ?? a.id;
+
 /** État d'un fil paginé : chargement initial, suite, mise à jour locale d'un article. */
 export function useFil(filtres: FiltresFil) {
   const [articles, setArticles] = useState<Article[]>([]);
@@ -19,7 +21,12 @@ export function useFil(filtres: FiltresFil) {
       try {
         const page = await api.articles(filtres, avant);
         if (v !== version.current) return;
-        setArticles((a) => (avant ? [...a, ...page.articles] : page.articles));
+        // Fil groupé : un sujet déjà affiché sur une page précédente n'est pas répété.
+        setArticles((a) => {
+          if (!avant) return page.articles;
+          const vus = new Set(a.map(cleSujet));
+          return [...a, ...page.articles.filter((n) => !vus.has(cleSujet(n)))];
+        });
         setSuivant(page.suivant);
         setErreur(null);
       } catch (e) {

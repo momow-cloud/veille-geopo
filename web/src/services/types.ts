@@ -13,6 +13,28 @@ export interface Article {
   themes: Theme[];
   payant: boolean;
   favori: boolean;
+  sujetId: string | null;
+  /** Ce que l'article apporte de neuf dans son sujet (rédigé par Gemini). */
+  apport: string | null;
+  /** Évalué par Gemini : rien de neuf par rapport aux articles précédents du sujet. */
+  redondant: boolean;
+  /** Fil groupé : l'article est la tête d'un sujet à plusieurs articles. */
+  sujet?: ResumeSujet;
+}
+
+export interface ResumeSujet {
+  id: string;
+  titre: string | null;
+  nbArticles: number;
+  nbSources: number;
+  debut: string;
+  dernierApport: string | null;
+}
+
+export interface DetailSujet {
+  sujet: ResumeSujet;
+  /** Du plus récent au plus ancien. */
+  articles: Article[];
 }
 
 export interface PageArticles {

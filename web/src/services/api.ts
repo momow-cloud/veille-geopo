@@ -2,7 +2,7 @@
  * Tous les appels réseau de l'app passent par ici. Un écran n'appelle jamais fetch.
  */
 import type { ActionAtelier, DossierEntrant, NoteEntrante, PieceEntrante } from '@veille/shared';
-import type { Article, Briefing, DetailPiece, Dossier, Note, PageArticles, Piece, SortieIa, Source } from './types';
+import type { Article, Briefing, DetailPiece, DetailSujet, Dossier, Note, PageArticles, Piece, SortieIa, Source } from './types';
 
 export interface EtatGeneral {
   maintenant: string;
@@ -80,6 +80,7 @@ export const api = {
   articlesParIds: (ids: string[]) =>
     ids.length ? appel<{ articles: Article[] }>(`/articles/par-ids?ids=${ids.join(',')}`) : Promise.resolve({ articles: [] }),
   favori: (id: string, favori: boolean) => appel(`/articles/${id}/favori`, envoyer('POST', { favori })),
+  sujet: (id: string) => appel<DetailSujet>(`/sujets/${id}`),
 
   sources: () => appel<{ sources: Source[] }>('/sources'),
   etat: () => appel<EtatGeneral>('/etat'),

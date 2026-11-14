@@ -341,3 +341,62 @@ describe('statique', () => {
   });
 });
 
+
+describe('sujets', () => {
+  const ecrireSujets = (corps: unknown) =>
+    requete('/api/ingest/sujets', json('POST', corps, { authorization: `Bearer ${JETON_INGEST}` }));
+
+  it('fournit le contexte au collecteur, groupe le fil par sujet et détaille un sujet', async () => {
+    const donnees = await jeuDeDonnees();
+    const bbc = await article('https://bbc.co.uk/x', { sourceId: 'bbc', titre: 'Sahel: Africa Corps in Mali', publieLe: ilYa(1.5) });
+    await ingerer({ ...donnees, articles: [...donnees.articles, bbc] });
+    const [a1, a2, a3] = donnees.articles.map((a) => a.id) as [string, string, string];
+
+    const contexte = await requete('/api/ingest/sujets?heures=48', { headers: { authorization: `Bearer ${JETON_INGEST}` } });
+    const ctx = (await contexte.json()) as { articles: { id: string; sujetId: string | null }[] };
+    expect(ctx.articles).toHaveLength(4);
+    expect(ctx.articles.every((a) => a.sujetId === null)).toBe(true);
+
+    expect(
+      (
+        await ecrireSujets({
+          sujets: [{ id: a2, titre: null }],
+          attributions: [
+            { articleId: a1, sujetId: a1 },
+            { articleId: a2, sujetId: a2 },
+            { articleId: bbc.id, sujetId: a2 },
+            { articleId: a3, sujetId: a3 },
+          ],
+        })
+      ).status,
+    ).toBe(200);
+    await ecrireSujets({ sujets: [{ id: a2, titre: 'Africa Corps au Mali' }], apports: [{ articleId: bbc.id, apport: 'Effectifs chiffrés' }] });
+
+    // Fil groupé : 3 lignes, la tête du sujet est l'article le plus récent (BBC).
+    const fil = (await api('/articles')).corps.articles as any[];
+    expect(fil.map((a) => a.id)).toEqual([a3, bbc.id, a1]);
+    expect(fil[1].sujet).toMatchObject({ id: a2, titre: 'Africa Corps au Mali', nbArticles: 2, nbSources: 2, dernierApport: 'Effectifs chiffrés' });
+    expect(fil[0].sujet).toBeUndefined();
+
+    // Fil brut et favoris : pas de regroupement.
+    expect((await api('/articles?brut=1')).corps.articles).toHaveLength(4);
+
+    const detail = (await api(`/sujets/${a2}`)).corps;
+    expect(detail.sujet.titre).toBe('Africa Corps au Mali');
+    expect(detail.articles.map((a: any) => [a.id, a.apport, a.redondant])).toEqual([
+      [bbc.id, 'Effectifs chiffrés', false],
+      [a2, null, false],
+    ]);
+    expect((await api('/sujets/inconnu')).statut).toBe(404);
+
+    // Fusion : le sujet a3 absorbe a2.
+    await ecrireSujets({ fusions: [{ de: a2, vers: a3 }], apports: [{ articleId: a2, apport: null }] });
+    const apres = (await api(`/sujets/${a3}`)).corps;
+    expect(apres.articles).toHaveLength(3);
+    expect(apres.articles.find((a: any) => a.id === a2).redondant).toBe(true);
+  });
+
+  it('exige le jeton du collecteur', async () => {
+    expect((await requete('/api/ingest/sujets', json('POST', {}))).status).toBe(401);
+  });
+});

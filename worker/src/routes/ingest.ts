@@ -1,8 +1,8 @@
 /** Routes du collecteur GitHub Actions (jeton INGEST_TOKEN). */
 import { Hono } from 'hono';
-import { briefingEntrantSchema, ingestionSchema } from '@veille/shared';
+import { briefingEntrantSchema, ingestionSchema, sujetsEntrantSchema } from '@veille/shared';
 import { exigerJetonIngestion } from '../auth.ts';
-import { contexteBriefing, enregistrerBriefing, ingerer } from '../db/ingestion.ts';
+import { contexteBriefing, contexteSujets, enregistrerBriefing, enregistrerSujets, ingerer } from '../db/ingestion.ts';
 import type { Contexte } from '../env.ts';
 
 export const ingest = new Hono<Contexte>();
@@ -26,4 +26,15 @@ ingest.post('/briefing', async (c) => {
   if (!r.success) return c.json({ erreur: 'données invalides', details: r.error.issues.slice(0, 10) }, 400);
   await enregistrerBriefing(c.env.DB, r.data);
   return c.json({ ok: true });
+});
+
+ingest.get('/sujets', async (c) => {
+  const heures = Math.min(Math.max(Number(c.req.query('heures') ?? 96) || 96, 1), 336);
+  return c.json(await contexteSujets(c.env.DB, heures));
+});
+
+ingest.post('/sujets', async (c) => {
+  const r = sujetsEntrantSchema.safeParse(await c.req.json().catch(() => undefined));
+  if (!r.success) return c.json({ erreur: 'données invalides', details: r.error.issues.slice(0, 10) }, 400);
+  return c.json(await enregistrerSujets(c.env.DB, r.data));
 });

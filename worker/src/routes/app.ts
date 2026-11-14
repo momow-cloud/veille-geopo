@@ -15,7 +15,7 @@ import {
   type ActionAtelier,
 } from '@veille/shared';
 import { connexion, deconnexion, etatSession, exigerSession } from '../auth.ts';
-import { articlesParIds, listerArticles, marquerFavori } from '../db/articles.ts';
+import { articlesParIds, lireSujet, listerArticles, marquerFavori } from '../db/articles.ts';
 import * as atelier from '../db/atelier.ts';
 import { datesBriefings, etatGeneral, exporter, lireBriefing, listerSources } from '../db/lecture.ts';
 import type { Contexte } from '../env.ts';
@@ -52,8 +52,15 @@ app.get('/articles', async (c) => {
     dossier: q.dossier || undefined,
     avant: q.avant || undefined,
     limite: q.limite ? Number(q.limite) : undefined,
+    // Une ligne par sujet, sauf pour les favoris (on les veut tous) ou si on demande le fil brut.
+    grouper: q.favoris !== '1' && q.brut !== '1',
   });
   return c.json(page);
+});
+
+app.get('/sujets/:id', async (c) => {
+  const r = await lireSujet(c.env.DB, c.req.param('id'));
+  return r ? c.json(r) : c.json({ erreur: 'sujet introuvable' }, 404);
 });
 
 app.get('/articles/par-ids', async (c) => {
