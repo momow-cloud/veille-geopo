@@ -162,6 +162,22 @@ describe('fil d’articles', () => {
     expect((await api('/articles?q=%22)%20OR')).statut).toBe(200); // saisie hostile sans erreur
   });
 
+  it('cible par groupes de mots-clés (OU dans un groupe, ET entre groupes) et compte par cible', async () => {
+    await ingerer(await jeuDeDonnees());
+    const titres = async (chemin: string) => (await api(chemin)).corps.articles.map((a: any) => a.titre);
+    expect(await titres('/articles?mots=taiwan|wagner')).toHaveLength(2);
+    expect(await titres(`/articles?mots=${encodeURIComponent('pekin|russie')}&mots=sanction`)).toEqual(['Sanctions européennes contre la Russie']);
+    expect(await titres(`/articles?mots=${encodeURIComponent('"mal"')}`)).toHaveLength(0); // exact : « mal » n'attrape pas « Mali »
+    expect(await titres('/articles?mots=mali&regions=afrique')).toEqual(['Le Sahel après Wagner']);
+    const { statut, corps } = await api(
+      '/catalogue/comptes',
+      json('POST', { cibles: [{ id: 'chine', mots: ['pekin', 'chine'] }, { id: 'afrique', regions: ['afrique'] }, { id: 'vide', mots: ['groenland'] }, { id: 'eco', themes: ['economie-sanctions'] }] }),
+    );
+    expect(statut).toBe(200);
+    expect(corps.comptes).toEqual({ chine: 1, afrique: 1, vide: 0, eco: 1 });
+    expect((await api('/catalogue/comptes', json('POST', {}))).statut).toBe(400);
+  });
+
   it('pagine avec un curseur', async () => {
     await ingerer(await jeuDeDonnees());
     const p1 = (await api('/articles?limite=2')).corps;

@@ -5,7 +5,7 @@
  *   droite  : le sujet sélectionné, ses articles (seul le neuf est montré), tes notes
  */
 import { LIBELLES_REGIONS, LIBELLES_THEMES, REGIONS, THEMES, type Region, type Theme } from '@veille/shared/constantes';
-import { Bookmark, ChevronRight, ExternalLink, FilePlus2, Lock, NotebookPen, RotateCw, Search, X } from 'lucide-react';
+import { Bookmark, ChevronRight, ExternalLink, PanelRightClose, PanelRightOpen, FilePlus2, Lock, NotebookPen, RotateCw, Search, X } from 'lucide-react';
 import { Fragment, useEffect, useRef, useState } from 'react';
 import { useRaccourcis } from '@/lib/clavier';
 import { cleDuJour, depuis, heureDe, joursDepuis, libelleJour } from '@/lib/dates';
@@ -13,7 +13,7 @@ import { useDiffere, useVisible } from '@/lib/hooks';
 import { useFil } from '@/lib/useFil';
 import { api, type EtatGeneral } from '@/services/api';
 import type { Article, Note } from '@/services/types';
-import { signalerErreur, useFiltres, useInterface } from '@/stores';
+import { signalerErreur, useFiltres, useInterface, useMiseEnPage } from '@/stores';
 import { FeuilleAjoutPiece, FeuilleNote } from './articles';
 import { SuiviSujet, titreLigne } from './Sujet';
 import { EVENEMENT_RECHERCHE } from './Terminal';
@@ -30,6 +30,7 @@ export function FilTerminal() {
   const liste = useRef<HTMLDivElement>(null);
   const panneauOuvert = useInterface((s) => s.panneau !== null) || feuille !== null;
   const article = fil.articles[selection];
+  const { detailReplie, basculerDetail } = useMiseEnPage();
 
   useEffect(() => {
     api.etat().then(setEtat, () => {});
@@ -76,6 +77,7 @@ export function FilTerminal() {
     { touches: 'a', actif, action: () => article && setFeuille('piece') },
     { touches: 'r', actif, action: fil.recharger },
     { touches: 'x', actif, action: filtres.reinitialiser },
+    { touches: 'p', actif, action: basculerDetail },
     { touches: 'v', actif, action: () => filtres.modifier({ vue: vueSuivante(filtres.vue), favoris: false, ecartes: false }) },
     ...Array.from({ length: 9 }, (_, i) => ({
       touches: String(i + 1),
@@ -88,7 +90,9 @@ export function FilTerminal() {
   ]);
 
   return (
-    <div className="grid h-[calc(100dvh-2rem)] grid-cols-[12.5rem_minmax(0,1fr)_minmax(24rem,34vw)] overflow-hidden">
+    <div
+      className={`grid h-[calc(100dvh-2rem)] overflow-hidden ${detailReplie ? 'grid-cols-[12.5rem_minmax(0,1fr)_2.75rem]' : 'grid-cols-[12.5rem_minmax(0,1fr)_minmax(24rem,34vw)]'}`}
+    >
       <PanneauFiltresTerminal etat={etat} />
 
       <section className="flex min-w-0 flex-col border-r border-trait" aria-label="Fil d’articles">
@@ -132,7 +136,15 @@ export function FilTerminal() {
         />
       </section>
 
-      <Detail article={article} basculerFavori={basculerFavori} actionFeuille={setFeuille} />
+      {detailReplie ? (
+        <aside className="flex flex-col items-center bg-surface py-2" aria-label="Détail replié">
+          <button className="bouton-icone h-9 w-9" onClick={basculerDetail} aria-label="Déplier le détail (p)" title="Déplier le détail (p)">
+            <PanelRightOpen size={17} />
+          </button>
+        </aside>
+      ) : (
+        <Detail article={article} basculerFavori={basculerFavori} actionFeuille={setFeuille} replier={basculerDetail} />
+      )}
 
       {feuille === 'note' && article && <FeuilleNote articles={[article]} fermer={() => setFeuille(null)} />}
       {feuille === 'piece' && article && <FeuilleAjoutPiece article={article} fermer={() => setFeuille(null)} />}
@@ -263,10 +275,12 @@ function Detail({
   article,
   basculerFavori,
   actionFeuille,
+  replier,
 }: {
   article: Article | undefined;
   basculerFavori: (a: Article) => Promise<void>;
   actionFeuille: (f: 'note' | 'piece') => void;
+  replier: () => void;
 }) {
   const id = useDiffere(article?.id, 180);
   const sujetId = useDiffere(article?.sujet?.id, 180);
@@ -281,7 +295,19 @@ function Detail({
     };
   }, [id]);
 
-  if (!article) return <aside className="p-8 text-sm text-encre-3">Sélectionne une ligne (j / k).</aside>;
+  const boutonReplier = (
+    <button className="bouton-icone absolute top-2 right-2 h-8 w-8" onClick={replier} aria-label="Replier le détail (p)" title="Replier le détail (p)">
+      <PanelRightClose size={16} />
+    </button>
+  );
+
+  if (!article)
+    return (
+      <aside className="relative p-8 text-sm text-encre-3">
+        {boutonReplier}
+        Sélectionne une ligne (j / k).
+      </aside>
+    );
 
   const date = new Date(article.publieLe).toLocaleString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Paris' });
   const bouton = (touche: string, libelle: string, Icone: typeof Bookmark, action: () => void, actifEtat = false) => (
@@ -295,8 +321,9 @@ function Detail({
   );
 
   return (
-    <aside className="min-w-0 overflow-y-auto bg-surface px-7 py-6" aria-label="Sujet sélectionné">
-      <div className="font-mono text-[0.7rem] tracking-wide text-encre-3 uppercase">
+    <aside className="relative min-w-0 overflow-y-auto bg-surface px-7 py-6" aria-label="Sujet sélectionné">
+      {boutonReplier}
+      <div className="pr-8 font-mono text-[0.7rem] tracking-wide text-encre-3 uppercase">
         {article.sujet ? (
           <>
             <span className="font-semibold text-encre-2">{article.sujet.nbSources} sources</span> · {article.sujet.nbArticles} articles · depuis {depuis(article.sujet.debut)}

@@ -4,7 +4,8 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
-    "./constantes": "./src/constantes.ts"
+    "./constantes": "./src/constantes.ts",
+    "./catalogue": "./src/catalogue.ts"
   },
   "scripts": {
     "test": "vitest run",

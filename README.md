@@ -271,7 +271,13 @@ Sur un écran de 1024 px de large ou plus, le fil devient un terminal en trois c
 - **au centre**, une ligne par **sujet** : quand plusieurs sources couvrent le même événement, tu ne vois qu'une ligne, avec le nombre de sources et, en dessous, ce que le dernier article apporte de neuf ;
 - **à droite**, le sujet sélectionné : chaque article avec seulement ce qu'il ajoute aux précédents, les reprises sans rien de neuf repliées en une ligne, et tes notes.
 
-Les régions et les thèmes sont repliés par défaut (un clic sur le titre les ouvre) et n'affichent que ce qui a bougé en 24 h.
+Les régions et les thèmes sont repliés par défaut (un clic sur le titre les ouvre) et n'affichent que ce qui a bougé en 24 h. La colonne de droite se replie (touche `p` ou l'icône en haut à droite) pour donner toute la largeur au fil ; le choix est mémorisé.
+
+### Le catalogue : viser un sujet
+
+L'onglet **Catalogue** (`g c`) propose une centaine de cibles prêtes, rangées par famille : régions, pays, organisations (UE, OTAN, BRICS, OPEP+…), **géoéconomie** (droits de douane, sanctions, monnaies, dette, semi-conducteurs, minerais critiques, routes maritimes…), énergie et ressources, écologie et climat, sécurité et puissance, tech et normes. Chaque cible affiche son volume sur 7 jours.
+
+Coche-en plusieurs : **dans une même famille, elles s'additionnent** (Chine *ou* Taïwan) ; **entre familles, elles se croisent** (*et* Semi-conducteurs). Le champ du haut cherche aussi dans les mots-clés (« lithium » trouve « Terres rares & minerais critiques ») et `Entrée` coche la première. `+` crée ta propre cible (un libellé, des mots-clés FR et EN), gardée sur l'appareil ; l'icône dossier transforme la sélection en **dossier**, pour que le briefing en tienne compte. Période : 24 h ou tout (`t`). La palette (`⌘K`) permet aussi de viser une cible directement. Les cibles se règlent dans `shared/src/catalogue.ts`.
 
 ### Les sujets et « ce qu'il y a de neuf »
 
@@ -287,8 +293,9 @@ En haut, une barre d'état indique l'heure de Paris, la santé des sources, l'an
 | `f` · `n` · `a` | Favori · noter une idée · ajouter à une analyse |
 | `1` … `9` | Filtrer par le dossier n° (même touche pour retirer) |
 | `v` | Onglet suivant : du jour, du moment, tout |
+| `p` | Replier / déplier la colonne de droite |
 | `/` | Chercher · `x` effacer les filtres · `r` actualiser |
-| `g` puis `f` `b` `d` `a` `n` `s` | Aller au fil, au briefing, aux dossiers, à l'atelier, au carnet, aux sources |
+| `g` puis `f` `c` `b` `d` `a` `n` `s` | Aller au fil, au catalogue, au briefing, aux dossiers, à l'atelier, au carnet, aux sources |
 | `c` | Note rapide, de n'importe où |
 | `?` | Liste complète des raccourcis |
 
@@ -314,6 +321,7 @@ L'IA ne rédige pas à ta place. L'export Markdown (copier ou télécharger) ajo
 |---|---|
 | Ajouter ou retirer une source | `config/sources.yaml`, puis commit et push : prise en compte à la collecte suivante. Teste d'abord avec `npm run collecter -- --a-sec`. |
 | Améliorer le classement région/thème | `shared/src/taxonomie.ts` (listes de mots-clés commentées) |
+| Ajouter ou régler une cible du catalogue | `shared/src/catalogue.ts` (familles et mots-clés, FR + EN) |
 | Régler le regroupement en sujets | `shared/src/sujets.ts` (seuil, alias FR/EN) ; plafonds Gemini dans `collector/src/sujets.ts`. Essai sans rien écrire : `npm run sujets -- --a-sec` |
 | Changer le ton ou la structure du briefing, ou les actions de l'atelier | `shared/src/prompts.ts` |
 | Changer de modèle Gemini | `GEMINI_MODELS` dans `worker/wrangler.jsonc` (atelier) et la variable GitHub (briefing) |

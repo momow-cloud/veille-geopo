@@ -15,7 +15,7 @@ import {
   type ActionAtelier,
 } from '@veille/shared';
 import { connexion, deconnexion, etatSession, exigerSession } from '../auth.ts';
-import { articlesParIds, HEURES_JOUR, lireSujet, listerArticles, listerMoment, marquerFavori } from '../db/articles.ts';
+import { articlesParIds, compterCibles, HEURES_JOUR, lireSujet, listerArticles, listerMoment, marquerFavori } from '../db/articles.ts';
 import * as atelier from '../db/atelier.ts';
 import { datesBriefings, etatGeneral, exporter, lireBriefing, listerSources } from '../db/lecture.ts';
 import type { Contexte } from '../env.ts';
@@ -38,6 +38,11 @@ async function corpsValide<S extends z.ZodType>(c: Context, schema: S): Promise<
 }
 
 const liste = (v: string | undefined) => (v ? v.split(',').map((x) => x.trim()).filter(Boolean) : undefined);
+/** « mots=a|b&mots=c » : au moins un mot de chaque groupe. */
+const groupesMots = (valeurs: string[] | undefined) => {
+  const groupes = (valeurs ?? []).map((v) => v.split('|').map((x) => x.trim()).filter(Boolean).slice(0, 80)).filter((g) => g.length);
+  return groupes.length ? groupes.slice(0, 6) : undefined;
+};
 
 // ── Articles ──────────────────────────────────────────────────────────
 
@@ -50,6 +55,7 @@ app.get('/articles', async (c) => {
     themes: liste(q.themes),
     sources: liste(q.sources),
     dossier: q.dossier || undefined,
+    mots: groupesMots(c.req.queries('mots')),
   };
   const ecartes = q.ecartes === '1';
   if (q.vue === 'moment' && q.favoris !== '1' && !ecartes) return c.json(await listerMoment(c.env.DB, filtres));
@@ -64,6 +70,23 @@ app.get('/articles', async (c) => {
     grouper: q.favoris !== '1' && q.brut !== '1' && !ecartes,
   });
   return c.json(page);
+});
+
+// Catalogue : volume de chaque cible sur les 7 derniers jours (articles visibles).
+app.post('/catalogue/comptes', async (c) => {
+  const corps = (await c.req.json().catch(() => ({}))) as { cibles?: unknown };
+  if (!Array.isArray(corps.cibles)) return c.json({ erreur: 'cibles attendues' }, 400);
+  const texte = (v: unknown) => (typeof v === 'string' ? v.slice(0, 120) : null);
+  const textes = (v: unknown) => (Array.isArray(v) ? v.map(texte).filter((x): x is string => Boolean(x)).slice(0, 80) : undefined);
+  const depuis = new Date(Date.now() - 7 * 86_400_000).toISOString();
+  const cibles = corps.cibles.slice(0, 120).flatMap((x) => {
+    const o = (x ?? {}) as Record<string, unknown>;
+    const id = texte(o.id);
+    if (!id) return [];
+    const mots = textes(o.mots);
+    return [{ id, f: { regions: textes(o.regions), themes: textes(o.themes), mots: mots?.length ? [mots] : undefined, depuis } }];
+  });
+  return c.json({ comptes: await compterCibles(c.env.DB, cibles) });
 });
 
 app.get('/sujets/:id', async (c) => {

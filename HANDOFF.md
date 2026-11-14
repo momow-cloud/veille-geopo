@@ -6,6 +6,11 @@
 
 ## Prochaine étape
 
+**Catalogue et repli de la colonne droite** (15/11) : faits, testés en local, **à déployer**
+(`npm run deployer`, sans migration) et pousser. Puis MOH l'essaie : cibles qui manquent, mots-clés
+trop larges (comptes 7 j anormalement hauts : « Défense », « Commerce » ?), réglage dans
+`shared/src/catalogue.ts`. Idée suivante possible : compteurs du catalogue en « nouveaux 24 h ».
+
 **Tri géopolitique en ligne** (déployé, poussé, deux collectes lancées à la main le 14/11).
 Le reste des ~750 articles non triés se trie à 200 par collecte (quelques heures). MOH relit la
 vue « Écartés » ; cas limites connus : visite du pape au Pérou (écartée en FR, gardée en EN),
@@ -55,6 +60,22 @@ Hors du dossier `worker`, les commandes wrangler demandent `--name veille-geopo`
 
 ## Journal
 
+> **15 novembre 2026 — colonne de droite repliable, onglet Catalogue.** Demande de MOH : pouvoir
+> réduire la partie droite du fil, et un onglet « catalogue / recherche » pour cibler des sujets
+> (régions, pays, économie, écologie…) proches de la géopolitique et de la géoéconomie. Fait :
+> repli du détail dans le fil terminal (touche `p`, icône ; mémorisé, store `useMiseEnPage`).
+> Catalogue : `shared/src/catalogue.ts` (~100 cibles en 10 familles, mots-clés FR + EN, mots
+> courts entre guillemets pour éviter les préfixes parasites : « ble », « inde », « ai »…),
+> `filtresSelection` (OU dans une famille, ET entre familles) ; API : filtre `mots` répétable
+> (`mots=a|b&mots=c`, groupes passés à `requeteMotsCles`) et `POST /api/catalogue/comptes`
+> (volume 7 j par cible, un `db.batch`). Page `/catalogue` (`g c`, onglet mobile et latéral,
+> palette « Viser une cible ») : cibles avec comptes, recherche dans libellés et mots-clés,
+> période 24 h / tout (`t`), cibles perso locales (`+`), « Suivre en dossier » (crée un dossier
+> avec les mots-clés, 30 max). Vérifié au navigateur sur la base locale : 1440 px sombre
+> (Chine ou Taïwan ET Semi-conducteurs → Nvidia, TSMC, Huawei), mobile clair, console propre.
+> Non testé : « Suivre en dossier » et la création de cible perso au clic. 97 tests verts.
+> **Pas encore déployé ni poussé** (aucune migration : `npm run deployer` suffit).
+
 > **14 novembre 2026 (nuit, tard) — tri géopolitique.** MOH : enlever faits divers et tout ce qui
 > n'a pas de portée géopolitique. « Aucun thème détecté » ne convient pas (sur 625 articles de
 > médias locaux, 270 sans thème, dont Ukraine, Haïti/Bukele, sécurité européenne), et les
@@ -90,20 +111,6 @@ Hors du dossier `worker`, les commandes wrangler demandent `--name veille-geopo`
 > sur place avec retour) dans le panneau terminal et la feuille mobile. Vérifié au navigateur :
 > terminal sombre 1440 px, mobile clair. 89 tests verts, typecheck propre. Déployé (migration 0003 appliquée, colonne `lies` vérifiée
 > en prod) et poussé (`dd17007`).
-
-> **14 novembre 2026 (nuit, suite) — revue du fil, cinq correctifs aux sujets.** Revue des
-> 81 sujets multiples en prod (lecture D1). Constats : un « me » parasite en fin du dernier
-> apport de chaque sujet (artefact Gemini) ; faux regroupements (paires d'une même source sur des
-> mots banals, revues de presse rattachées au plus gros sujet) ; affaires coupées (Nvidia en 4,
-> Trump-Xi-Poutine FR/EN en 2) ; neuf parfois anecdotique. Fait (`4c9bb86`) : `estRevueDePresse`
-> (motifs de titres, revues seules et rien ne s'y rattache) ; sujet mono-source = 3 mots rares
-> ET seuil ; `sujetsVoisins` (mots rares partagés des titres, candidats `meme_que` cités sous
-> chaque sujet dans le prompt) ; prompt : détail sans portée = null, `meme_que` étendu à la même
-> affaire ; `nettoyerApport` ; plafonds 30 sujets / 100 articles ; alias Italie, Espagne. Banc
-> d'essai : rejouer `regrouper` sur un export D1 (95 → 81 sujets, mono-source 23 → 9). Prod :
-> 14 « me » retirés et 6 revues de presse détachées en SQL. Collecte lancée à la main : 35
-> apports, 30 titres, 1 fusion, pas d'artefact ; 140/179 suites évaluées. Pas de redéploiement
-> du Worker (rien côté Worker). 85 tests verts. MOH n'a pas encore relu le fil lui-même.
 
 ## Décisions (et pourquoi)
 

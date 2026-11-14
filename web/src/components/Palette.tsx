@@ -3,6 +3,7 @@
  * Aller quelque part, filtrer le fil, ouvrir un dossier ou une analyse,
  * et, en tapant du texte : chercher, noter ou créer une analyse directement.
  */
+import { CATALOGUE, FAMILLES } from '@veille/shared/catalogue';
 import { LIBELLES_REGIONS, LIBELLES_THEMES, REGIONS, THEMES } from '@veille/shared/constantes';
 import { CornerDownLeft, Search } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -11,7 +12,7 @@ import { useLocation } from 'wouter';
 import { MOD, scoreFlou, useRaccourcis } from '@/lib/clavier';
 import { api } from '@/services/api';
 import type { Dossier, Piece } from '@/services/types';
-import { signaler, signalerErreur, useFiltres, useInterface, useTheme } from '@/stores';
+import { signaler, signalerErreur, useCatalogue, useFiltres, useInterface, useTheme } from '@/stores';
 import { VUES } from './VuesFil';
 
 interface Commande {
@@ -83,6 +84,7 @@ function PaletteOuverte({ fermer, ouvrirAide }: { fermer: () => void; ouvrirAide
       { id: 'nav-dossiers', groupe: 'Aller à', libelle: 'Dossiers', raccourci: 'g d', action: () => aller('/dossiers') },
       { id: 'nav-atelier', groupe: 'Aller à', libelle: 'Atelier : analyses', raccourci: 'g a', action: () => aller('/atelier') },
       { id: 'nav-carnet', groupe: 'Aller à', libelle: 'Atelier : carnet de notes', raccourci: 'g n', action: () => aller('/atelier/carnet') },
+      { id: 'nav-catalogue', groupe: 'Aller à', libelle: 'Catalogue de cibles', raccourci: 'g c', action: () => aller('/catalogue') },
       { id: 'nav-sources', groupe: 'Aller à', libelle: 'Sources et santé', raccourci: 'g s', action: () => aller('/sources') },
       ...dossiers.map((d) => ({
         id: `filtre-dossier-${d.id}`,
@@ -107,6 +109,19 @@ function PaletteOuverte({ fermer, ouvrirAide }: { fermer: () => void; ouvrirAide
         indice: filtres.themes.includes(t) ? 'actif' : undefined,
         action: versFil(() => filtres.basculer('themes', t)),
       })),
+      // Viser une cible du catalogue : elle seule, sur la page Catalogue.
+      ...[...CATALOGUE, ...useCatalogue.getState().perso]
+        .filter((c) => c.mots?.length)
+        .map((c) => ({
+          id: `cible-${c.id}`,
+          groupe: 'Viser une cible',
+          libelle: c.libelle,
+          indice: FAMILLES.find((f) => f.id === c.famille)?.libelle,
+          action: () => {
+            useCatalogue.getState().choisir([c.id]);
+            aller('/catalogue');
+          },
+        })),
       ...VUES.map((v) => ({ id: `vue-${v.valeur}`, groupe: 'Fil', libelle: `Vue : ${v.libelle.toLowerCase()}`, raccourci: 'v', action: versFil(() => filtres.modifier({ vue: v.valeur, favoris: false })) })),
       { id: 'favoris', groupe: 'Fil', libelle: filtres.favoris ? 'Retirer le filtre favoris' : 'Voir mes favoris', action: versFil(() => filtres.modifier({ favoris: !filtres.favoris, ecartes: false })) },
       { id: 'ecartes', groupe: 'Fil', libelle: filtres.ecartes ? 'Revenir au fil (quitter les écartés)' : 'Voir les articles écartés par le tri (faits divers, sport…)', action: versFil(() => filtres.modifier({ ecartes: !filtres.ecartes, favoris: false })) },

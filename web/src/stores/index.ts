@@ -1,6 +1,7 @@
 /** État global de l'app (zustand). Les écrans ne connaissent que ces stores et services/api. */
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
+import type { Cible } from '@veille/shared/catalogue';
 import type { FiltresFil, VueFil } from '@/services/api';
 
 // ── Session ───────────────────────────────────────────────────────────
@@ -17,10 +18,10 @@ export const useSession = create<EtatSession>((set) => ({
 
 // ── Filtres du fil (mémorisés sur l'appareil) ─────────────────────────
 
-interface EtatFiltres extends Required<Omit<FiltresFil, 'dossier'>> {
+interface EtatFiltres extends Required<Omit<FiltresFil, 'dossier' | 'mots'>> {
   /** Dossier sélectionné dans le panneau du mode terminal (non mémorisé). */
   dossier: string | null;
-  modifier: (f: Partial<Omit<FiltresFil, 'dossier'>> & { dossier?: string | null }) => void;
+  modifier: (f: Partial<Omit<FiltresFil, 'dossier' | 'mots'>> & { dossier?: string | null }) => void;
   basculer: (cle: 'regions' | 'themes' | 'sources', valeur: string) => void;
   reinitialiser: () => void;
 }
@@ -118,3 +119,48 @@ export const useInterface = create<EtatInterface>((set) => ({
   ouvrir: (panneau) => set({ panneau }),
   fermer: () => set({ panneau: null }),
 }));
+
+// ── Mise en page du mode terminal (mémorisée sur l'appareil) ──────────
+
+interface EtatMiseEnPage {
+  /** Colonne de droite (détail du sujet) repliée dans le fil terminal. */
+  detailReplie: boolean;
+  basculerDetail: () => void;
+}
+
+export const useMiseEnPage = create<EtatMiseEnPage>()(
+  persist((set) => ({ detailReplie: false, basculerDetail: () => set((e) => ({ detailReplie: !e.detailReplie })) }), { name: 'veille.mise-en-page' }),
+);
+
+// ── Catalogue : cibles choisies et cibles personnelles (mémorisées sur l'appareil) ──
+
+export type PeriodeCatalogue = 'jour' | 'tout';
+
+interface EtatCatalogue {
+  selection: string[];
+  perso: Cible[];
+  periode: PeriodeCatalogue;
+  basculer: (id: string) => void;
+  choisir: (ids: string[]) => void;
+  vider: () => void;
+  ajouterPerso: (c: Cible) => void;
+  retirerPerso: (id: string) => void;
+  definirPeriode: (p: PeriodeCatalogue) => void;
+}
+
+export const useCatalogue = create<EtatCatalogue>()(
+  persist(
+    (set) => ({
+      selection: [],
+      perso: [],
+      periode: 'tout',
+      basculer: (id) => set((e) => ({ selection: e.selection.includes(id) ? e.selection.filter((x) => x !== id) : [...e.selection, id] })),
+      choisir: (selection) => set({ selection }),
+      vider: () => set({ selection: [] }),
+      ajouterPerso: (c) => set((e) => ({ perso: [...e.perso.filter((x) => x.id !== c.id), c], selection: [...e.selection.filter((x) => x !== c.id), c.id] })),
+      retirerPerso: (id) => set((e) => ({ perso: e.perso.filter((x) => x.id !== id), selection: e.selection.filter((x) => x !== id) })),
+      definirPeriode: (periode) => set({ periode }),
+    }),
+    { name: 'veille.catalogue' },
+  ),
+);

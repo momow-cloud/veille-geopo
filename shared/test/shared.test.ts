@@ -307,3 +307,23 @@ describe('tri géopolitique', () => {
     expect(lireReponseTri('{"autre":1}', p)).toBeNull();
   });
 });
+
+describe('catalogue', () => {
+  it('croise les familles (ET) et additionne dans une famille (OU)', async () => {
+    const { CATALOGUE, filtresSelection } = await import('../src/catalogue.ts');
+    const prendre = (...ids: string[]) => CATALOGUE.filter((c) => ids.includes(c.id));
+    const f = filtresSelection(prendre('chine', 'taiwan', 'semi-conducteurs', 'r-europe', 't-climat'));
+    expect(f.regions).toEqual(['europe']);
+    expect(f.themes).toEqual(['climat']);
+    expect(f.mots).toHaveLength(2);
+    expect(f.mots[0]).toContain('taipei');
+    expect(f.mots[1]).toContain('nvidia');
+  });
+
+  it('a des identifiants uniques et des mots-clés valides pour la recherche', async () => {
+    const { CATALOGUE } = await import('../src/catalogue.ts');
+    const { requeteFts } = await import('../src/texte.ts');
+    expect(new Set(CATALOGUE.map((c) => c.id)).size).toBe(CATALOGUE.length);
+    for (const c of CATALOGUE) for (const m of c.mots ?? []) expect(requeteFts(m.includes(' ') ? `"${m}"` : m), `${c.id} : ${m}`).not.toBeNull();
+  });
+});

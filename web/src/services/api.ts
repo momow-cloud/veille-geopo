@@ -64,6 +64,8 @@ export interface FiltresFil {
   /** Articles écartés par le tri géopolitique (faits divers, sport…), pour vérifier le tri. */
   ecartes?: boolean;
   dossier?: string;
+  /** Groupes de mots-clés (catalogue) : au moins un mot de chaque groupe. */
+  mots?: string[][];
 }
 
 export function parametres(f: FiltresFil, avant?: string | null): string {
@@ -76,6 +78,7 @@ export function parametres(f: FiltresFil, avant?: string | null): string {
   if (f.sources?.length) p.set('sources', f.sources.join(','));
   if (f.favoris) p.set('favoris', '1');
   if (f.dossier) p.set('dossier', f.dossier);
+  for (const groupe of f.mots ?? []) if (groupe.length) p.append('mots', groupe.join('|'));
   if (avant) p.set('avant', avant);
   const texte = p.toString();
   return texte ? `?${texte}` : '';
@@ -91,6 +94,9 @@ export const api = {
     ids.length ? appel<{ articles: Article[] }>(`/articles/par-ids?ids=${ids.join(',')}`) : Promise.resolve({ articles: [] }),
   favori: (id: string, favori: boolean) => appel(`/articles/${id}/favori`, envoyer('POST', { favori })),
   sujet: (id: string) => appel<DetailSujet>(`/sujets/${id}`),
+  /** Volume de chaque cible du catalogue sur 7 jours. */
+  comptesCatalogue: (cibles: { id: string; mots?: string[] | undefined; regions?: string[] | undefined; themes?: string[] | undefined }[]) =>
+    appel<{ comptes: Record<string, number> }>('/catalogue/comptes', envoyer('POST', { cibles })),
 
   sources: () => appel<{ sources: Source[] }>('/sources'),
   etat: () => appel<EtatGeneral>('/etat'),

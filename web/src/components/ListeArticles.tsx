@@ -8,7 +8,8 @@ import type { FiltresFil } from '@/services/api';
 import { CarteArticle } from './articles';
 import { Erreur, EtatVide, Squelettes } from './ui';
 
-export function ListeArticles({ filtres, vide }: { filtres: FiltresFil; vide?: React.ReactNode }) {
+/** `defilementPropre` : la liste défile dans son propre conteneur (en-têtes de jour collés en haut). */
+export function ListeArticles({ filtres, vide, defilementPropre = false }: { filtres: FiltresFil; vide?: React.ReactNode; defilementPropre?: boolean }) {
   const { articles, suivant, chargement, erreur, chargerSuite, recharger, mettreAJour } = useFil(filtres);
   const sentinelle = useVisible(chargerSuite, Boolean(suivant) && !chargement);
 
@@ -53,7 +54,7 @@ export function ListeArticles({ filtres, vide }: { filtres: FiltresFil; vide?: R
         return (
           <Fragment key={a.id}>
             {separateur && (
-              <h2 className="sticky top-[calc(env(safe-area-inset-top)+4.6rem)] z-10 -mx-1 mt-5 mb-2 bg-fond/90 px-1 py-1 text-[0.78rem] font-bold tracking-[0.08em] text-encre-3 uppercase backdrop-blur first:mt-0 lg:top-8">
+              <h2 className={`sticky z-10 -mx-1 mt-5 mb-2 bg-fond/90 px-1 py-1 text-[0.78rem] font-bold tracking-[0.08em] text-encre-3 uppercase backdrop-blur first:mt-0 ${defilementPropre ? 'top-0' : 'top-[calc(env(safe-area-inset-top)+4.6rem)] lg:top-8'}`}>
                 {libelleJour(a.publieLe)}
               </h2>
             )}

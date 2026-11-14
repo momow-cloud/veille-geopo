@@ -2,6 +2,20 @@
 
 > Notes sorties de HANDOFF.md, la plus récente en haut. Ne pas lire en entier : grep, puis sed.
 
+> **14 novembre 2026 (nuit, suite) — revue du fil, cinq correctifs aux sujets.** Revue des
+> 81 sujets multiples en prod (lecture D1). Constats : un « me » parasite en fin du dernier
+> apport de chaque sujet (artefact Gemini) ; faux regroupements (paires d'une même source sur des
+> mots banals, revues de presse rattachées au plus gros sujet) ; affaires coupées (Nvidia en 4,
+> Trump-Xi-Poutine FR/EN en 2) ; neuf parfois anecdotique. Fait (`4c9bb86`) : `estRevueDePresse`
+> (motifs de titres, revues seules et rien ne s'y rattache) ; sujet mono-source = 3 mots rares
+> ET seuil ; `sujetsVoisins` (mots rares partagés des titres, candidats `meme_que` cités sous
+> chaque sujet dans le prompt) ; prompt : détail sans portée = null, `meme_que` étendu à la même
+> affaire ; `nettoyerApport` ; plafonds 30 sujets / 100 articles ; alias Italie, Espagne. Banc
+> d'essai : rejouer `regrouper` sur un export D1 (95 → 81 sujets, mono-source 23 → 9). Prod :
+> 14 « me » retirés et 6 revues de presse détachées en SQL. Collecte lancée à la main : 35
+> apports, 30 titres, 1 fusion, pas d'artefact ; 140/179 suites évaluées. Pas de redéploiement
+> du Worker (rien côté Worker). 85 tests verts. MOH n'a pas encore relu le fil lui-même.
+
 > **14 novembre 2026 (nuit) — sujets et terminal désencombré, en production.** MOH : le
 > terminal est « trop chargé » et les mêmes infos reviennent de plusieurs sources ; il veut ne
 > garder que le neuf. Choix validé par question : regroupement gratuit + Gemini plafonné.

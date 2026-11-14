@@ -89,6 +89,8 @@ export interface FiltresArticles {
   themes?: string[] | undefined;
   sources?: string[] | undefined;
   favoris?: boolean | undefined;
+  /** Groupes de mots-clés (catalogue) : au moins un mot de chaque groupe. */
+  mots?: string[][] | undefined;
   /** Identifiant de dossier : restreint aux articles qui correspondent à ses mots-clés. */
   dossier?: string | undefined;
   /** Seulement les articles écartés par le tri géopolitique (faits divers, sport…), pour vérifier le tri. */
@@ -134,6 +136,11 @@ async function conditionsFiltres(db: D1Database, f: FiltresArticles): Promise<{ 
   const recherche = f.q ? requeteFts(f.q) : null;
   if (f.q && !recherche) return null;
   if (recherche) fts.push(`(${recherche})`);
+  for (const groupe of f.mots ?? []) {
+    const requete = requeteMotsCles(groupe);
+    if (!requete) return null;
+    fts.push(`(${requete})`);
+  }
   if (f.dossier) {
     const ligne = await db.prepare('SELECT mots_cles FROM dossiers WHERE id = ?').bind(f.dossier).first<{ mots_cles: string }>();
     const requete = requeteMotsCles(jsonListe(ligne?.mots_cles));
@@ -165,6 +172,22 @@ async function conditionsFiltres(db: D1Database, f: FiltresArticles): Promise<{ 
     params.push(f.depuis);
   }
   return { conditions, params };
+}
+
+/** Nombre d'articles visibles de chaque cible (catalogue), en une seule aller-retour D1. */
+export async function compterCibles(db: D1Database, cibles: { id: string; f: FiltresArticles }[]): Promise<Record<string, number>> {
+  const requetes: { id: string; stmt: D1PreparedStatement }[] = [];
+  for (const { id, f } of cibles) {
+    const filtres = await conditionsFiltres(db, f);
+    if (!filtres) continue;
+    const where = filtres.conditions.length ? `WHERE ${filtres.conditions.join(' AND ')}` : '';
+    requetes.push({ id, stmt: db.prepare(`SELECT COUNT(*) AS n FROM articles a ${where}`).bind(...filtres.params) });
+  }
+  const comptes: Record<string, number> = Object.fromEntries(cibles.map((c) => [c.id, 0]));
+  if (requetes.length === 0) return comptes;
+  const resultats = await db.batch<{ n: number }>(requetes.map((r) => r.stmt));
+  resultats.forEach((r, i) => (comptes[requetes[i]!.id] = r.results[0]?.n ?? 0));
+  return comptes;
 }
 
 export async function listerArticles(db: D1Database, f: FiltresArticles): Promise<PageArticles> {
