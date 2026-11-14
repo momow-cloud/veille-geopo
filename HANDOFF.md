@@ -8,10 +8,11 @@
 
 **Déploiement fait** (dépôt, D1, Worker, secrets, collecte, briefing). Suite, avec MOH :
 
-0. **Sujets en production** : faire lire le fil à MOH. Qualité du « neuf », sujets mal coupés
-   (FR/EN encore séparés quand Gemini ne les fusionne pas) ou mal fusionnés : réglages dans
-   `shared/src/sujets.ts` (seuil, alias) et `promptApports` (`shared/src/prompts.ts`). Les
-   apports se remplissent à raison de 60 articles par collecte (toutes les 2 h).
+0. **Sujets : MOH doit relire le fil lui-même** (Claude a fait une revue et corrigé cinq points
+   le 14/11). À surveiller : les fusions (`meme_que` + « sujets proches ») prennent-elles
+   enfin Nvidia, Trump-Xi-Poutine, pape FR/EN ? Sinon, fusion déterministe quand les voisins
+   partagent 3 mots rares. Banc d'essai : export D1 + `regrouper` (voir journal). Le plafond
+   de 30 sujets par passage limite plus que celui de 100 articles.
 1. **Vérifier le briefing de demain** : le correctif « sans dossier » (prompt + garde-fou
    `retirerSection`) n'a pas encore tourné avec le vrai Gemini.
 2. **Créer avec MOH ses 5 à 10 premiers dossiers** (avec état des lieux) : c'est ce qui rend le
@@ -40,12 +41,27 @@ Hors du dossier `worker`, les commandes wrangler demandent `--name veille-geopo`
   (`gemini-3.6-flash`, 350 articles, 0 dossier). 65 tests verts, typecheck propre.
 - **Sujets en production** (migration 0002 appliquée, Worker redéployé) : 84 sujets à plusieurs
   articles au 14/11 au soir, 60 premiers apports écrits par Gemini (18 « rien de neuf »,
-  4 fusions FR/EN). 79 tests verts, typecheck propre.
+  4 fusions FR/EN). Correctifs du 14/11 (nuit, suite) en prod via la collecte. 85 tests
+  verts, typecheck propre.
 - **DNS de la box de MOH** : github.com ne se résout plus par moments. Contournement :
   `git -c "http.curloptResolve=github.com:443:$(dig +short @1.1.1.1 github.com | head -1)" push`,
   et l'API GitHub en `curl --resolve api.github.com:443:<ip>` avec `gh auth token` (gh seul échoue).
 
 ## Journal
+
+> **14 novembre 2026 (nuit, suite) — revue du fil, cinq correctifs aux sujets.** Revue des
+> 81 sujets multiples en prod (lecture D1). Constats : un « me » parasite en fin du dernier
+> apport de chaque sujet (artefact Gemini) ; faux regroupements (paires d'une même source sur des
+> mots banals, revues de presse rattachées au plus gros sujet) ; affaires coupées (Nvidia en 4,
+> Trump-Xi-Poutine FR/EN en 2) ; neuf parfois anecdotique. Fait (`4c9bb86`) : `estRevueDePresse`
+> (motifs de titres, revues seules et rien ne s'y rattache) ; sujet mono-source = 3 mots rares
+> ET seuil ; `sujetsVoisins` (mots rares partagés des titres, candidats `meme_que` cités sous
+> chaque sujet dans le prompt) ; prompt : détail sans portée = null, `meme_que` étendu à la même
+> affaire ; `nettoyerApport` ; plafonds 30 sujets / 100 articles ; alias Italie, Espagne. Banc
+> d'essai : rejouer `regrouper` sur un export D1 (95 → 81 sujets, mono-source 23 → 9). Prod :
+> 14 « me » retirés et 6 revues de presse détachées en SQL. Collecte lancée à la main : 35
+> apports, 30 titres, 1 fusion, pas d'artefact ; 140/179 suites évaluées. Pas de redéploiement
+> du Worker (rien côté Worker). 85 tests verts. MOH n'a pas encore relu le fil lui-même.
 
 > **14 novembre 2026 (nuit) — sujets et terminal désencombré, en production.** MOH : le
 > terminal est « trop chargé » et les mêmes infos reviennent de plusieurs sources ; il veut ne
@@ -82,18 +98,6 @@ Hors du dossier `worker`, les commandes wrangler demandent `--name veille-geopo`
 > jeton régénéré, connecteur OK, briefing lu via MCP. 1er briefing : Gemini inventait des
 > « Dossiers suivis » sans dossier → section retirée du prompt quand il n'y en a pas, plus un
 > garde-fou qui la supprime de la sortie.
-
-> **14 novembre 2026 (fin) — mode terminal, commit initial, reprise de session.**
-> MOH voulait un outil « terminal, facilement utilisable et optimisé » : précisé par question, il
-> voulait le **style Bloomberg**, pas une CLI. Fait : fil en 3 colonnes à partir de 1024 px
-> (`components/FilTerminal.tsx` : compteurs 24 h par dossier/région/thème, liste dense, détail
-> avec notes et « Même sujet » dans d'autres sources), palette ⌘K (`Palette.tsx` : navigation,
-> filtres, et avec du texte tapé : chercher / noter / créer une analyse), raccourcis
-> (`lib/clavier.ts` : un seul écouteur global, séquences `g x`), barre d'état
-> (`Terminal.tsx`, route `GET /api/etat`). Navigation de l'app réduite à une colonne d'icônes en
-> mode terminal. Vérifié dans le navigateur. Le « ? » simulé par l'outil ne déclenche rien,
-> mais un vrai keydown « ? » ouvre bien l'aide. Commit `ef75901`. Puis mise en place de
-> `CLAUDE.md` et de ce fichier, sur le modèle de Vitrine.
 
 ## Décisions (et pourquoi)
 
