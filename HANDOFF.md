@@ -6,41 +6,45 @@
 
 ## Prochaine étape
 
-**Déployer sur GitHub puis Cloudflare, avec MOH** : il l'a demandé le 14/11, puis a interrompu
-pour faire mettre en place cette reprise de session. Suivre le README, section 3, dans l'ordre :
+**Finir le déploiement avec MOH** (README §3.4 et suivantes). Fait : dépôt, D1, Worker, 4 secrets.
 
-1. **Générer les 4 secrets** (3.1) : `APP_PASSPHRASE`, `SESSION_SECRET`, `INGEST_TOKEN`,
-   `MCP_TOKEN`. Les lui faire générer et garder dans son gestionnaire de mots de passe ; ne jamais
-   les écrire dans un fichier du dépôt ni dans le chat.
-2. **Dépôt GitHub privé** (3.2) : vérifier si `gh` est installé et connecté (`gh auth status`).
-   Si oui, `gh repo create veille-geopo --private --source . --push` après son accord ; sinon,
-   création sur github.com puis `git remote add` et `git push`. Le dépôt doit être **privé**.
-3. **Cloudflare** (3.3) : `npx wrangler login` (c'est lui qui se connecte dans le navigateur),
-   `npx wrangler d1 create veille`, reporter le `database_id` dans `worker/wrangler.jsonc`
-   (puis committer), `wrangler secret put` × 4, `npm run deployer`. Noter l'URL `workers.dev`.
-4. **Clé Gemini** (3.4) : AI Studio, sans facturation. `wrangler secret put GEMINI_API_KEY`.
-5. **Secrets GitHub Actions** (3.5) : `VEILLE_API_URL`, `VEILLE_INGEST_TOKEN`, `GEMINI_API_KEY`
-   (avec `gh secret set` si `gh` est là). Lancer à la main les workflows **Collecte** puis
-   **Briefing**, et vérifier le résultat (onglet Sources de l'app, briefing du jour).
-6. **Vérifier en production** : connexion, fil, mode terminal, installation PWA sur son
-   téléphone (le service worker n'a jamais pu être testé : le navigateur intégré refuse de
-   l'enregistrer), un appel MCP réel.
-7. **Brancher le MCP** dans Claude Code / Claude Desktop (README §5).
+1. **Clé Gemini** (3.4) : il la crée dans AI Studio, sans facturation, puis la pose lui-même :
+   `npx wrangler secret put GEMINI_API_KEY --name veille-geopo` et
+   `gh secret set GEMINI_API_KEY --repo momow-cloud/veille-geopo` (saisie masquée).
+2. **Workflows** : lancer à la main **Collecte** puis **Briefing** (`gh workflow run`), vérifier
+   l'onglet Sources et le briefing du jour. Premier vrai appel Gemini.
+3. **Vérifier en production** : connexion, fil, mode terminal, PWA sur son téléphone (service
+   worker jamais testé), un appel MCP réel (le jeton est chez lui : lui faire lancer le `curl`).
+4. **Brancher le MCP** dans Claude Code / Claude Desktop (README §5).
 
 Ensuite : l'aider à créer ses 5 à 10 premiers dossiers (avec état des lieux), puis lire ensemble
 le premier vrai briefing pour ajuster `shared/src/prompts.ts`.
 
+**Secrets** : ne jamais lire le terminal de MOH juste après une génération (`node -e …`) : la
+valeur y est en clair. Vérifier avec `wrangler secret list` / `gh secret list` (noms seulement).
+Hors du dossier `worker`, les commandes wrangler demandent `--name veille-geopo`.
+
 ## État (14/11/2026)
 
-- **v1 complète, commitée sur `main`, rien de poussé ni de déployé.** Pas de remote git.
-- 62 tests verts (shared 14, collector 11, worker 23, web 14), typecheck propre.
-- En local seulement : base D1 locale avec 858 vrais articles, 3 dossiers d'exemple, une analyse
-  de test et un briefing **factice** (texte de démonstration). Rien de tout ça ne part en prod.
-- `worker/wrangler.jsonc` : `database_id` encore à `00000000-…` (à remplacer à l'étape 3).
-- Gemini jamais appelé pour de vrai (pas de clé ici) : briefing et atelier testés avec des
-  réponses simulées. Le premier lancement du workflow Briefing est le vrai test.
+- **En ligne : https://veille-geopo.moh-geopo.workers.dev** (sous-domaine `moh-geopo` du compte
+  Cloudflare). D1 `veille` (WEUR, id dans `worker/wrangler.jsonc`), migration 0001 appliquée,
+  base de prod **vide**.
+- Dépôt privé **momow-cloud/veille-geopo** (compte `gh` : momow-cloud), `main` poussée.
+- Secrets Worker : `APP_PASSPHRASE`, `SESSION_SECRET`, `INGEST_TOKEN`, `MCP_TOKEN`. Manque
+  `GEMINI_API_KEY`. Secrets GitHub : `VEILLE_API_URL`, `VEILLE_INGEST_TOKEN`. Manque
+  `GEMINI_API_KEY`. `SESSION_SECRET` et `INGEST_TOKEN` générés par Claude sans affichage :
+  personne ne les connaît, il suffit d'en régénérer si besoin.
+- 62 tests verts, typecheck propre. Gemini jamais appelé pour de vrai.
 
 ## Journal
+
+> **14 novembre 2026 (soir) — déploiement.** Dépôt privé créé et poussé ; `wrangler login` fait
+> par MOH ; D1 créée et migrée ; sous-domaine `moh-geopo` enregistré par l'API Cloudflare (le nom
+> par défaut était pris, `wrangler deploy` échouait) ; Worker déployé, HTTPS vérifié (401 sans
+> session, attendu, après ~15 min d'émission du certificat). Secrets posés (voir État). Un
+> premier secret généré par MOH a été vu dans son terminal : écarté, régénéré. MOH a demandé si
+> la phrase de passe était obligatoire : expliqué (URL publique, quota Gemini, écriture en base),
+> il l'a gardée. Reste : Gemini, workflows, vérifs en prod, MCP.
 
 > **14 novembre 2026 (fin) — mode terminal, commit initial, reprise de session.**
 > MOH voulait un outil « terminal, facilement utilisable et optimisé » : précisé par question, il
@@ -63,12 +67,6 @@ le premier vrai briefing pour ajuster `shared/src/prompts.ts`.
 > (7 outils, jeton en en-tête ou dans l'URL), PWA (fil, briefing, dossiers, atelier, carnet,
 > sources, réglages), workflows GitHub Actions, README de déploiement. Essai réel : collecte des
 > 40 sources sans échec, 858 articles ingérés en local, parcours vérifié dans le navigateur.
-
-> **14 novembre 2026 — cadrage.** MOH a fourni un brief détaillé et demandé de contester sa
-> proposition (GitHub Pages + front sans build + notes en localStorage + clé Gemini dans le
-> navigateur + MCP local). Recherche web faite (voir Faits vérifiés), critique rendue,
-> architecture actuelle recommandée. Publications : « je verrai plus tard », donc export
-> Markdown neutre.
 
 ## Décisions (et pourquoi)
 
