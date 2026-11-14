@@ -314,6 +314,14 @@ describe('MCP', () => {
     expect(notes[0]).toMatchObject({ texte: 'Signal : rotation des contingents', origine: 'mcp' });
   });
 
+  it('ne se fait pas passer pour un serveur OAuth', async () => {
+    for (const chemin of ['/.well-known/oauth-protected-resource', '/.well-known/oauth-protected-resource/mcp', '/.well-known/oauth-authorization-server', '/register', '/authorize', '/token']) {
+      const r = await requete(chemin);
+      expect(r.status, chemin).toBe(404);
+      expect(r.headers.get('content-type'), chemin).toContain('application/json');
+    }
+  });
+
   it('signale proprement les erreurs', async () => {
     const inconnu = (await (await rpc({ jsonrpc: '2.0', id: 5, method: 'tools/call', params: { name: 'nope', arguments: {} } })).json()) as any;
     expect(inconnu.error.code).toBe(-32602);

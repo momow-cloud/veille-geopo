@@ -24,6 +24,12 @@ app.route('/api/ingest', ingest);
 app.route('/api', routesApp);
 app.route('/mcp', mcp);
 
+// Pas d'OAuth ici : l'accès MCP passe par le jeton. Sans ces 404, la PWA répondrait 200 en HTML
+// sur ces chemins, et les clients MCP (connecteurs Claude) croiraient à un serveur OAuth.
+for (const chemin of ['/.well-known/*', '/register', '/authorize', '/token']) {
+  app.all(chemin, (c) => c.json({ erreur: 'pas d’OAuth : utiliser le jeton MCP' }, 404));
+}
+
 app.notFound((c) => (c.req.path.startsWith('/api/') ? c.json({ erreur: 'route inconnue' }, 404) : c.env.ASSETS.fetch(c.req.raw)));
 
 app.onError((e, c) => {
