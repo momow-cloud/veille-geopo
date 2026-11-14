@@ -6,8 +6,8 @@
 
 ## Prochaine étape
 
-**Catalogue et repli de la colonne droite** (15/11) : faits, testés en local, **à déployer**
-(`npm run deployer`, sans migration) et pousser. Puis MOH l'essaie : cibles qui manquent, mots-clés
+**Catalogue et repli de la colonne droite** (15/11) : **en ligne et poussés** (`25956df`,
+version Worker `7d266ba6`). MOH l'essaie : cibles qui manquent, mots-clés
 trop larges (comptes 7 j anormalement hauts : « Défense », « Commerce » ?), réglage dans
 `shared/src/catalogue.ts`. Idée suivante possible : compteurs du catalogue en « nouveaux 24 h ».
 
@@ -74,7 +74,8 @@ Hors du dossier `worker`, les commandes wrangler demandent `--name veille-geopo`
 > avec les mots-clés, 30 max). Vérifié au navigateur sur la base locale : 1440 px sombre
 > (Chine ou Taïwan ET Semi-conducteurs → Nvidia, TSMC, Huawei), mobile clair, console propre.
 > Non testé : « Suivre en dossier » et la création de cible perso au clic. 97 tests verts.
-> **Pas encore déployé ni poussé** (aucune migration : `npm run deployer` suffit).
+> **Déployé et poussé le 15/11** : `/catalogue` servi en prod, nouveau bundle, route de comptage
+> présente (401 sans session) ; non essayé connecté en prod.
 
 > **14 novembre 2026 (nuit, tard) — tri géopolitique.** MOH : enlever faits divers et tout ce qui
 > n'a pas de portée géopolitique. « Aucun thème détecté » ne convient pas (sur 625 articles de
