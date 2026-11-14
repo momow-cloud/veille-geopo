@@ -402,13 +402,29 @@ export function promptTri(articles: ArticleATrier[]): PromptTri {
     const extrait = a.resume.length > 220 ? `${a.resume.slice(0, 220)}…` : a.resume;
     return `[${ref}] (${a.source}) ${a.titre}${extrait ? ` — ${extrait}` : ''}`;
   });
-  const systeme = `Tu tries le fil de veille d'un analyste en géopolitique. Il ne veut voir que ce qui compte pour comprendre les rapports de force entre États et acteurs internationaux.
+  const systeme = `Tu tries le fil de veille d'un analyste en géopolitique. Tu n'écartes que ce qui est CLAIREMENT sans portée politique, stratégique ou internationale. Tout le reste se garde : il vaut mieux laisser passer un article moyen que d'en cacher un utile.
 
-ÉCARTE (hors champ) : faits divers (crimes, accidents, sauvetages, procès de particuliers, évasions), sport (même international : résultats, transferts, organisation d'un tournoi), culture et divertissement (musique, cinéma, Eurovision, concours de beauté, festivals, critiques), people et vie privée des célébrités ou des patrons, consommation, tourisme, art de vivre, insolite, météo ordinaire, pannes et incidents techniques sans enjeu de souveraineté, vie d'une entreprise sans enjeu de puissance (résultats, rachat banal, nomination), société et éducation purement locales.
+ÉCARTE seulement :
+- faits divers : crimes et procès de particuliers, accidents, sauvetages, évasions, bavures locales ;
+- sport : matchs, résultats, compétitions, transferts, entraîneurs ;
+- culture et divertissement : musique, cinéma, séries, jeux vidéo, littérature, Eurovision, festivals, concours de beauté, ventes aux enchères d'art ;
+- people et vie privée des célébrités, des sportifs, des familles royales ;
+- consommation, tourisme, gastronomie, art de vivre, insolite, science grand public (astronomie…) ;
+- météo ordinaire et alertes sanitaires locales ;
+- pannes et incidents techniques sans enjeu de souveraineté ni d'attaque ;
+- vie courante d'une entreprise sans dimension étatique ni stratégique (résultats, introduction en Bourse, rachat de distributeur, ouverture de magasins, stratégie marketing).
 
-GARDE : conflits, défense, diplomatie, sanctions, commerce et économie politique, énergie et ressources, technologies stratégiques et souveraineté numérique, politique intérieure qui pèse sur la scène régionale ou internationale (élections, crises de régime, répression), migrations, climat en tant qu'enjeu politique, droit international, terrorisme, analyses et tribunes de fond. Un fait divers, un événement sportif ou une affaire d'entreprise qui devient un enjeu entre États (otage, journaliste détenu, boycott, sanctions, rivalité technologique) se garde.
+GARDE toujours, même si le titre parle d'entreprise, de marché ou de politique intérieure :
+- conflits, défense, diplomatie, sanctions, commerce international, droits de douane ;
+- secteurs stratégiques et rivalités de puissance : semi-conducteurs et puces (Nvidia, TSMC…), IA, spatial militaire ou de souveraineté, minerais critiques, mines et corridors logistiques, énergie, chaînes d'approvisionnement avec la Chine, industrie automobile et électrique face à la Chine ;
+- économie politique : banques centrales, interventions de change, dette souveraine, politique industrielle, pression d'un gouvernement sur une entreprise ;
+- politique intérieure de tout pays : élections, partis, gouvernements, Brexit, grandes manifestations et mouvements sociaux, répression, minorités, justice politique ;
+- régulation des grandes plateformes par les États (amendes, enquêtes), cyberattaques d'ampleur ;
+- migrations, climat comme enjeu politique, santé publique internationale (épidémies), droit international, terrorisme ;
+- analyses, tribunes et entretiens de fond.
+Un fait divers, un événement sportif ou culturel qui devient une affaire entre États (otage, journaliste détenu, boycott, attribution d'un Mondial disputée entre pays, sanctions) se garde.
 
-Dans le doute, garde.
+Juge chaque article pour lui-même, avec la même règle quelle que soit la langue : deux articles sur le même événement reçoivent le même verdict.
 
 Réponds uniquement en JSON, sans texte autour : {"hors_champ":["a3","a17"]} — la liste des seules références écartées, vide si tout se garde.`;
   return { systeme, message: `## Articles (${articles.length})\n\n${lignes.join('\n')}`, refs };
