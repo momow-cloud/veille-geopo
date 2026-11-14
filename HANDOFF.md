@@ -8,14 +8,10 @@
 
 **Déploiement fait** (dépôt, D1, Worker, secrets, collecte, briefing). Suite, avec MOH :
 
-0. **Sujets (branche `sujets`, worktree `../agent géopo-sujets`, non fusionnée, non déployée)** :
-   fusionner dans `main` (conflit probable seulement sur ce fichier), `npm run deployer`
-   (applique la migration 0002), pousser, lancer **Collecte** à la main et regarder le log de
-   l'étape `npm run sujets` (1er passage : rattache ~850 articles, 1er vrai appel Gemini en
-   JSON). Puis lire le fil avec MOH : qualité du « neuf », sujets mal coupés ou mal fusionnés,
-   réglages dans `shared/src/sujets.ts`. Le worktree se supprime ensuite
-   (`git worktree remove "../agent géopo-sujets"`).
-
+0. **Sujets en production** : faire lire le fil à MOH. Qualité du « neuf », sujets mal coupés
+   (FR/EN encore séparés quand Gemini ne les fusionne pas) ou mal fusionnés : réglages dans
+   `shared/src/sujets.ts` (seuil, alias) et `promptApports` (`shared/src/prompts.ts`). Les
+   apports se remplissent à raison de 60 articles par collecte (toutes les 2 h).
 1. **Vérifier le briefing de demain** : le correctif « sans dossier » (prompt + garde-fou
    `retirerSection`) n'a pas encore tourné avec le vrai Gemini.
 2. **Créer avec MOH ses 5 à 10 premiers dossiers** (avec état des lieux) : c'est ce qui rend le
@@ -42,12 +38,16 @@ Hors du dossier `worker`, les commandes wrangler demandent `--name veille-geopo`
   `MCP_TOKEN` régénéré par Claude sans affichage, copié dans le presse-papiers de MOH.
 - Prod : 1re collecte 854 articles (40 sources, 0 échec), 1er briefing réel OK
   (`gemini-3.6-flash`, 350 articles, 0 dossier). 65 tests verts, typecheck propre.
-- Branche `sujets` (pas encore dans `main`) : 77 tests verts, typecheck propre, rendu vérifié en
-  local (terminal clair/sombre, téléphone clair/sombre) sur les 858 articles locaux.
+- **Sujets en production** (migration 0002 appliquée, Worker redéployé) : 84 sujets à plusieurs
+  articles au 14/11 au soir, 60 premiers apports écrits par Gemini (18 « rien de neuf »,
+  4 fusions FR/EN). 79 tests verts, typecheck propre.
+- **DNS de la box de MOH** : github.com ne se résout plus par moments. Contournement :
+  `git -c "http.curloptResolve=github.com:443:$(dig +short @1.1.1.1 github.com | head -1)" push`,
+  et l'API GitHub en `curl --resolve api.github.com:443:<ip>` avec `gh auth token` (gh seul échoue).
 
 ## Journal
 
-> **14 novembre 2026 (nuit) — sujets et terminal désencombré (branche `sujets`).** MOH : le
+> **14 novembre 2026 (nuit) — sujets et terminal désencombré, en production.** MOH : le
 > terminal est « trop chargé » et les mêmes infos reviennent de plusieurs sources ; il veut ne
 > garder que le neuf. Choix validé par question : regroupement gratuit + Gemini plafonné.
 > Fait (dans un worktree, l'autre session déployait sur `main`) : `shared/src/sujets.ts`
@@ -61,7 +61,12 @@ Hors du dossier `worker`, les commandes wrangler demandent `--name veille-geopo`
 > `?brut=1`, MCP inchangé), `GET /api/sujets/:id`. Front : une ligne par sujet avec le neuf,
 > détail en chronologie (reprises repliées), régions/thèmes repliés, recherche FTS « Même sujet »
 > supprimée ; carte mobile avec pastille « N sources » qui ouvre le suivi. Apports de démo
-> écrits à la main en local seulement. Gemini non testé en vrai sur ce prompt.
+> écrits à la main en local seulement. Fusionné (fast-forward), déployé, poussé. En prod, 1er
+> passage : 752 articles rattachés, mais 0 apport lu : Gemini glisse parfois un artefact
+> (`{"ref><suppressed due to overlap>"`) qui casse le JSON → lecture tolérante puis
+> récupération objet par objet (regex), références `[a12]` retirées, budget de sortie à 32k.
+> 4e passage : 60 apports, 14 titres, 4 fusions, qualité bonne à la relecture (détecte aussi les
+> désaccords). Ajouté : `HORS_SUJET` détache un article mal regroupé (1 corrigé à la main en prod).
 
 > **14 novembre 2026 (soir) — déploiement.** Dépôt privé créé et poussé ; `wrangler login` fait
 > par MOH ; D1 créée et migrée ; sous-domaine `moh-geopo` enregistré par l'API Cloudflare (le nom
