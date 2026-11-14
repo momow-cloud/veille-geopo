@@ -259,18 +259,42 @@ ${listeAutres.length ? listeAutres.join('\n') : '(aucun)'}`;
   return { systeme, message, refsSujets, refsArticles };
 }
 
+/** Erreur du dernier JSON illisible, pour le diagnostic du collecteur. */
+export let derniereErreurJson: string | null = null;
+
+/**
+ * JSON.parse, puis une seconde tentative après les écarts fréquents des modèles :
+ * échappement \' (invalide en JSON), caractères de contrôle bruts, virgule finale.
+ */
+function analyserJson(texte: string): unknown {
+  derniereErreurJson = null;
+  try {
+    return JSON.parse(texte);
+  } catch {
+    // on corrige ci-dessous
+  }
+  const corrige = texte
+    .replace(/\\'/g, "'")
+    .replace(/[\u0000-\u001f]+/g, ' ')
+    .replace(/,\s*([}\]])/g, '$1');
+  try {
+    return JSON.parse(corrige);
+  } catch (e) {
+    const message = (e as Error).message;
+    const position = Number(/position (\d+)/.exec(message)?.[1] ?? -1);
+    derniereErreurJson = position >= 0 ? `${message} … autour de : ${corrige.slice(Math.max(0, position - 80), position + 80)}` : message;
+    return undefined;
+  }
+}
+
 /** Lit la réponse JSON du modèle ; ignore tout ce qui ne renvoie pas à une référence connue. */
 export function lireReponseApports(texte: string, prompt: PromptApports): ReponseApports {
   const reponse: ReponseApports = { titres: new Map(), apports: new Map(), fusions: new Map() };
   const debut = texte.search(/[[{]/);
   const fin = Math.max(texte.lastIndexOf('}'), texte.lastIndexOf(']'));
   if (debut < 0 || fin <= debut) return reponse;
-  let brut: unknown;
-  try {
-    brut = JSON.parse(texte.slice(debut, fin + 1));
-  } catch {
-    return reponse;
-  }
+  const brut = analyserJson(texte.slice(debut, fin + 1));
+  if (brut === undefined) return reponse;
   // Tolère un tableau nu, ou une autre clé de premier niveau qui contient le tableau.
   const sujets = Array.isArray(brut)
     ? brut
@@ -286,7 +310,9 @@ export function lireReponseApports(texte: string, prompt: PromptApports): Repons
     for (const a of s.apports as Record<string, unknown>[]) {
       const articleId = typeof a.ref === 'string' ? prompt.refsArticles.get(a.ref) : undefined;
       if (!articleId) continue;
-      const neuf = typeof a.neuf === 'string' && a.neuf.trim() ? a.neuf.trim().slice(0, 400) : null;
+      // Les références [a12] n'ont pas de sens pour le lecteur : on les retire.
+      const texteNeuf = typeof a.neuf === 'string' ? a.neuf.replace(/\s*\[a\d+\]/g, '').trim() : '';
+      const neuf = texteNeuf ? texteNeuf.slice(0, 400) : null;
       reponse.apports.set(articleId, neuf);
     }
   }

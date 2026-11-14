@@ -5,7 +5,7 @@
  *   npm run sujets                (VEILLE_API_URL, VEILLE_INGEST_TOKEN ; GEMINI_API_KEY facultatif)
  *   npm run sujets -- --a-sec     → affiche le plan et la réponse de Gemini sans rien enregistrer
  */
-import { appelerGemini, lireModeles, lireReponseApports, promptApports } from '@veille/shared';
+import { appelerGemini, derniereErreurJson, lireModeles, lireReponseApports, promptApports } from '@veille/shared';
 import { configDepuisEnv, envoyerSujets, lireContexteSujets } from './api.ts';
 import { appliquerReponse, planifier } from './sujets.ts';
 
@@ -43,6 +43,7 @@ if (plan.aEvaluer.length && cle) {
     if (reponse.apports.size === 0) {
       // Diagnostic : la forme de la réponse (pas de contenu d'article sensible, ce sont des chapôs publics).
       console.warn(`Réponse illisible (${texte.length} caractères, fin : ${fin ?? '?'}). Début : ${texte.slice(0, 400)} … Fin : ${texte.slice(-200)}`);
+      if (derniereErreurJson) console.warn(`JSON : ${derniereErreurJson}`);
     }
     entrant = appliquerReponse(plan, reponse);
     const rien = [...reponse.apports.values()].filter((a) => a === null).length;

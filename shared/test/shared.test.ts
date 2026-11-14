@@ -198,3 +198,14 @@ describe('apports de Gemini', () => {
     expect(lireReponseApports('pas de json', prompt).apports.size).toBe(0);
   });
 });
+
+describe('réponse Gemini imparfaite', () => {
+  const art = (id: string) => ({ id, source: 'BBC', titre: id, resume: '', publieLe: '2026-11-14T10:00:00Z' });
+  const prompt = promptApports([{ id: 's', connus: [art('x1')], nouveaux: [art('x2')] }]);
+  it('corrige \\\' , les retours à la ligne bruts et retire les références', () => {
+    const texte = '{"sujets":[{"ref":"S1","titre":"L\\\'OTAN","apports":[{"ref":"a2","neuf":"Ligne un\nligne deux [a2]."},]}]}';
+    const r = lireReponseApports(texte, prompt);
+    expect(r.titres.get('s')).toBe("L'OTAN");
+    expect(r.apports.get('x2')).toBe('Ligne un ligne deux.');
+  });
+});
