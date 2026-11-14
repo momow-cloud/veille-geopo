@@ -6,12 +6,10 @@
 
 ## Prochaine étape
 
-**À faire d'abord : mettre en ligne les onglets « du jour / du moment »** (commit local, ni
-déployé ni poussé). Ordre : `npm run deployer` (applique la migration 0003 à D1 distante puis
-déploie le Worker), **puis** pousser `main` (le collecteur envoie `liens` ; un Worker sans la
-migration échouerait sur `UPDATE sujets SET lies`). Les sujets liés apparaissent à la collecte
-suivante. Ensuite, MOH relit « Du moment » : seuils (3 articles, 2 sources, 7 j) et qualité
-des liens (`PART_RARE_LIENS`, `MOTS_GENERIQUES_LIENS` dans `collector/src/sujets.ts`).
+**Onglets « du jour / du moment » en ligne** (déployé et poussé le 14/11). À vérifier : après
+la prochaine collecte, des sujets liés en prod (`SELECT COUNT(*) FROM sujets WHERE lies != '[]'`).
+Puis MOH relit « Du moment » : seuils (3 articles, 2 sources, 7 j) et qualité des liens
+(`PART_RARE_LIENS`, `MOTS_GENERIQUES_LIENS` dans `collector/src/sujets.ts`).
 
 **Déploiement fait** (dépôt, D1, Worker, secrets, collecte, briefing). Suite, avec MOH :
 
@@ -71,7 +69,8 @@ Hors du dossier `worker`, les commandes wrangler demandent `--name veille-geopo`
 > connus. Front : `OngletsVue` (mobile et terminal, touche `v`, palette), lignes « J+n » / « +n »
 > dans « du moment », « ↺ n j » dans « du jour », `SuiviSujet` (chronologie + sujets liés ouverts
 > sur place avec retour) dans le panneau terminal et la feuille mobile. Vérifié au navigateur :
-> terminal sombre 1440 px, mobile clair. 89 tests verts, typecheck propre. **Ni déployé ni poussé.**
+> terminal sombre 1440 px, mobile clair. 89 tests verts, typecheck propre. Déployé (migration 0003 appliquée, colonne `lies` vérifiée
+> en prod) et poussé (`dd17007`).
 
 > **14 novembre 2026 (nuit, suite) — revue du fil, cinq correctifs aux sujets.** Revue des
 > 81 sujets multiples en prod (lecture D1). Constats : un « me » parasite en fin du dernier
