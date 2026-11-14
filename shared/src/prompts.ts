@@ -187,6 +187,8 @@ export interface SujetAEvaluer {
   connus: ArticleSujet[];
   /** Articles dont il faut dire ce qu'ils apportent. */
   nouveaux: ArticleSujet[];
+  /** Sujets aux noms propres proches : candidats à « meme_que ». */
+  voisins?: string[];
 }
 
 export interface PromptApports {
@@ -225,30 +227,32 @@ export function promptApports(sujets: SujetAEvaluer[], autres: { id: string; tit
     refsArticles.set(ref, a.id);
     return ref;
   };
-  const blocs = sujets.map((s, i) => {
+  // Références posées d'abord : un bloc peut citer un sujet de la liste « autres ».
+  const refParId = new Map<string, string>();
+  [...sujets, ...autres].forEach((s, i) => {
     const ref = `S${i + 1}`;
     refsSujets.set(ref, s.id);
-    return `### ${ref}
+    refParId.set(s.id, ref);
+  });
+  const blocs = sujets.map((s) => {
+    const proches = (s.voisins ?? []).map((id) => refParId.get(id)).filter(Boolean);
+    return `### ${refParId.get(s.id)}
 Déjà connu :
 ${s.connus.map((a) => ligneArticle(refArticle(a), a)).join('\n')}
 À évaluer :
-${s.nouveaux.map((a) => ligneArticle(refArticle(a), a)).join('\n')}`;
+${s.nouveaux.map((a) => ligneArticle(refArticle(a), a)).join('\n')}${proches.length ? `\nSujets proches à comparer pour "meme_que" : ${proches.join(', ')}` : ''}`;
   });
-  const decalage = sujets.length;
-  const listeAutres = autres.map((s, i) => {
-    const ref = `S${decalage + i + 1}`;
-    refsSujets.set(ref, s.id);
-    return `[${ref}] ${s.titre}`;
-  });
+  const listeAutres = autres.map((s) => `[${refParId.get(s.id)}] ${s.titre}`);
 
   const systeme = `${PROFIL_LECTEUR}
 
 Tu tries la veille. Chaque sujet ci-dessous regroupe des articles de presse sur un même événement. Le lecteur a déjà lu les articles « déjà connus ».
 Pour chaque article « à évaluer », dis en une phrase (deux au plus, 300 caractères maximum) ce qu'il apporte de NEUF par rapport aux articles connus et aux articles à évaluer qui le précèdent : fait, chiffre, déclaration, réaction d'un acteur, cadrage ou désaccord avec les autres sources. Pas de reformulation de ce qui est déjà dit.
-S'il n'apporte rien de neuf, mets null. Sois strict : la plupart des reprises n'apportent rien.
+S'il n'apporte rien de neuf, mets null. Sois strict : la plupart des reprises n'apportent rien. Un détail sans portée pour l'analyse (lieu exact, durée, décor, anecdote, portrait, couleur locale) n'est pas du neuf : null.
+N'associe jamais deux faits dans une phrase si les articles ne les relient pas eux-mêmes.
 Si un article ne parle pas du même événement (regroupement erroné), mets exactement "HORS_SUJET".
 Donne aussi à chaque sujet un titre factuel en français, 80 caractères au plus, sans point final.
-Si un sujet est en réalité le même événement qu'un autre sujet de la liste (souvent dans une autre langue), indique-le dans "meme_que" avec la référence de l'autre sujet ; sinon null.
+Si un sujet est en réalité le même événement ou la même affaire qu'un autre sujet de la liste (souvent dans une autre langue, ou un épisode suivant de la même histoire avec les mêmes acteurs), indique-le dans "meme_que" avec la référence de l'autre sujet ; sinon null. Même thème ou même pays ne suffit pas. Les « sujets proches » signalés sous un sujet sont des candidats : vérifie-les, ils sont souvent faux.
 
 Réponds uniquement en JSON, sans texte autour, au format :
 {"sujets":[{"ref":"S1","titre":"…","meme_que":null,"apports":[{"ref":"a3","neuf":"…"},{"ref":"a4","neuf":null}]}]}`;
@@ -333,8 +337,20 @@ function poserApport(r: ReponseApports, prompt: PromptApports, ref: unknown, neu
     return;
   }
   // Les références [a12] n'ont pas de sens pour le lecteur : on les retire.
-  const texte = typeof neuf === 'string' ? neuf.replace(/\s*\[a\d+\]/g, '').trim() : '';
+  const texte = typeof neuf === 'string' ? nettoyerApport(neuf) : '';
   r.apports.set(articleId, texte ? texte.slice(0, 400) : null);
+}
+
+/**
+ * Retire ce que le modèle glisse dans le texte : références [a12], et un « me » isolé après
+ * la ponctuation finale (début avorté de "meme_que", vu en production sur le dernier apport
+ * de chaque sujet).
+ */
+export function nettoyerApport(neuf: string): string {
+  return neuf
+    .replace(/\s*\[a\d+\]/g, '')
+    .trim()
+    .replace(/([.!?…»)])\s+me$/u, '$1');
 }
 
 const CHAINE = String.raw`"((?:[^"\\]|\\.)*)"`;

@@ -2,11 +2,11 @@
  * Regroupement en sujets et « ce qu'il y a de neuf ». Fonctions pures, testables sans réseau.
  * Le script `regroupement.ts` les enchaîne avec l'API du Worker et Gemini.
  */
-import { regrouper, type ArticleSujet, type ReponseApports, type SujetAEvaluer, type SujetsEntrant } from '@veille/shared';
+import { regrouper, sujetsVoisins, type ArticleSujet, type ReponseApports, type SujetAEvaluer, type SujetsEntrant } from '@veille/shared';
 
 /** Plafonds par passage : le quota Gemini doit rester au briefing et à l'atelier. */
-export const MAX_SUJETS_PAR_APPEL = 20;
-export const MAX_NOUVEAUX_PAR_APPEL = 60;
+export const MAX_SUJETS_PAR_APPEL = 30;
+export const MAX_NOUVEAUX_PAR_APPEL = 100;
 const MAX_CONNUS_PAR_SUJET = 6;
 const MAX_NOUVEAUX_PAR_SUJET = 6;
 const MAX_AUTRES = 80;
@@ -53,14 +53,14 @@ export function planifier(ctx: ContexteSujets): PlanSujets {
   };
 
   const candidats: (SujetAEvaluer & { nbSources: number; dernier: string })[] = [];
-  const multiples: { id: string; titre: string; dernier: string }[] = [];
+  const multiples: { id: string; titre: string; dernier: string; titres: string[] }[] = [];
   for (const [id, liste] of membres) {
     if (liste.length < 2) continue;
     liste.sort(parDate);
     // Une ligne dans `sujets` seulement pour les sujets à plusieurs articles.
     if (!titres.has(id)) entrant.sujets.push({ id, titre: null });
     const dernier = liste.at(-1) as ArticleContexteSujet;
-    multiples.push({ id, titre: titres.get(id) ?? dernier.titre, dernier: dernier.publieLe });
+    multiples.push({ id, titre: titres.get(id) ?? dernier.titre, dernier: dernier.publieLe, titres: liste.map((a) => a.titre) });
     const [fondateur, ...suite] = liste as [ArticleContexteSujet, ...ArticleContexteSujet[]];
     const connus = [fondateur, ...suite.filter((a) => a.apportLe !== null)];
     const nouveaux = suite.filter((a) => a.apportLe === null);
@@ -84,11 +84,19 @@ export function planifier(ctx: ContexteSujets): PlanSujets {
     aEvaluer.push({ id: c.id, connus: c.connus, nouveaux: c.nouveaux });
     total += c.nouveaux.length;
   }
+  // Candidats à la fusion (même affaire, autre langue ou autre épisode), sur les titres seuls :
+  // les chapôs ajoutent trop de mots communs sans rapport.
+  const voisins = sujetsVoisins(multiples.map((s) => ({ id: s.id, textes: s.titres })));
+  for (const s of aEvaluer) {
+    const v = voisins.get(s.id);
+    if (v?.length) s.voisins = v;
+  }
   const evalues = new Set(aEvaluer.map((s) => s.id));
+  const aCiter = new Set(aEvaluer.flatMap((s) => s.voisins ?? []));
   const autres = multiples
     .filter((s) => !evalues.has(s.id))
-    .sort((a, b) => b.dernier.localeCompare(a.dernier))
-    .slice(0, MAX_AUTRES)
+    .sort((a, b) => Number(aCiter.has(b.id)) - Number(aCiter.has(a.id)) || b.dernier.localeCompare(a.dernier))
+    .slice(0, Math.max(MAX_AUTRES, aCiter.size))
     .map(({ id, titre }) => ({ id, titre }));
 
   return { entrant, aEvaluer, autres };

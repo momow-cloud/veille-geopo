@@ -224,3 +224,63 @@ describe('réponse Gemini cassée', () => {
     expect(r.apports.get('x4')).toBeNull();
   });
 });
+
+import { estRevueDePresse, nettoyerApport, sujetsVoisins } from '../src/index.ts';
+
+describe('sujets : faux regroupements', () => {
+  const a = (id: string, sourceId: string, titre: string, h: number) => ({
+    id, sourceId, titre, resume: '', publieLe: `2026-11-14T${String(h).padStart(2, '0')}:00:00Z`,
+  });
+  it('reconnaît les revues de presse, pas les articles à énumération', () => {
+    expect(estRevueDePresse('Rugby, réunion Trump-Xi-Poutine et Léon XIV au Pérou : les informations de la nuit')).toBe(true);
+    expect(estRevueDePresse('Paul Biya mobilise le RDPC, Dangote… Les 5 infos qu’il ne fallait pas manquer')).toBe(true);
+    expect(estRevueDePresse('Ukraine war latest: Ex-PM press secretary injured in Moscow')).toBe(true);
+    expect(estRevueDePresse('Lichfield quoted in a Reuters on the midterm impact')).toBe(true);
+    expect(estRevueDePresse('Lithium, or, uranium… Face à la Chine, la contre-offensive des États-Unis')).toBe(false);
+    expect(estRevueDePresse('À la Une: démission de Jensen Huang, patron de Nvidia')).toBe(false);
+  });
+  it('une revue de presse reste seule et rien ne s’y rattache', () => {
+    const r = regrouper([
+      a('1', 'ci', 'Léon XIV au Pérou, sommet Trump-Xi : les informations de la nuit', 1),
+      a('2', 'bbc', 'Pope Leo XIV in Peru: Chiclayo welcomes Léon XIV', 2),
+      a('3', 'nyt', 'Pope Leo XIV returns to Chiclayo, Peru', 3),
+    ]);
+    expect(r.get('1')).toBe('1');
+    expect(r.get('2')).toBe(r.get('3'));
+    expect(r.get('2')).not.toBe('1');
+  });
+  it('deux articles d’une même source demandent plus de mots rares en commun', () => {
+    const r = regrouper([
+      a('1', 'sipri', 'SIPRI hosts discussion on human security and AI', 1),
+      a('2', 'sipri', 'SIPRI co-hosts side events at UN First Committee', 2),
+    ]);
+    expect(r.get('2')).toBe('2');
+  });
+});
+
+describe('sujets voisins', () => {
+  it('relie un même événement en français et en anglais, pas les sujets sans nom commun', () => {
+    const v = sujetsVoisins([
+      { id: 'fr', textes: ['Meta écope d’une amende de 805 millions en Italie'] },
+      { id: 'en', textes: ['Italy hits Meta with €805m fine over privacy'] },
+      { id: 'x', textes: ['Ebola : le Kenya lance le compte à rebours'] },
+      { id: 'y', textes: ['Starship : SpaceX échoue à récupérer le premier étage'] },
+    ]);
+    expect(v.get('fr')).toEqual(['en']);
+    expect(v.has('x')).toBe(false);
+  });
+  it('les signale à Gemini sous le sujet', () => {
+    const art = (id: string) => ({ id, source: 'BBC', titre: `Titre ${id}`, resume: '', publieLe: '2026-11-14T10:00:00Z' });
+    const p = promptApports([{ id: 's1', connus: [art('x1')], nouveaux: [art('x2')], voisins: ['s2'] }], [{ id: 's2', titre: 'Autre' }]);
+    expect(p.message).toContain('Sujets proches à comparer pour "meme_que" : S2');
+    expect(p.message).toContain('[S2] Autre');
+  });
+});
+
+describe('nettoyage des apports', () => {
+  it('retire le « me » parasite et les références, garde le reste', () => {
+    expect(nettoyerApport('Kallas interpelle Israël sur l’accès de l’aide. me')).toBe('Kallas interpelle Israël sur l’accès de l’aide.');
+    expect(nettoyerApport('Selon [a3] le bilan monte. me')).toBe('Selon le bilan monte.');
+    expect(nettoyerApport('Il cite un mot de la langue me')).toBe('Il cite un mot de la langue me');
+  });
+});

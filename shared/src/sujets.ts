@@ -23,6 +23,36 @@ const MOTS_RARES_MIN = 2;
  */
 const MOTS_RARES_FORT = 3;
 const SEUIL_FORT = 0.18;
+/**
+ * Un sujet qui ne compte qu'une source est souvent un faux regroupement (rubrique, auteur,
+ * tournure maison). Pour y entrer depuis la même source, il faut les deux conditions à la fois.
+ */
+const MOTS_RARES_MEME_SOURCE = 3;
+
+/**
+ * Revues de presse et récapitulatifs à plusieurs sujets : ils partagent des mots avec le plus
+ * gros sujet du moment sans en parler vraiment. Ils restent seuls, et rien ne s'y rattache.
+ * (« À la Une » de RFI n'en fait pas partie : c'est une revue de presse sur un seul sujet.)
+ */
+const REVUES = [
+  /informations de la nuit/,
+  /ce qu.il faut retenir/,
+  /l.essentiel de l.actualite/,
+  /revue de presse/,
+  /\bnewsletter\b/,
+  /\ben bref\b/,
+  /war latest\b/,
+  /^what in the world/,
+  /\bmorning (briefing|digest)\b/,
+  /infos? qu.il ne fallait pas manquer/,
+  /\binfos? (du jour|de la semaine)\b/,
+  // Passages médias des chercheurs d'un think tank (« X quoted in a Reuters on… »).
+  /^[^:]{0,60}\b(interviewed|quoted|cited) (on|in)\b/,
+];
+export function estRevueDePresse(titre: string): boolean {
+  const t = replierAccents(titre).toLowerCase();
+  return REVUES.some((r) => r.test(t));
+}
 
 const MOTS_VIDES = new Set(
   (
@@ -68,6 +98,8 @@ const ALIAS: Record<string, string> = {
   algerie: 'algeria', algerien: 'algeria', algerian: 'algeria',
   maroc: 'morocco', marocain: 'morocco', moroccan: 'morocco',
   tunisie: 'tunisia', libye: 'libya', soudan: 'sudan', ethiopie: 'ethiopia', somalie: 'somalia',
+  italie: 'italy', italien: 'italy', italienne: 'italy', italian: 'italy',
+  espagne: 'spain', espagnol: 'spain', spanish: 'spain',
   pologne: 'poland', polonais: 'poland', polish: 'poland',
   hongrie: 'hungary', hongrois: 'hungary', hungarian: 'hungary',
   royaumeuni: 'britain', britannique: 'britain', british: 'britain', uk: 'britain',
@@ -131,6 +163,10 @@ export interface ArticleARegrouper {
 
 type Vecteur = Map<string, number>;
 
+const nouveauSujet = (id: string, dernier: number): SujetEnCours => ({
+  id, somme: new Map(), presence: new Map(), nbMembres: 0, dernier, sources: new Set(),
+});
+
 function norme(v: Vecteur): number {
   let s = 0;
   for (const x of v.values()) s += x * x;
@@ -155,6 +191,7 @@ interface SujetEnCours {
   presence: Map<string, number>;
   nbMembres: number;
   dernier: number;
+  sources: Set<string>;
 }
 
 /**
@@ -212,7 +249,8 @@ export function regrouper(
     .sort((x, y) => x.t - y.t || x.a.id.localeCompare(y.a.id));
 
   const sujets = new Map<string, SujetEnCours>();
-  const ajouter = (s: SujetEnCours, v: Vecteur, t: number) => {
+  const ajouter = (s: SujetEnCours, v: Vecteur, t: number, source?: string) => {
+    if (source) s.sources.add(source);
     for (const [m, x] of v) {
       s.somme.set(m, (s.somme.get(m) ?? 0) + x);
       s.presence.set(m, (s.presence.get(m) ?? 0) + 1);
@@ -225,19 +263,27 @@ export function regrouper(
   for (const { a, i, t } of ordre) {
     if (!a.sujetId) continue;
     let s = sujets.get(a.sujetId);
-    if (!s) sujets.set(a.sujetId, (s = { id: a.sujetId, somme: new Map(), presence: new Map(), nbMembres: 0, dernier: 0 }));
-    ajouter(s, vecteurs[i] as Vecteur, t);
+    if (!s) sujets.set(a.sujetId, (s = nouveauSujet(a.sujetId, 0)));
+    ajouter(s, vecteurs[i] as Vecteur, t, a.sourceId);
   }
 
   const attributions = new Map<string, string>();
+  const revues = new Set<string>();
   for (const { a, i, t } of ordre) {
     if (a.sujetId) continue;
+    if (estRevueDePresse(a.titre)) {
+      // Seul, et à part : aucun article ne viendra s'y rattacher.
+      revues.add(a.id);
+      attributions.set(a.id, a.id);
+      continue;
+    }
     const v = vecteurs[i] as Vecteur;
     const nv = norme(v);
     let meilleur: SujetEnCours | null = null;
     let meilleurScore = 0;
     for (const s of sujets.values()) {
       if (Math.abs(t - s.dernier) > fenetre) continue;
+      if (revues.has(s.id)) continue;
       const score = cosinus(v, nv, s.somme, norme(s.somme));
       if (score < SEUIL_FORT || score <= meilleurScore) continue;
       // Mots rares partagés avec le cœur du sujet (présents dans au moins 40 % de ses articles),
@@ -245,17 +291,61 @@ export function regrouper(
       const coeur = Math.max(1, s.nbMembres * 0.4);
       let communs = 0;
       for (const m of v.keys()) if (rare(m) && (s.presence.get(m) ?? 0) >= coeur) communs++;
-      const accepte = (score >= seuil && communs >= MOTS_RARES_MIN) || communs >= MOTS_RARES_FORT;
+      const memeSource = !!a.sourceId && s.sources.size === 1 && s.sources.has(a.sourceId);
+      const accepte = memeSource
+        ? score >= seuil && communs >= MOTS_RARES_MEME_SOURCE
+        : (score >= seuil && communs >= MOTS_RARES_MIN) || communs >= MOTS_RARES_FORT;
       if (!accepte) continue;
       meilleur = s;
       meilleurScore = score;
     }
     if (!meilleur) {
-      meilleur = { id: a.id, somme: new Map(), presence: new Map(), nbMembres: 0, dernier: t };
+      meilleur = nouveauSujet(a.id, t);
       sujets.set(a.id, meilleur);
     }
-    ajouter(meilleur, v, t);
+    ajouter(meilleur, v, t, a.sourceId);
     attributions.set(a.id, meilleur.id);
   }
   return attributions;
+}
+
+/**
+ * Pour chaque sujet, les sujets qui partagent le plus de mots rares (noms propres surtout,
+ * unifiés entre français et anglais par les alias) : des candidats à la fusion que Gemini
+ * tranche. Le regroupement par mots rate ces cas parce que les mots courants diffèrent
+ * d'une langue à l'autre et qu'une même affaire se raconte par épisodes.
+ */
+export function sujetsVoisins(
+  groupes: { id: string; textes: string[] }[],
+  options: { max?: number; communsMin?: number } = {},
+): Map<string, string[]> {
+  const max = options.max ?? 3;
+  const communsMin = options.communsMin ?? 2;
+  const ensembles = groupes.map((g) => new Set(g.textes.flatMap((t) => motsPorteurs(t))));
+  const df = new Map<string, number>();
+  for (const e of ensembles) for (const m of e) df.set(m, (df.get(m) ?? 0) + 1);
+  const n = groupes.length;
+  // Rare : dans moins de 5 % des sujets (2 au moins), sinon c'est « guerre », « Trump »…
+  const limite = Math.max(2, Math.floor(n * 0.05));
+  const rares = ensembles.map((e) => [...e].filter((m) => (df.get(m) ?? 0) <= limite));
+
+  const voisins = new Map<string, string[]>();
+  groupes.forEach((g, i) => {
+    const scores: { id: string; score: number }[] = [];
+    const mien = new Set(rares[i]);
+    groupes.forEach((h, j) => {
+      if (i === j) return;
+      let communs = 0;
+      let score = 0;
+      for (const m of rares[j] as string[]) {
+        if (!mien.has(m)) continue;
+        communs++;
+        score += Math.log(n / (df.get(m) ?? 1));
+      }
+      if (communs >= communsMin) scores.push({ id: h.id, score });
+    });
+    scores.sort((a, b) => b.score - a.score);
+    if (scores.length) voisins.set(g.id, scores.slice(0, max).map((s) => s.id));
+  });
+  return voisins;
 }
