@@ -396,6 +396,46 @@ describe('sujets', () => {
     expect(apres.articles.find((a: any) => a.id === a2).redondant).toBe(true);
   });
 
+  it('sépare le fil du jour et les affaires du moment, avec les sujets liés', async () => {
+    const donnees = await jeuDeDonnees();
+    // Affaire en cours : trois articles de deux sources sur trois jours.
+    const ancien = await article('https://rfi.fr/m1', { titre: 'Mali : la junte et Africa Corps', publieLe: ilYa(80) });
+    const milieu = await article('https://bbc.co.uk/m2', { sourceId: 'bbc', titre: 'Mali junta and Africa Corps', publieLe: ilYa(30) });
+    const recent = await article('https://rfi.fr/m3', { titre: 'Mali : nouveaux combats', regions: ['afrique'], publieLe: ilYa(4) });
+    // Sujet voisin : deux articles, trop petit pour « du moment ».
+    const v1 = await article('https://rfi.fr/v1', { titre: 'Wagner au Niger', publieLe: ilYa(50) });
+    const v2 = await article('https://bbc.co.uk/v2', { sourceId: 'bbc', titre: 'Wagner in Niger', publieLe: ilYa(49) });
+    await ingerer({ ...donnees, articles: [...donnees.articles, ancien, milieu, recent, v1, v2] });
+    const [a1, a2, a3] = donnees.articles.map((a) => a.id) as [string, string, string];
+    await ecrireSujets({
+      sujets: [{ id: ancien.id, titre: 'Mali, la junte et Moscou' }, { id: v1.id, titre: null }],
+      attributions: [
+        ...[ancien, milieu, recent].map((a) => ({ articleId: a.id, sujetId: ancien.id })),
+        ...[v1, v2].map((a) => ({ articleId: a.id, sujetId: v1.id })),
+      ],
+      apports: [{ articleId: recent.id, apport: 'Combats près de Kidal' }],
+      liens: [{ id: ancien.id, lies: [v1.id, 'disparu', ancien.id] }],
+    });
+
+    // Du jour : les dernières 24 h seulement, groupées (le sujet malien a un article récent).
+    const jour = (await api('/articles?vue=jour')).corps.articles as any[];
+    expect(jour.map((a) => a.id).sort()).toEqual([a1, a2, a3, recent.id].sort());
+    expect(jour.find((a) => a.id === recent.id).sujet.debut).toBe(ancien.publieLe);
+
+    // Du moment : le seul sujet de 3 articles et 2 sources, avec son activité récente.
+    const moment = (await api('/articles?vue=moment')).corps;
+    expect(moment.suivant).toBeNull();
+    expect(moment.articles).toHaveLength(1);
+    expect(moment.articles[0]).toMatchObject({ id: recent.id, sujet: { id: ancien.id, titre: 'Mali, la junte et Moscou', nbArticles: 3, nbSources: 2, recents: 2, dernierApport: 'Combats près de Kidal' } });
+    // Les filtres s'appliquent aux articles récents du sujet.
+    expect((await api('/articles?vue=moment&regions=afrique')).corps.articles).toHaveLength(1);
+    expect((await api('/articles?vue=moment&regions=europe')).corps.articles).toHaveLength(0);
+
+    // Sujets liés : les disparus et soi-même sont écartés.
+    const detail = (await api(`/sujets/${ancien.id}`)).corps;
+    expect(detail.lies).toEqual([{ id: v1.id, titre: 'Wagner in Niger', nbArticles: 2, fin: v2.publieLe }]);
+  });
+
   it('exige le jeton du collecteur', async () => {
     expect((await requete('/api/ingest/sujets', json('POST', {}))).status).toBe(401);
   });

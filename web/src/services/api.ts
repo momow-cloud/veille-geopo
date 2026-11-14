@@ -49,7 +49,11 @@ async function appel<T>(chemin: string, init: RequestInit = {}): Promise<T> {
 const envoyer = (methode: string, corps?: unknown): RequestInit =>
   corps === undefined ? { method: methode } : { method: methode, body: JSON.stringify(corps) };
 
+/** Du jour : les dernières 24 h. Du moment : les affaires en cours. Tout : le fil complet. */
+export type VueFil = 'jour' | 'moment' | 'tout';
+
 export interface FiltresFil {
+  vue?: VueFil;
   q?: string;
   regions?: string[];
   themes?: string[];
@@ -60,6 +64,7 @@ export interface FiltresFil {
 
 export function parametres(f: FiltresFil, avant?: string | null): string {
   const p = new URLSearchParams();
+  if (f.vue && f.vue !== 'tout' && !f.favoris) p.set('vue', f.vue);
   if (f.q?.trim()) p.set('q', f.q.trim());
   if (f.regions?.length) p.set('regions', f.regions.join(','));
   if (f.themes?.length) p.set('themes', f.themes.join(','));

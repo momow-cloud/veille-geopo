@@ -29,12 +29,24 @@ export interface ResumeSujet {
   nbSources: number;
   debut: string;
   dernierApport: string | null;
+  /** Vue « du moment » : date du dernier article et nombre d'articles des dernières 72 h. */
+  fin?: string;
+  recents?: number;
+}
+
+/** Un sujet voisin : mêmes acteurs, autre épisode ou autre angle. */
+export interface SujetLie {
+  id: string;
+  titre: string;
+  nbArticles: number;
+  fin: string;
 }
 
 export interface DetailSujet {
   sujet: ResumeSujet;
   /** Du plus récent au plus ancien. */
   articles: Article[];
+  lies: SujetLie[];
 }
 
 export interface PageArticles {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { libelleJour } from '../src/lib/dates';
+import { libelleJour, joursDepuis } from '../src/lib/dates';
 import { nomFichier, pieceEnMarkdown } from '../src/lib/exportMarkdown';
 import { rendreMarkdown } from '../src/lib/markdown';
 import { parametres } from '../src/services/api';
@@ -58,5 +58,15 @@ describe('divers', () => {
       '?q=iran&regions=moyen-orient%2Ceurope&favoris=1&avant=x%7Cy',
     );
     expect(parametres({})).toBe('');
+  });
+});
+
+describe('joursDepuis', () => {
+  it('compte les jours entiers écoulés', () => {
+    const t = Date.parse('2026-11-14T12:00:00Z');
+    expect(joursDepuis('2026-11-14T02:00:00Z', t)).toBe(0);
+    expect(joursDepuis('2026-11-13T11:00:00Z', t)).toBe(1);
+    expect(joursDepuis('2026-11-09T12:00:00Z', t)).toBe(5);
+    expect(joursDepuis('2026-11-15T12:00:00Z', t)).toBe(0);
   });
 });

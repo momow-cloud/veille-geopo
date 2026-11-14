@@ -10,6 +10,17 @@ export const MAX_NOUVEAUX_PAR_APPEL = 100;
 const MAX_CONNUS_PAR_SUJET = 6;
 const MAX_NOUVEAUX_PAR_SUJET = 6;
 const MAX_AUTRES = 80;
+/** Sujets liés : un mot partagé n'est rare que s'il figure dans moins de 1 % des titres du lot. */
+const PART_RARE_LIENS = 0.01;
+const COMMUNS_MIN_LIENS = 2;
+/** Vocabulaire de dépêche qui relierait des affaires sans rapport (forme après `motsPorteurs`). */
+const MOTS_GENERIQUES_LIENS = new Set(
+  ('kill killed injure injured dead death dozen wounded tue tues blesse blesses mort morts attack attaque strike frappe ' +
+    'arrest arrested arrestation urge urges appelle visit visite talk talks pourparler election elections vote ' +
+    'say says said plan plans meeting reunion chief chef first premier premiere record people personne home ' +
+    'official officials responsable minister ministre president government gouvernement week semaine year annee')
+    .split(' '),
+);
 
 export interface ArticleContexteSujet extends ArticleSujet {
   sourceId: string;
@@ -50,6 +61,7 @@ export function planifier(ctx: ContexteSujets): PlanSujets {
     attributions: [...attributions].map(([articleId, sujetId]) => ({ articleId, sujetId })),
     fusions: [],
     apports: [],
+    liens: [],
   };
 
   const candidats: (SujetAEvaluer & { nbSources: number; dernier: string })[] = [];
@@ -87,6 +99,7 @@ export function planifier(ctx: ContexteSujets): PlanSujets {
   // Candidats à la fusion (même affaire, autre langue ou autre épisode), sur les titres seuls :
   // les chapôs ajoutent trop de mots communs sans rapport.
   const voisins = sujetsVoisins(multiples.map((s) => ({ id: s.id, textes: s.titres })));
+  entrant.liens = sujetsLies(ctx.articles, attributions, multiples);
   for (const s of aEvaluer) {
     const v = voisins.get(s.id);
     if (v?.length) s.voisins = v;
@@ -100,6 +113,25 @@ export function planifier(ctx: ContexteSujets): PlanSujets {
     .map(({ id, titre }) => ({ id, titre }));
 
   return { entrant, aEvaluer, autres };
+}
+
+/**
+ * « Sujets liés » affichés dans l'app (remplacés à chaque passage) : plus exigeant que les
+ * candidats à la fusion, qu'un humain ne relit pas. Un mot n'est rare que s'il l'est dans tout le
+ * lot, articles seuls compris : « killed » ou « arrest » relieraient sinon des affaires sans rapport.
+ */
+export function sujetsLies(
+  articles: ArticleContexteSujet[],
+  attributions: Map<string, string>,
+  multiples: { id: string; titres: string[] }[],
+): SujetsEntrant['liens'] {
+  const ids = new Set(multiples.map((s) => s.id));
+  const seuls = articles.filter((a) => !ids.has(a.sujetId ?? attributions.get(a.id) ?? a.id)).map((a) => ({ textes: [a.titre] }));
+  const voisins = sujetsVoisins(
+    multiples.map((s) => ({ id: s.id, textes: s.titres })),
+    { references: seuls, partRare: PART_RARE_LIENS, communsMin: COMMUNS_MIN_LIENS, exclus: MOTS_GENERIQUES_LIENS },
+  );
+  return multiples.map((s) => ({ id: s.id, lies: voisins.get(s.id) ?? [] }));
 }
 
 function versArticleSujet(a: ArticleContexteSujet): ArticleSujet {
@@ -132,6 +164,13 @@ export function appliquerReponse(plan: PlanSujets, r: ReponseApports): SujetsEnt
     entrant.fusions.push({ de, vers });
     absorbes.add(de);
   }
-  if (absorbes.size) entrant.sujets = entrant.sujets.filter((s) => !absorbes.has(s.id));
+  if (absorbes.size) {
+    entrant.sujets = entrant.sujets.filter((s) => !absorbes.has(s.id));
+    // Un lien vers un sujet absorbé pointe vers celui qui l'absorbe ; jamais vers soi-même.
+    const cible = new Map(entrant.fusions.map((f) => [f.de, f.vers]));
+    entrant.liens = entrant.liens
+      .filter((l) => !absorbes.has(l.id))
+      .map((l) => ({ id: l.id, lies: [...new Set(l.lies.map((id) => cible.get(id) ?? id))].filter((id) => id !== l.id) }));
+  }
   return entrant;
 }

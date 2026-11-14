@@ -15,7 +15,7 @@ import {
   type ActionAtelier,
 } from '@veille/shared';
 import { connexion, deconnexion, etatSession, exigerSession } from '../auth.ts';
-import { articlesParIds, lireSujet, listerArticles, marquerFavori } from '../db/articles.ts';
+import { articlesParIds, HEURES_JOUR, lireSujet, listerArticles, listerMoment, marquerFavori } from '../db/articles.ts';
 import * as atelier from '../db/atelier.ts';
 import { datesBriefings, etatGeneral, exporter, lireBriefing, listerSources } from '../db/lecture.ts';
 import type { Contexte } from '../env.ts';
@@ -41,15 +41,21 @@ const liste = (v: string | undefined) => (v ? v.split(',').map((x) => x.trim()).
 
 // ── Articles ──────────────────────────────────────────────────────────
 
+// vue=jour : les dernières 24 h ; vue=moment : les affaires en cours (une ligne par sujet) ; sinon tout.
 app.get('/articles', async (c) => {
   const q = c.req.query();
-  const page = await listerArticles(c.env.DB, {
+  const filtres = {
     q: q.q?.trim() || undefined,
     regions: liste(q.regions),
     themes: liste(q.themes),
     sources: liste(q.sources),
-    favoris: q.favoris === '1',
     dossier: q.dossier || undefined,
+  };
+  if (q.vue === 'moment' && q.favoris !== '1') return c.json(await listerMoment(c.env.DB, filtres));
+  const page = await listerArticles(c.env.DB, {
+    ...filtres,
+    favoris: q.favoris === '1',
+    depuis: q.vue === 'jour' ? new Date(Date.now() - HEURES_JOUR * 3_600_000).toISOString() : undefined,
     avant: q.avant || undefined,
     limite: q.limite ? Number(q.limite) : undefined,
     // Une ligne par sujet, sauf pour les favoris (on les veut tous) ou si on demande le fil brut.

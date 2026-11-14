@@ -104,5 +104,7 @@ export const sujetsEntrantSchema = z.object({
   fusions: z.array(z.object({ de: z.string().min(1).max(40), vers: z.string().min(1).max(40) })).max(200).default([]),
   /** apport null = l'article n'apporte rien de neuf. */
   apports: z.array(z.object({ articleId: z.string().length(16), apport: z.string().max(600).nullable() })).max(500).default([]),
+  /** Sujets liés (mêmes acteurs, autre épisode) : remplace la liste enregistrée du sujet. */
+  liens: z.array(z.object({ id: z.string().min(1).max(40), lies: z.array(z.string().min(1).max(40)).max(5) })).max(1000).default([]),
 });
 export type SujetsEntrant = z.infer<typeof sujetsEntrantSchema>;

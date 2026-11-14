@@ -12,6 +12,7 @@ import { MOD, scoreFlou, useRaccourcis } from '@/lib/clavier';
 import { api } from '@/services/api';
 import type { Dossier, Piece } from '@/services/types';
 import { signaler, signalerErreur, useFiltres, useInterface, useTheme } from '@/stores';
+import { VUES } from './VuesFil';
 
 interface Commande {
   id: string;
@@ -106,6 +107,7 @@ function PaletteOuverte({ fermer, ouvrirAide }: { fermer: () => void; ouvrirAide
         indice: filtres.themes.includes(t) ? 'actif' : undefined,
         action: versFil(() => filtres.basculer('themes', t)),
       })),
+      ...VUES.map((v) => ({ id: `vue-${v.valeur}`, groupe: 'Fil', libelle: `Vue : ${v.libelle.toLowerCase()}`, raccourci: 'v', action: versFil(() => filtres.modifier({ vue: v.valeur, favoris: false })) })),
       { id: 'favoris', groupe: 'Fil', libelle: filtres.favoris ? 'Retirer le filtre favoris' : 'Voir mes favoris', action: versFil(() => filtres.modifier({ favoris: !filtres.favoris })) },
       { id: 'effacer', groupe: 'Fil', libelle: 'Effacer tous les filtres', raccourci: 'x', action: versFil(() => filtres.reinitialiser()) },
       { id: 'theme-clair', groupe: 'Réglages', libelle: 'Thème clair', action: () => choisirTheme('clair') },

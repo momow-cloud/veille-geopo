@@ -2,12 +2,12 @@
 import { LIBELLES_REGIONS, type Region } from '@veille/shared/constantes';
 import { Bookmark, FilePlus2, Layers, Lock, NotebookPen, Plus } from 'lucide-react';
 import { useState } from 'react';
-import { heureDe } from '@/lib/dates';
+import { heureDe, joursDepuis } from '@/lib/dates';
 import { useChargement } from '@/lib/hooks';
 import { api } from '@/services/api';
 import type { Article } from '@/services/types';
 import { signaler, signalerErreur } from '@/stores';
-import { ChronologieSujet, titreLigne, useSujet } from './Sujet';
+import { SuiviSujet, titreLigne } from './Sujet';
 import { Feuille } from './ui';
 
 export function CarteArticle({ article, surChangement, compacte = false }: { article: Article; surChangement?: (a: Article) => void; compacte?: boolean }) {
@@ -62,6 +62,7 @@ export function CarteArticle({ article, surChangement, compacte = false }: { art
               aria-label={`Voir le suivi : ${article.sujet.nbArticles} articles de ${article.sujet.nbSources} sources`}
             >
               <Layers size={14} aria-hidden /> {article.sujet.nbSources > 1 ? `${article.sujet.nbSources} sources` : `${article.sujet.nbArticles} articles`}
+              {joursDepuis(article.sujet.debut) > 0 && <span className="text-encre-3">· {joursDepuis(article.sujet.debut)} j</span>}
             </button>
           )}
           {!article.sujet && regions.map((r) => (
@@ -90,17 +91,16 @@ export function CarteArticle({ article, surChangement, compacte = false }: { art
       </div>
       {feuille === 'note' && <FeuilleNote articles={[article]} fermer={() => setFeuille(null)} />}
       {feuille === 'piece' && <FeuilleAjoutPiece article={article} fermer={() => setFeuille(null)} />}
-      {feuille === 'sujet' && article.sujet && <FeuilleSujet id={article.sujet.id} titre={titreLigne(article)} fermer={() => setFeuille(null)} />}
+      {feuille === 'sujet' && article.sujet && <FeuilleSujet id={article.sujet.id} courant={article.id} titre={titreLigne(article)} fermer={() => setFeuille(null)} />}
     </article>
   );
 }
 
-/** Le suivi d'un sujet sur téléphone : ce que chaque article a apporté. */
-function FeuilleSujet({ id, titre, fermer }: { id: string; titre: string; fermer: () => void }) {
-  const detail = useSujet(id);
+/** Le suivi d'un sujet sur téléphone : ce que chaque article a apporté, et les sujets liés. */
+function FeuilleSujet({ id, courant, titre, fermer }: { id: string; courant: string; titre: string; fermer: () => void }) {
   return (
     <Feuille ouverte fermer={fermer} titre={titre}>
-      {detail === 'chargement' || detail === null ? <p className="py-6 text-sm text-encre-3">Chargement…</p> : <ChronologieSujet detail={detail} />}
+      <SuiviSujet id={id} courant={courant} />
     </Feuille>
   );
 }

@@ -16,6 +16,9 @@ export function depuis(iso: string | null | undefined, maintenant = Date.now()):
   return jourCourt.format(new Date(iso));
 }
 
+/** Jours entiers écoulés depuis une date : 0 le premier jour, 1 entre 24 et 48 h… */
+export const joursDepuis = (iso: string, maintenant = Date.now()) => Math.max(0, Math.floor((maintenant - new Date(iso).getTime()) / 86_400_000));
+
 export const heureDe = (iso: string) => heure.format(new Date(iso));
 
 export const cleDuJour = (iso: string | Date) => cleJour.format(typeof iso === 'string' ? new Date(iso) : iso);

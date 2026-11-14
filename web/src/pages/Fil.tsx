@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { FilTerminal } from '@/components/FilTerminal';
 import { ListeArticles } from '@/components/ListeArticles';
 import { EVENEMENT_RECHERCHE } from '@/components/Terminal';
+import { OngletsVue } from '@/components/VuesFil';
 import { EnTete, Feuille } from '@/components/ui';
 import { useGrandEcran } from '@/lib/clavier';
 import { useChargement, useDiffere } from '@/lib/hooks';
@@ -38,6 +39,10 @@ function FilMobile() {
           </button>
         }
       />
+
+      <div className="mb-3">
+        <OngletsVue />
+      </div>
 
       <div className="relative mb-3">
         <Search size={18} className="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-encre-3" aria-hidden />
@@ -79,6 +84,7 @@ function FilMobile() {
       <ListeArticles
         key={rafraichir}
         filtres={{
+          vue: filtres.vue,
           q,
           regions: filtres.regions,
           themes: filtres.themes,

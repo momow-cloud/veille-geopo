@@ -249,6 +249,16 @@ Hermes peut ensuite, par exemple, t'envoyer le briefing sur Telegram chaque mati
 
 ## 6. Utilisation au quotidien
 
+### Du jour, du moment
+
+Le fil a trois onglets, sur téléphone comme sur ordinateur (touche `v` pour passer de l'un à l'autre) :
+
+- **Du jour** : ce qui est paru ces dernières 24 heures, une ligne par sujet. Une ligne marquée « ↺ 3 j » appartient à une affaire suivie depuis plusieurs jours.
+- **Du moment** : les affaires en cours, c'est-à-dire les sujets d'au moins 3 articles de 2 sources qui ont bougé ces 7 derniers jours, classés par activité sur 72 heures (« J+3 » = suivie depuis 3 jours, « +5 » = 5 articles en 72 h). Le suivi d'une affaire montre sa chronologie, le neuf de chaque article, et des **sujets liés** (mêmes acteurs, autre épisode ou autre angle) qu'on ouvre sur place.
+- **Tout** : le fil complet, pour remonter dans le temps ou chercher dans les archives.
+
+Les filtres (régions, thèmes, dossier, recherche) s'appliquent aux trois. Les favoris ignorent l'onglet.
+
 ### Le mode terminal (ordinateur)
 
 Sur un écran de 1024 px de large ou plus, le fil devient un terminal en trois colonnes, pilotable entièrement au clavier :
@@ -261,7 +271,7 @@ Les régions et les thèmes sont repliés par défaut (un clic sur le titre les 
 
 ### Les sujets et « ce qu'il y a de neuf »
 
-Après chaque collecte, `npm run sujets` (dans le même workflow) regroupe les articles des 96 dernières heures qui parlent du même événement. Le regroupement se fait par mots, sans IA (`shared/src/sujets.ts`). Ensuite, un seul appel Gemini par collecte, plafonné à 20 sujets et 60 articles, rédige pour chaque nouvel article ce qu'il apporte par rapport aux précédents (ou « rien de neuf »), donne un titre court au sujet et fusionne deux sujets qui sont le même événement dans deux langues. Sans clé Gemini, ou si le quota est épuisé, le regroupement est quand même enregistré et les apports sont tentés au passage suivant. Le « neuf » est jugé sur le titre et l'extrait (600 caractères au plus), jamais sur l'article entier. Sur téléphone, la pastille « N sources » d'une carte ouvre ce suivi.
+Après chaque collecte, `npm run sujets` (dans le même workflow) regroupe les articles des 96 dernières heures qui parlent du même événement. Le regroupement se fait par mots, sans IA (`shared/src/sujets.ts`). Ensuite, un seul appel Gemini par collecte, plafonné à 30 sujets et 100 articles, rédige pour chaque nouvel article ce qu'il apporte par rapport aux précédents (ou « rien de neuf »), donne un titre court au sujet et fusionne deux sujets qui sont le même événement dans deux langues. Le même passage calcule, sans IA, les **sujets liés** : deux sujets partagent au moins deux noms rares dans leurs titres (le vocabulaire de dépêche comme « tués » ou « frappes » ne compte pas). Sans clé Gemini, ou si le quota est épuisé, le regroupement est quand même enregistré et les apports sont tentés au passage suivant. Le « neuf » est jugé sur le titre et l'extrait (600 caractères au plus), jamais sur l'article entier. Sur téléphone, la pastille « N sources » d'une carte ouvre ce suivi.
 
 En haut, une barre d'état indique l'heure de Paris, la santé des sources, l'ancienneté de la dernière collecte, le volume sur 24 h et si le briefing du jour est prêt. Sur téléphone, l'app garde sa vue simple, utilisable au pouce.
 
@@ -272,6 +282,7 @@ En haut, une barre d'état indique l'heure de Paris, la santé des sources, l'an
 | `o` ou `Entrée` | Ouvrir l'article dans un nouvel onglet |
 | `f` · `n` · `a` | Favori · noter une idée · ajouter à une analyse |
 | `1` … `9` | Filtrer par le dossier n° (même touche pour retirer) |
+| `v` | Onglet suivant : du jour, du moment, tout |
 | `/` | Chercher · `x` effacer les filtres · `r` actualiser |
 | `g` puis `f` `b` `d` `a` `n` `s` | Aller au fil, au briefing, aux dossiers, à l'atelier, au carnet, aux sources |
 | `c` | Note rapide, de n'importe où |

@@ -73,6 +73,7 @@ const SECTIONS: [string, [string, string][]][] = [
       ['f', 'Favori'],
       ['n', 'Noter une idée sur l’article'],
       ['a', 'Ajouter à une analyse'],
+      ['v', 'Vue suivante : du jour, du moment, tout'],
       ['x', 'Effacer les filtres'],
       ['r', 'Actualiser'],
       ['1 … 9', 'Filtrer par le dossier n°'],

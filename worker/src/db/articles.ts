@@ -30,6 +30,18 @@ export interface ResumeSujet {
   debut: string;
   /** Apport le plus récent du sujet (pas forcément celui de l'article de tête). */
   dernierApport: string | null;
+  /** Date du dernier article du sujet. */
+  fin?: string;
+  /** Articles parus dans les dernières 72 h (vue « du moment »). */
+  recents?: number;
+}
+
+/** Un sujet voisin : mêmes acteurs, autre épisode ou autre angle. */
+export interface SujetLie {
+  id: string;
+  titre: string;
+  nbArticles: number;
+  fin: string;
 }
 
 interface LigneArticle {
@@ -88,6 +100,12 @@ export interface FiltresArticles {
   grouper?: boolean | undefined;
 }
 
+/** Fenêtres des deux vues du fil. */
+export const HEURES_JOUR = 24;
+export const JOURS_MOMENT = 7;
+const HEURES_RECENTS = 72;
+const ilYa = (heures: number) => new Date(Date.now() - heures * 3_600_000).toISOString();
+
 export interface PageArticles {
   articles: ArticleVue[];
   suivant: string | null;
@@ -102,19 +120,19 @@ export function requeteMotsCles(motsCles: string[]): string | null {
   return termes.length ? termes.join(' OR ') : null;
 }
 
-export async function listerArticles(db: D1Database, f: FiltresArticles): Promise<PageArticles> {
+/** Conditions SQL des filtres (sur l'alias `a`). null : aucun article ne peut correspondre. */
+async function conditionsFiltres(db: D1Database, f: FiltresArticles): Promise<{ conditions: string[]; params: unknown[] } | null> {
   const conditions: string[] = [];
   const params: unknown[] = [];
-  const limite = Math.min(Math.max(f.limite ?? 30, 1), 100);
 
   const fts: string[] = [];
   const recherche = f.q ? requeteFts(f.q) : null;
-  if (f.q && !recherche) return { articles: [], suivant: null };
+  if (f.q && !recherche) return null;
   if (recherche) fts.push(`(${recherche})`);
   if (f.dossier) {
     const ligne = await db.prepare('SELECT mots_cles FROM dossiers WHERE id = ?').bind(f.dossier).first<{ mots_cles: string }>();
     const requete = requeteMotsCles(jsonListe(ligne?.mots_cles));
-    if (!requete) return { articles: [], suivant: null };
+    if (!requete) return null;
     fts.push(`(${requete})`);
   }
   if (fts.length) {
@@ -138,6 +156,14 @@ export async function listerArticles(db: D1Database, f: FiltresArticles): Promis
     conditions.push('a.publie_le >= ?');
     params.push(f.depuis);
   }
+  return { conditions, params };
+}
+
+export async function listerArticles(db: D1Database, f: FiltresArticles): Promise<PageArticles> {
+  const filtres = await conditionsFiltres(db, f);
+  if (!filtres) return { articles: [], suivant: null };
+  const { conditions, params } = filtres;
+  const limite = Math.min(Math.max(f.limite ?? 30, 1), 100);
   if (f.avant) {
     const [date, id] = f.avant.split('|');
     if (date && id) {
@@ -214,7 +240,7 @@ async function joindreResumes(db: D1Database, tetes: ArticleVue[]): Promise<void
 }
 
 /** Un sujet et tous ses articles, du plus récent au plus ancien. */
-export async function lireSujet(db: D1Database, id: string): Promise<{ sujet: ResumeSujet; articles: ArticleVue[] } | null> {
+export async function lireSujet(db: D1Database, id: string): Promise<{ sujet: ResumeSujet; articles: ArticleVue[]; lies: SujetLie[] } | null> {
   const { results } = await db
     .prepare(
       `SELECT ${COLONNES} FROM articles a LEFT JOIN sources s ON s.id = a.source_id
@@ -224,8 +250,10 @@ export async function lireSujet(db: D1Database, id: string): Promise<{ sujet: Re
     .all<LigneArticle>();
   if (results.length === 0) return null;
   const articles = results.map(versVue);
-  const titre = await db.prepare('SELECT titre FROM sujets WHERE id = ?').bind(id).first<string>('titre');
+  const ligne = await db.prepare('SELECT titre, lies FROM sujets WHERE id = ?').bind(id).first<{ titre: string | null; lies: string | null }>();
+  const titre = ligne?.titre;
   return {
+    lies: await sujetsLies(db, jsonListe(ligne?.lies)),
     sujet: {
       id,
       titre: titre ?? null,
@@ -236,6 +264,76 @@ export async function lireSujet(db: D1Database, id: string): Promise<{ sujet: Re
     },
     articles,
   };
+}
+
+/** Titre, taille et date des sujets liés encore existants (un sujet absorbé a disparu). */
+async function sujetsLies(db: D1Database, ids: string[]): Promise<SujetLie[]> {
+  if (ids.length === 0) return [];
+  const marques = ids.map(() => '?').join(',');
+  const { results } = await db
+    .prepare(
+      `SELECT su.id, su.titre, COUNT(a.id) AS nb, MAX(a.publie_le) AS fin,
+         (SELECT b.titre FROM articles b WHERE b.sujet_id = su.id ORDER BY b.publie_le DESC LIMIT 1) AS titre_article
+       FROM sujets su JOIN articles a ON a.sujet_id = su.id
+       WHERE su.id IN (${marques}) GROUP BY su.id`,
+    )
+    .bind(...ids)
+    .all<{ id: string; titre: string | null; nb: number; fin: string; titre_article: string }>();
+  const parId = new Map(results.map((l) => [l.id, l]));
+  return ids
+    .map((id) => parId.get(id))
+    .filter((l): l is NonNullable<typeof l> => Boolean(l))
+    .map((l) => ({ id: l.id, titre: l.titre ?? l.titre_article, nbArticles: l.nb, fin: l.fin }));
+}
+
+/**
+ * Vue « du moment » : les affaires en cours, une ligne par sujet, sans pagination.
+ * Un sujet en fait partie s'il a bougé ces 7 derniers jours, compte au moins 3 articles de
+ * 2 sources, et qu'au moins un de ses articles récents passe les filtres. Classement : les plus
+ * actives sur 72 h d'abord.
+ */
+export async function listerMoment(db: D1Database, f: FiltresArticles, limite = 60): Promise<PageArticles> {
+  const filtres = await conditionsFiltres(db, { ...f, depuis: ilYa(JOURS_MOMENT * 24) });
+  if (!filtres) return { articles: [], suivant: null };
+  const where = ['a.sujet_id IS NOT NULL', ...filtres.conditions].join(' AND ');
+  const { results } = await db
+    .prepare(
+      `WITH candidats AS (SELECT DISTINCT a.sujet_id AS id FROM articles a WHERE ${where}),
+       stats AS (
+         SELECT a.sujet_id AS id, COUNT(*) AS nb, COUNT(DISTINCT a.source_id) AS nb_sources,
+           MIN(a.publie_le) AS debut, MAX(a.publie_le) AS fin, SUM(a.publie_le >= ?) AS recents
+         FROM articles a WHERE a.sujet_id IN (SELECT id FROM candidats)
+         GROUP BY a.sujet_id HAVING nb >= 3 AND nb_sources >= 2
+         ORDER BY recents DESC, fin DESC LIMIT ?
+       ),
+       tetes AS (
+         SELECT ${COLONNES}, ROW_NUMBER() OVER (PARTITION BY a.sujet_id ORDER BY a.publie_le DESC, a.id DESC) AS rang
+         FROM articles a LEFT JOIN sources s ON s.id = a.source_id
+         WHERE a.sujet_id IN (SELECT id FROM stats)
+       )
+       SELECT t.*, st.nb, st.nb_sources, st.debut, st.fin, st.recents, su.titre AS titre_sujet,
+         (SELECT b.apport FROM articles b WHERE b.sujet_id = st.id AND b.apport IS NOT NULL ORDER BY b.publie_le DESC LIMIT 1) AS dernier_apport
+       FROM tetes t JOIN stats st ON st.id = t.sujet_id LEFT JOIN sujets su ON su.id = t.sujet_id
+       WHERE t.rang = 1 ORDER BY st.recents DESC, st.fin DESC`,
+    )
+    .bind(...filtres.params, ilYa(HEURES_RECENTS), limite)
+    .all<LigneArticle & { nb: number; nb_sources: number; debut: string; fin: string; recents: number; titre_sujet: string | null; dernier_apport: string | null }>();
+
+  const articles = results.map((l) => {
+    const a = versVue(l);
+    a.sujet = {
+      id: l.sujet_id as string,
+      titre: l.titre_sujet,
+      nbArticles: l.nb,
+      nbSources: l.nb_sources,
+      debut: l.debut,
+      fin: l.fin,
+      recents: l.recents,
+      dernierApport: l.dernier_apport,
+    };
+    return a;
+  });
+  return { articles, suivant: null };
 }
 
 export async function articlesParIds(db: D1Database, ids: string[]): Promise<ArticleVue[]> {

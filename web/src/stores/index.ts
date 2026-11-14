@@ -1,7 +1,7 @@
 /** État global de l'app (zustand). Les écrans ne connaissent que ces stores et services/api. */
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
-import type { FiltresFil } from '@/services/api';
+import type { FiltresFil, VueFil } from '@/services/api';
 
 // ── Session ───────────────────────────────────────────────────────────
 
@@ -25,7 +25,7 @@ interface EtatFiltres extends Required<Omit<FiltresFil, 'dossier'>> {
   reinitialiser: () => void;
 }
 
-const FILTRES_VIDES = { q: '', regions: [] as string[], themes: [] as string[], sources: [] as string[], favoris: false, dossier: null as string | null };
+const FILTRES_VIDES = { vue: 'jour' as VueFil, q: '', regions: [] as string[], themes: [] as string[], sources: [] as string[], favoris: false, dossier: null as string | null };
 
 export const useFiltres = create<EtatFiltres>()(
   persist(
@@ -34,9 +34,10 @@ export const useFiltres = create<EtatFiltres>()(
       modifier: (f) => set(f),
       basculer: (cle, valeur) =>
         set((e) => ({ [cle]: e[cle].includes(valeur) ? e[cle].filter((v) => v !== valeur) : [...e[cle], valeur] })),
-      reinitialiser: () => set(FILTRES_VIDES),
+      // La vue choisie (jour, moment, tout) n'est pas un filtre : elle reste.
+      reinitialiser: () => set(({ vue }) => ({ ...FILTRES_VIDES, vue })),
     }),
-    { name: 'veille.filtres', partialize: ({ regions, themes, sources, favoris }) => ({ regions, themes, sources, favoris }) },
+    { name: 'veille.filtres', partialize: ({ vue, regions, themes, sources, favoris }) => ({ vue, regions, themes, sources, favoris }) },
   ),
 );
 

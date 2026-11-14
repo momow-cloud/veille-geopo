@@ -8,20 +8,21 @@ import { LIBELLES_REGIONS, LIBELLES_THEMES, REGIONS, THEMES, type Region, type T
 import { Bookmark, ChevronRight, ExternalLink, FilePlus2, Lock, NotebookPen, RotateCw, Search, X } from 'lucide-react';
 import { Fragment, useEffect, useRef, useState } from 'react';
 import { useRaccourcis } from '@/lib/clavier';
-import { cleDuJour, depuis, heureDe, libelleJour } from '@/lib/dates';
+import { cleDuJour, depuis, heureDe, joursDepuis, libelleJour } from '@/lib/dates';
 import { useDiffere, useVisible } from '@/lib/hooks';
 import { useFil } from '@/lib/useFil';
 import { api, type EtatGeneral } from '@/services/api';
 import type { Article, Note } from '@/services/types';
 import { signalerErreur, useFiltres, useInterface } from '@/stores';
 import { FeuilleAjoutPiece, FeuilleNote } from './articles';
-import { ChronologieSujet, titreLigne, useSujet } from './Sujet';
+import { SuiviSujet, titreLigne } from './Sujet';
 import { EVENEMENT_RECHERCHE } from './Terminal';
+import { OngletsVue, vueSuivante } from './VuesFil';
 
 export function FilTerminal() {
   const filtres = useFiltres();
   const q = useDiffere(filtres.q, 300);
-  const fil = useFil({ q, regions: filtres.regions, themes: filtres.themes, sources: filtres.sources, favoris: filtres.favoris, ...(filtres.dossier ? { dossier: filtres.dossier } : {}) });
+  const fil = useFil({ vue: filtres.vue, q, regions: filtres.regions, themes: filtres.themes, sources: filtres.sources, favoris: filtres.favoris, ...(filtres.dossier ? { dossier: filtres.dossier } : {}) });
   const [selection, setSelection] = useState(0);
   const [feuille, setFeuille] = useState<'note' | 'piece' | null>(null);
   const [etat, setEtat] = useState<EtatGeneral | null>(null);
@@ -34,7 +35,7 @@ export function FilTerminal() {
     api.etat().then(setEtat, () => {});
   }, [fil.articles.length === 0]);
 
-  useEffect(() => setSelection(0), [q, filtres.regions, filtres.themes, filtres.sources, filtres.favoris, filtres.dossier]);
+  useEffect(() => setSelection(0), [filtres.vue, q, filtres.regions, filtres.themes, filtres.sources, filtres.favoris, filtres.dossier]);
 
   useEffect(() => {
     const focaliser = () => recherche.current?.focus();
@@ -75,6 +76,7 @@ export function FilTerminal() {
     { touches: 'a', actif, action: () => article && setFeuille('piece') },
     { touches: 'r', actif, action: fil.recharger },
     { touches: 'x', actif, action: filtres.reinitialiser },
+    { touches: 'v', actif, action: () => filtres.modifier({ vue: vueSuivante(filtres.vue), favoris: false }) },
     ...Array.from({ length: 9 }, (_, i) => ({
       touches: String(i + 1),
       actif,
@@ -90,6 +92,10 @@ export function FilTerminal() {
       <PanneauFiltresTerminal etat={etat} />
 
       <section className="flex min-w-0 flex-col border-r border-trait" aria-label="Fil d’articles">
+        <div className="flex items-center gap-2 border-b border-trait px-3 py-2">
+          <OngletsVue dense />
+          <kbd className="touche" title="Changer de vue (v)">v</kbd>
+        </div>
         <div className="flex items-center gap-2 border-b border-trait px-3 py-2">
           <div className="relative flex-1">
             <Search size={15} className="pointer-events-none absolute top-1/2 left-2.5 -translate-y-1/2 text-encre-3" aria-hidden />
@@ -118,6 +124,7 @@ export function FilTerminal() {
         </div>
 
         <ListeDense
+          moment={filtres.vue === 'moment' && !filtres.favoris}
           fil={fil}
           selection={selection}
           choisir={setSelection}
@@ -159,11 +166,13 @@ function FiltresActifs({ etat }: { etat: EtatGeneral | null }) {
 }
 
 function ListeDense({
+  moment,
   fil,
   selection,
   choisir,
   refListe,
 }: {
+  moment: boolean;
   fil: ReturnType<typeof useFil>;
   selection: number;
   choisir: (i: number) => void;
@@ -174,16 +183,28 @@ function ListeDense({
 
   if (fil.erreur && fil.articles.length === 0) return <p className="p-6 text-sm text-panne">{fil.erreur}</p>;
   if (fil.chargement && fil.articles.length === 0) return <p className="p-6 font-mono text-xs text-encre-3">CHARGEMENT…</p>;
-  if (fil.articles.length === 0) return <p className="p-6 text-sm text-encre-3">Aucun article ne correspond. Élargis les filtres (x pour tout effacer).</p>;
+  if (fil.articles.length === 0)
+    return (
+      <p className="p-6 text-sm text-encre-3">
+        {moment ? 'Aucune affaire en cours ne correspond (3 articles de 2 sources au moins, actifs ces 7 jours).' : 'Aucun article ne correspond.'} Élargis les filtres (x) ou change de vue (v).
+      </p>
+    );
 
   return (
     <div ref={refListe} role="listbox" aria-label="Articles" className="min-h-0 flex-1 overflow-y-auto">
       {fil.articles.map((a, i) => {
         const jour = cleDuJour(a.publieLe);
-        const separateur = jour !== jourPrecedent;
+        // Du moment : classé par activité, pas par date.
+        const separateur = !moment && jour !== jourPrecedent;
         jourPrecedent = jour;
+        const duree = a.sujet ? joursDepuis(a.sujet.debut) : 0;
         return (
           <Fragment key={a.id}>
+            {moment && i === 0 && (
+              <div className="sticky top-0 z-10 border-b border-trait bg-surface-2/95 px-3 py-1 font-mono text-[0.68rem] font-semibold tracking-wider text-encre-3 uppercase backdrop-blur">
+                Affaires en cours · les plus actives sur 72 h
+              </div>
+            )}
             {separateur && (
               <div className="sticky top-0 z-10 border-b border-trait bg-surface-2/95 px-3 py-1 font-mono text-[0.68rem] font-semibold tracking-wider text-encre-3 uppercase backdrop-blur">
                 {libelleJour(a.publieLe)}
@@ -197,10 +218,22 @@ function ListeDense({
               onDoubleClick={() => window.open(a.url, '_blank', 'noopener,noreferrer')}
               className="grid cursor-default grid-cols-[2.6rem_minmax(0,1fr)_auto] items-baseline gap-x-3 border-b border-l-2 border-b-trait/50 border-l-transparent px-3 py-[0.45rem] hover:bg-surface-2/60 aria-selected:border-l-accent aria-selected:bg-accent-doux"
             >
-              <time className="font-mono text-[0.72rem] text-encre-3 tabular-nums">{heureDe(a.publieLe)}</time>
+              {moment ? (
+                <span className="font-mono text-[0.72rem] text-encre-3 tabular-nums" title={`Suivi depuis ${duree} jour${duree > 1 ? 's' : ''} ; ${a.sujet?.recents ?? 0} articles en 72 h`}>
+                  J+{duree}
+                </span>
+              ) : (
+                <time className="font-mono text-[0.72rem] text-encre-3 tabular-nums">{heureDe(a.publieLe)}</time>
+              )}
               <span className="truncate text-[0.88rem] text-encre">{titreLigne(a)}</span>
               <span className="flex items-center gap-1.5 font-mono text-[0.68rem] text-encre-3 uppercase">
                 {a.favori && <Bookmark size={11} className="text-accent" fill="currentColor" aria-label="favori" />}
+                {!moment && duree > 0 && (
+                  <span className="text-accent" title={`Affaire suivie depuis ${duree} jour${duree > 1 ? 's' : ''} (voir « Du moment »)`}>
+                    ↺ {duree} j
+                  </span>
+                )}
+                {moment && a.sujet?.recents ? <span title="Articles des dernières 72 h">+{a.sujet.recents}</span> : null}
                 {a.sujet ? (
                   <span className="rounded bg-surface-2 px-1.5 py-px font-semibold text-encre-2 tabular-nums" title={`${a.sujet.nbArticles} articles, ${a.sujet.nbSources} sources`}>
                     {a.sujet.nbSources > 1 ? `${a.sujet.nbSources} src` : `${a.sujet.nbArticles} art`}
@@ -237,7 +270,6 @@ function Detail({
   const id = useDiffere(article?.id, 180);
   const sujetId = useDiffere(article?.sujet?.id, 180);
   const [notes, setNotes] = useState<Note[]>([]);
-  const sujet = useSujet(sujetId);
 
   useEffect(() => {
     if (!id) return;
@@ -295,13 +327,7 @@ function Detail({
       </div>
 
       {article.sujet && (
-        <section className="mt-6">
-          {sujet === 'chargement' || sujet === null ? (
-            <p className="font-mono text-xs text-encre-3">…</p>
-          ) : (
-            <ChronologieSujet detail={sujet} courant={article.id} />
-          )}
-        </section>
+        <section className="mt-6">{sujetId ? <SuiviSujet id={sujetId} courant={article.id} /> : <p className="font-mono text-xs text-encre-3">…</p>}</section>
       )}
 
       {notes.length > 0 && (

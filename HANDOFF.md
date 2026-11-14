@@ -6,6 +6,13 @@
 
 ## Prochaine étape
 
+**À faire d'abord : mettre en ligne les onglets « du jour / du moment »** (commit local, ni
+déployé ni poussé). Ordre : `npm run deployer` (applique la migration 0003 à D1 distante puis
+déploie le Worker), **puis** pousser `main` (le collecteur envoie `liens` ; un Worker sans la
+migration échouerait sur `UPDATE sujets SET lies`). Les sujets liés apparaissent à la collecte
+suivante. Ensuite, MOH relit « Du moment » : seuils (3 articles, 2 sources, 7 j) et qualité
+des liens (`PART_RARE_LIENS`, `MOTS_GENERIQUES_LIENS` dans `collector/src/sujets.ts`).
+
 **Déploiement fait** (dépôt, D1, Worker, secrets, collecte, briefing). Suite, avec MOH :
 
 0. **Sujets : MOH doit relire le fil lui-même** (Claude a fait une revue et corrigé cinq points
@@ -38,7 +45,7 @@ Hors du dossier `worker`, les commandes wrangler demandent `--name veille-geopo`
 - **MCP branché** dans Claude Desktop (connecteur `veille`, URL `/mcp/<jeton>`), appel réel OK.
   `MCP_TOKEN` régénéré par Claude sans affichage, copié dans le presse-papiers de MOH.
 - Prod : 1re collecte 854 articles (40 sources, 0 échec), 1er briefing réel OK
-  (`gemini-3.6-flash`, 350 articles, 0 dossier). 65 tests verts, typecheck propre.
+  (`gemini-3.6-flash`, 350 articles, 0 dossier). 65 tests verts, typecheck propre (89 au 14/11 au soir).
 - **Sujets en production** (migration 0002 appliquée, Worker redéployé) : 84 sujets à plusieurs
   articles au 14/11 au soir, 60 premiers apports écrits par Gemini (18 « rien de neuf »,
   4 fusions FR/EN). Correctifs du 14/11 (nuit, suite) en prod via la collecte. 85 tests
@@ -48,6 +55,23 @@ Hors du dossier `worker`, les commandes wrangler demandent `--name veille-geopo`
   et l'API GitHub en `curl --resolve api.github.com:443:<ip>` avec `gh auth token` (gh seul échoue).
 
 ## Journal
+
+> **14 novembre 2026 (nuit, fin) — fil en trois onglets : du jour, du moment, tout.** Demande de
+> MOH : une partie « information du jour » et une « information du moment » avec les liens vers
+> d'autres articles. Fait : `GET /api/articles?vue=jour` (24 h, groupé) et `?vue=moment`
+> (`listerMoment` : sujets ≥ 3 articles et 2 sources, actifs sur 7 j, classés par articles en
+> 72 h, une ligne par sujet, sans pagination ; filtres appliqués aux articles récents) ; filtres
+> SQL extraits dans `conditionsFiltres`. **Sujets liés** : migration 0003 (`sujets.lies`, JSON),
+> calculés par le collecteur (`sujetsLies` : `sujetsVoisins` avec rareté jugée sur tout le lot,
+> articles seuls compris, 1 %, 2 mots communs, liste `MOTS_GENERIQUES_LIENS`), envoyés avec les
+> apports, remappés en cas de fusion ; `GET /api/sujets/:id` renvoie `lies`. Réglage sur une
+> collecte locale réelle (730 articles, 71 sujets) : 19 sujets liés, tous justes (Nvidia, RDC /
+> Ebola, Kushner / pourparlers, Apec / Trump-Xi-Poutine) ; sans la rareté globale, Gaza ↔ Ukraine
+> par « killed, injured ». Bug corrigé au passage : `envoyerSujets` n'envoyait que les champs
+> connus. Front : `OngletsVue` (mobile et terminal, touche `v`, palette), lignes « J+n » / « +n »
+> dans « du moment », « ↺ n j » dans « du jour », `SuiviSujet` (chronologie + sujets liés ouverts
+> sur place avec retour) dans le panneau terminal et la feuille mobile. Vérifié au navigateur :
+> terminal sombre 1440 px, mobile clair. 89 tests verts, typecheck propre. **Ni déployé ni poussé.**
 
 > **14 novembre 2026 (nuit, suite) — revue du fil, cinq correctifs aux sujets.** Revue des
 > 81 sujets multiples en prod (lecture D1). Constats : un « me » parasite en fin du dernier
@@ -83,21 +107,6 @@ Hors du dossier `worker`, les commandes wrangler demandent `--name veille-geopo`
 > récupération objet par objet (regex), références `[a12]` retirées, budget de sortie à 32k.
 > 4e passage : 60 apports, 14 titres, 4 fusions, qualité bonne à la relecture (détecte aussi les
 > désaccords). Ajouté : `HORS_SUJET` détache un article mal regroupé (1 corrigé à la main en prod).
-
-> **14 novembre 2026 (soir) — déploiement.** Dépôt privé créé et poussé ; `wrangler login` fait
-> par MOH ; D1 créée et migrée ; sous-domaine `moh-geopo` enregistré par l'API Cloudflare (le nom
-> par défaut était pris, `wrangler deploy` échouait) ; Worker déployé, HTTPS vérifié (401 sans
-> session, attendu, après ~15 min d'émission du certificat). Secrets posés (voir État). Un
-> premier secret généré par MOH a été vu dans son terminal : écarté, régénéré. MOH a demandé si
-> la phrase de passe était obligatoire : expliqué (URL publique, quota Gemini, écriture en base),
-> il l'a gardée. Clé Gemini posée par MOH (Worker + GitHub). Collecte et Briefing lancés à la
-> main : succès. Le DNS de la box de MOH est tombé pendant le run : contourné avec
-> `curl --resolve` + `dig @1.1.1.1`. MOH s'est connecté à l'app : OK. Connecteur MCP : échec
-> « inscription OAuth » car la PWA répondait 200 sur `/.well-known/*` → 404 JSON ajoutés
-> (`run_worker_first` + routes, test). MOH avait aussi mis un mot de passe au lieu du jeton :
-> jeton régénéré, connecteur OK, briefing lu via MCP. 1er briefing : Gemini inventait des
-> « Dossiers suivis » sans dossier → section retirée du prompt quand il n'y en a pas, plus un
-> garde-fou qui la supprime de la sortie.
 
 ## Décisions (et pourquoi)
 

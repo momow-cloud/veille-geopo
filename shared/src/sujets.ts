@@ -317,17 +317,27 @@ export function regrouper(
  */
 export function sujetsVoisins(
   groupes: { id: string; textes: string[] }[],
-  options: { max?: number; communsMin?: number } = {},
+  options: {
+    max?: number;
+    communsMin?: number;
+    /** Groupes qui comptent seulement pour juger qu'un mot est rare (les articles seuls, par ex.). */
+    references?: { textes: string[] }[];
+    /** Part du lot au-delà de laquelle un mot n'est plus rare (5 % par défaut). */
+    partRare?: number;
+    /** Mots qui ne relient jamais deux sujets (vocabulaire générique de dépêche). */
+    exclus?: ReadonlySet<string>;
+  } = {},
 ): Map<string, string[]> {
   const max = options.max ?? 3;
   const communsMin = options.communsMin ?? 2;
-  const ensembles = groupes.map((g) => new Set(g.textes.flatMap((t) => motsPorteurs(t))));
+  const ensemble = (textes: string[]) => new Set(textes.flatMap((t) => motsPorteurs(t)));
+  const ensembles = groupes.map((g) => ensemble(g.textes));
   const df = new Map<string, number>();
-  for (const e of ensembles) for (const m of e) df.set(m, (df.get(m) ?? 0) + 1);
-  const n = groupes.length;
+  for (const e of [...ensembles, ...(options.references ?? []).map((r) => ensemble(r.textes))]) for (const m of e) df.set(m, (df.get(m) ?? 0) + 1);
+  const n = groupes.length + (options.references?.length ?? 0);
   // Rare : dans moins de 5 % des sujets (2 au moins), sinon c'est « guerre », « Trump »…
-  const limite = Math.max(2, Math.floor(n * 0.05));
-  const rares = ensembles.map((e) => [...e].filter((m) => (df.get(m) ?? 0) <= limite));
+  const limite = Math.max(2, Math.floor(n * (options.partRare ?? 0.05)));
+  const rares = ensembles.map((e) => [...e].filter((m) => (df.get(m) ?? 0) <= limite && !options.exclus?.has(m)));
 
   const voisins = new Map<string, string[]>();
   groupes.forEach((g, i) => {

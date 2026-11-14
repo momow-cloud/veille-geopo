@@ -2,11 +2,11 @@
  * Un sujet : le même événement suivi à travers plusieurs articles.
  * Chaque article ne montre que ce qu'il apporte de neuf ; les reprises sont repliées.
  */
-import { ChevronRight } from 'lucide-react';
+import { ArrowLeft, ChevronRight, Link2 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { depuis } from '@/lib/dates';
 import { api } from '@/services/api';
-import type { Article, DetailSujet } from '@/services/types';
+import type { Article, DetailSujet, SujetLie } from '@/services/types';
 
 /** Titre à afficher pour une ligne du fil : celui du sujet s'il existe. */
 export const titreLigne = (a: Article) => a.sujet?.titre ?? a.titre;
@@ -92,5 +92,69 @@ export function ChronologieSujet({ detail, courant }: { detail: DetailSujet; cou
         </div>
       )}
     </div>
+  );
+}
+
+/**
+ * Le suivi complet d'un sujet : chronologie, puis les sujets liés, qu'on ouvre sur place
+ * (avec retour). Sert au panneau de droite du terminal et à la feuille du téléphone.
+ */
+export function SuiviSujet({ id, courant }: { id: string; courant?: string }) {
+  const [pile, setPile] = useState<{ id: string; titre: string }[]>([]);
+  useEffect(() => setPile([]), [id]);
+  const affiche = pile.at(-1);
+  const detail = useSujet(affiche?.id ?? id);
+
+  return (
+    <div>
+      {affiche && (
+        <div className="mb-4 border-b border-trait pb-3">
+          <button
+            onClick={() => setPile((p) => p.slice(0, -1))}
+            className="flex items-center gap-1 font-mono text-[0.68rem] tracking-wide text-encre-3 uppercase hover:text-encre"
+          >
+            <ArrowLeft size={12} /> Retour
+          </button>
+          <h3 className="mt-1.5 font-texte text-[1.1rem] leading-snug font-semibold">{affiche.titre}</h3>
+          {detail && detail !== 'chargement' && (
+            <p className="mt-0.5 font-mono text-[0.68rem] tracking-wide text-encre-3 uppercase">
+              {detail.sujet.nbSources} sources · {detail.sujet.nbArticles} articles · depuis {depuis(detail.sujet.debut)}
+            </p>
+          )}
+        </div>
+      )}
+      {detail === 'chargement' || detail === null ? (
+        <p className="font-mono text-xs text-encre-3">…</p>
+      ) : (
+        <>
+          <ChronologieSujet detail={detail} {...(affiche ? {} : { courant })} />
+          <SujetsLies lies={detail.lies} ouvrir={(l) => setPile((p) => [...p, { id: l.id, titre: l.titre }])} />
+        </>
+      )}
+    </div>
+  );
+}
+
+function SujetsLies({ lies, ouvrir }: { lies: SujetLie[]; ouvrir: (l: SujetLie) => void }) {
+  if (!lies?.length) return null;
+  return (
+    <section className="mt-6">
+      <h3 className="flex items-center gap-1.5 font-mono text-[0.68rem] font-semibold tracking-wider text-encre-3 uppercase">
+        <Link2 size={12} aria-hidden /> Sujets liés
+      </h3>
+      <ul className="mt-2 divide-y divide-trait/60 border-y border-trait/60">
+        {lies.map((l) => (
+          <li key={l.id}>
+            <button onClick={() => ouvrir(l)} className="flex w-full items-baseline gap-2 py-2 text-left hover:bg-surface-2/60">
+              <span className="min-w-0 flex-1 text-[0.88rem] leading-snug text-encre">{l.titre}</span>
+              <span className="shrink-0 font-mono text-[0.66rem] text-encre-3 uppercase tabular-nums">
+                {l.nbArticles} art · {depuis(l.fin)}
+              </span>
+              <ChevronRight size={14} className="shrink-0 self-center text-encre-3" aria-hidden />
+            </button>
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }

@@ -173,6 +173,9 @@ export async function enregistrerSujets(db: D1Database, d: SujetsEntrant): Promi
   for (const a of d.attributions) {
     instructions.push(db.prepare('UPDATE articles SET sujet_id = ? WHERE id = ?').bind(a.sujetId, a.articleId));
   }
+  for (const l of d.liens) {
+    instructions.push(db.prepare('UPDATE sujets SET lies = ? WHERE id = ?').bind(JSON.stringify(l.lies.filter((id) => id !== l.id)), l.id));
+  }
   for (const f of d.fusions) {
     if (f.de === f.vers) continue;
     instructions.push(
