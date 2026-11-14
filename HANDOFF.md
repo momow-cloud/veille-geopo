@@ -8,6 +8,14 @@
 
 **Déploiement fait** (dépôt, D1, Worker, secrets, collecte, briefing). Suite, avec MOH :
 
+0. **Sujets (branche `sujets`, worktree `../agent géopo-sujets`, non fusionnée, non déployée)** :
+   fusionner dans `main` (conflit probable seulement sur ce fichier), `npm run deployer`
+   (applique la migration 0002), pousser, lancer **Collecte** à la main et regarder le log de
+   l'étape `npm run sujets` (1er passage : rattache ~850 articles, 1er vrai appel Gemini en
+   JSON). Puis lire le fil avec MOH : qualité du « neuf », sujets mal coupés ou mal fusionnés,
+   réglages dans `shared/src/sujets.ts`. Le worktree se supprime ensuite
+   (`git worktree remove "../agent géopo-sujets"`).
+
 1. **Vérifier le briefing de demain** : le correctif « sans dossier » (prompt + garde-fou
    `retirerSection`) n'a pas encore tourné avec le vrai Gemini.
 2. **Créer avec MOH ses 5 à 10 premiers dossiers** (avec état des lieux) : c'est ce qui rend le
@@ -34,8 +42,26 @@ Hors du dossier `worker`, les commandes wrangler demandent `--name veille-geopo`
   `MCP_TOKEN` régénéré par Claude sans affichage, copié dans le presse-papiers de MOH.
 - Prod : 1re collecte 854 articles (40 sources, 0 échec), 1er briefing réel OK
   (`gemini-3.6-flash`, 350 articles, 0 dossier). 65 tests verts, typecheck propre.
+- Branche `sujets` (pas encore dans `main`) : 77 tests verts, typecheck propre, rendu vérifié en
+  local (terminal clair/sombre, téléphone clair/sombre) sur les 858 articles locaux.
 
 ## Journal
+
+> **14 novembre 2026 (nuit) — sujets et terminal désencombré (branche `sujets`).** MOH : le
+> terminal est « trop chargé » et les mêmes infos reviennent de plusieurs sources ; il veut ne
+> garder que le neuf. Choix validé par question : regroupement gratuit + Gemini plafonné.
+> Fait (dans un worktree, l'autre session déployait sur `main`) : `shared/src/sujets.ts`
+> (TF-IDF titre ×2, alias FR/EN, mots « maison » d'une source écartés, rattachement au cœur du
+> sujet pour éviter la dérive ; réglé sur les 858 articles locaux : 89 sujets multi-articles,
+> peu de faux regroupements, FR/EN encore souvent séparés) ; collecteur `regroupement.ts`
+> (`npm run sujets`, ajouté aux workflows Collecte et Briefing, `continue-on-error`) ; un appel
+> Gemini JSON par collecte (20 sujets, 60 articles max) : apport de chaque nouvel article ou
+> null, titre court, fusion des sujets identiques entre langues ; migration 0002 (`sujets`,
+> `articles.sujet_id/apport/apport_le`) ; `GET /api/articles` groupé par sujet (sauf favoris et
+> `?brut=1`, MCP inchangé), `GET /api/sujets/:id`. Front : une ligne par sujet avec le neuf,
+> détail en chronologie (reprises repliées), régions/thèmes repliés, recherche FTS « Même sujet »
+> supprimée ; carte mobile avec pastille « N sources » qui ouvre le suivi. Apports de démo
+> écrits à la main en local seulement. Gemini non testé en vrai sur ce prompt.
 
 > **14 novembre 2026 (soir) — déploiement.** Dépôt privé créé et poussé ; `wrangler login` fait
 > par MOH ; D1 créée et migrée ; sous-domaine `moh-geopo` enregistré par l'API Cloudflare (le nom
@@ -64,16 +90,6 @@ Hors du dossier `worker`, les commandes wrangler demandent `--name veille-geopo`
 > mais un vrai keydown « ? » ouvre bien l'aide. Commit `ef75901`. Puis mise en place de
 > `CLAUDE.md` et de ce fichier, sur le modèle de Vitrine.
 
-> **14 novembre 2026 — construction de la v1.** Après recherche et critique du plan initial
-> (voir Décisions), MOH a validé (« fais ce que tu juges de mieux »). Construit : collecteur TS +
-> 40 sources testées, taxonomie par mots-clés FR/EN (sigles ambigus « un », « eu », « US » pris
-> seulement en majuscules), Worker Hono + D1 + FTS5, auth phrase de passe + cookie HMAC + anti
-> force brute, ingestion par lots (compte via `RETURNING`, car `meta.changes` compte aussi les
-> écritures des déclencheurs FTS), purge à 365 j sauf favoris et articles cités, MCP sans état
-> (7 outils, jeton en en-tête ou dans l'URL), PWA (fil, briefing, dossiers, atelier, carnet,
-> sources, réglages), workflows GitHub Actions, README de déploiement. Essai réel : collecte des
-> 40 sources sans échec, 858 articles ingérés en local, parcours vérifié dans le navigateur.
-
 ## Décisions (et pourquoi)
 
 - **Collecte et briefing dans GitHub Actions (dépôt privé), le reste dans un Worker Cloudflare.**
@@ -95,6 +111,10 @@ Hors du dossier `worker`, les commandes wrangler demandent `--name veille-geopo`
 - **Front React/Vite/Tailwind/zustand** : la stack de ses autres projets (Vitrine, sites).
   TypeScript partout pour partager les schémas zod.
 - **Mode terminal sur grand écran**, vue simple sur téléphone.
+- **Sujets : regroupement par mots, Gemini seulement pour le « neuf »** (un appel plafonné par
+  collecte, dans Actions, pas dans le Worker à 10 ms de CPU). Le « neuf » est jugé sur titre +
+  extrait, jamais sur le texte intégral. Embeddings Gemini envisagés plus tard pour mieux
+  relier FR et EN.
 - **Export neutre en Markdown** tant que le canal de publication n'est pas choisi.
 
 ## Faits vérifiés (14/11/2026)

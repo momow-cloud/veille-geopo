@@ -2,6 +2,16 @@
 
 > Notes sorties de HANDOFF.md, la plus récente en haut. Ne pas lire en entier : grep, puis sed.
 
+> **14 novembre 2026 — construction de la v1.** Après recherche et critique du plan initial
+> (voir Décisions), MOH a validé (« fais ce que tu juges de mieux »). Construit : collecteur TS +
+> 40 sources testées, taxonomie par mots-clés FR/EN (sigles ambigus « un », « eu », « US » pris
+> seulement en majuscules), Worker Hono + D1 + FTS5, auth phrase de passe + cookie HMAC + anti
+> force brute, ingestion par lots (compte via `RETURNING`, car `meta.changes` compte aussi les
+> écritures des déclencheurs FTS), purge à 365 j sauf favoris et articles cités, MCP sans état
+> (7 outils, jeton en en-tête ou dans l'URL), PWA (fil, briefing, dossiers, atelier, carnet,
+> sources, réglages), workflows GitHub Actions, README de déploiement. Essai réel : collecte des
+> 40 sources sans échec, 858 articles ingérés en local, parcours vérifié dans le navigateur.
+
 > **14 novembre 2026 — cadrage.** MOH a fourni un brief détaillé et demandé de contester sa
 > proposition (GitHub Pages + front sans build + notes en localStorage + clé Gemini dans le
 > navigateur + MCP local). Recherche web faite (voir Faits vérifiés), critique rendue,
