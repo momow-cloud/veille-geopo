@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom">
+  <title>Exemple Atom</title>
+  <link href="https://revue.example.org/"/>
+  <updated>2026-11-14T09:00:00Z</updated>
+  <entry>
+    <title type="html">Washington &amp;amp; Pékin : la trêve commerciale vacille</title>
+    <link rel="alternate" href="https://revue.example.org/2026/11/treve"/>
+    <id>tag:revue.example.org,2026:treve</id>
+    <updated>2026-11-14T09:00:00Z</updated>
+    <summary type="html">&lt;p&gt;Nouveaux droits de douane sur les semi-conducteurs.&lt;/p&gt;</summary>
+  </entry>
+</feed>

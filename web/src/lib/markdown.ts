@@ -1,0 +1,72 @@
+/**
+ * Rendu Markdown minimal et sûr pour les briefings et les sorties de l'atelier.
+ * Tout le texte est échappé AVANT la mise en forme : le modèle ne peut pas
+ * injecter de HTML. Seuls les liens http(s) sont acceptés.
+ *
+ * Pris en charge : ## et ### titres, listes à puces et numérotées, paragraphes,
+ * **gras**, *italique*, `code`, [liens](https://…).
+ */
+
+function echapper(texte: string): string {
+  return texte.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+}
+
+function enLigne(texte: string): string {
+  return echapper(texte)
+    .replace(/`([^`]+)`/g, '<code>$1</code>')
+    .replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, '<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>')
+    .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
+    .replace(/(^|[^*])\*([^*\s][^*]*)\*/g, '$1<em>$2</em>');
+}
+
+export function rendreMarkdown(source: string): string {
+  const lignes = source.replace(/\r\n?/g, '\n').split('\n');
+  const html: string[] = [];
+  let liste: 'ul' | 'ol' | null = null;
+  let paragraphe: string[] = [];
+
+  const fermerParagraphe = () => {
+    if (paragraphe.length) html.push(`<p>${enLigne(paragraphe.join(' '))}</p>`);
+    paragraphe = [];
+  };
+  const fermerListe = () => {
+    if (liste) html.push(`</${liste}>`);
+    liste = null;
+  };
+
+  for (const brute of lignes) {
+    const ligne = brute.trimEnd();
+    const titre = /^(#{1,4})\s+(.*)$/.exec(ligne);
+    const puce = /^\s*[-*•]\s+(.*)$/.exec(ligne);
+    const numero = /^\s*\d+[.)]\s+(.*)$/.exec(ligne);
+
+    if (!ligne.trim()) {
+      fermerParagraphe();
+      fermerListe();
+    } else if (titre) {
+      fermerParagraphe();
+      fermerListe();
+      const niveau = Math.min(Math.max(titre[1]!.length, 2), 3);
+      html.push(`<h${niveau}>${enLigne(titre[2]!)}</h${niveau}>`);
+    } else if (puce || numero) {
+      fermerParagraphe();
+      const type = puce ? 'ul' : 'ol';
+      if (liste !== type) {
+        fermerListe();
+        html.push(`<${type}>`);
+        liste = type;
+      }
+      html.push(`<li>${enLigne((puce ?? numero)![1]!)}</li>`);
+    } else if (liste && /^\s{2,}/.test(brute)) {
+      // Suite d'un élément de liste sur la ligne suivante.
+      const dernier = html.pop() ?? '<li></li>';
+      html.push(dernier.replace(/<\/li>$/, ` ${enLigne(ligne.trim())}</li>`));
+    } else {
+      fermerListe();
+      paragraphe.push(ligne.trim());
+    }
+  }
+  fermerParagraphe();
+  fermerListe();
+  return html.join('\n');
+}

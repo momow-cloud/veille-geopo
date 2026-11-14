@@ -1,0 +1,31 @@
+# Collecte des flux RSS toutes les 2 heures, envoyée au Worker Cloudflare.
+# GitHub peut décaler l'exécution de quelques minutes à une demi-heure : sans conséquence pour une veille.
+name: Collecte
+
+on:
+  schedule:
+    - cron: '17 */2 * * *'
+  workflow_dispatch: {}
+
+concurrency:
+  group: collecte
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  collecter:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci --workspace=collector --workspace=shared --ignore-scripts
+      - run: npm run collecter
+        env:
+          VEILLE_API_URL: ${{ secrets.VEILLE_API_URL }}
+          VEILLE_INGEST_TOKEN: ${{ secrets.VEILLE_INGEST_TOKEN }}

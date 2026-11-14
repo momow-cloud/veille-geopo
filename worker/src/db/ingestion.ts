@@ -1,0 +1,125 @@
+/** Écritures du collecteur : sources, santé, articles, briefing. Et lecture du contexte du briefing. */
+import { dateParis, type BriefingEntrant, type Ingestion } from '@veille/shared';
+import { depuisListe, jsonListe, maintenantIso } from './outils.ts';
+
+export async function ingerer(db: D1Database, donnees: Ingestion, retentionJours: number): Promise<{ inseres: number }> {
+  const maintenant = maintenantIso();
+  const instructions: D1PreparedStatement[] = [];
+
+  for (const s of donnees.sources) {
+    instructions.push(
+      db
+        .prepare(
+          `INSERT INTO sources (id, nom, url, site, langue, type, payant, actif, maj_le)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+           ON CONFLICT (id) DO UPDATE SET nom = excluded.nom, url = excluded.url, site = excluded.site,
+             langue = excluded.langue, type = excluded.type, payant = excluded.payant,
+             actif = excluded.actif, maj_le = excluded.maj_le`,
+        )
+        .bind(s.id, s.nom, s.url, s.site ?? null, s.langue, s.type, s.payant ? 1 : 0, s.actif ? 1 : 0, maintenant),
+    );
+  }
+  if (donnees.sources.length) {
+    // Une source retirée de sources.yaml est désactivée (ses articles restent).
+    const ids = donnees.sources.map((s) => s.id);
+    instructions.push(
+      db.prepare(`UPDATE sources SET actif = 0, maj_le = ? WHERE id NOT IN (${ids.map(() => '?').join(',')})`).bind(maintenant, ...ids),
+    );
+  }
+
+  for (const s of donnees.sante) {
+    instructions.push(
+      s.ok
+        ? db
+            .prepare(
+              `INSERT INTO sante_sources (source_id, derniere_tentative, dernier_succes, echecs_consecutifs, dernier_nb, derniere_duree_ms)
+               VALUES (?1, ?2, ?2, 0, ?3, ?4)
+               ON CONFLICT (source_id) DO UPDATE SET derniere_tentative = ?2, dernier_succes = ?2,
+                 echecs_consecutifs = 0, dernier_nb = ?3, derniere_duree_ms = ?4`,
+            )
+            .bind(s.sourceId, s.le, s.nbArticles, s.dureeMs)
+        : db
+            .prepare(
+              `INSERT INTO sante_sources (source_id, derniere_tentative, derniere_erreur, derniere_erreur_le, echecs_consecutifs, dernier_nb, derniere_duree_ms)
+               VALUES (?1, ?2, ?3, ?2, 1, 0, ?4)
+               ON CONFLICT (source_id) DO UPDATE SET derniere_tentative = ?2, derniere_erreur = ?3,
+                 derniere_erreur_le = ?2, echecs_consecutifs = echecs_consecutifs + 1, derniere_duree_ms = ?4`,
+            )
+            .bind(s.sourceId, s.le, s.erreur ?? 'erreur inconnue', s.dureeMs),
+    );
+  }
+
+  const debutArticles = instructions.length;
+  for (const a of donnees.articles) {
+    instructions.push(
+      db
+        .prepare(
+          `INSERT OR IGNORE INTO articles (id, source_id, url, titre, resume, publie_le, collecte_le, langue, regions, themes, payant)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id`,
+        )
+        .bind(a.id, a.sourceId, a.url, a.titre, a.resume, a.publieLe, maintenant, a.langue, depuisListe(a.regions), depuisListe(a.themes), a.payant ? 1 : 0),
+    );
+  }
+
+  if (donnees.sources.length) {
+    // Purge des vieux articles, sauf favoris et articles cités dans une note ou une pièce.
+    const limite = new Date(Date.now() - retentionJours * 86_400_000).toISOString();
+    instructions.push(
+      db
+        .prepare(
+          `DELETE FROM articles WHERE publie_le < ? AND favori = 0
+             AND id NOT IN (SELECT value FROM notes, json_each(notes.article_ids))
+             AND id NOT IN (SELECT value FROM pieces, json_each(pieces.article_ids))`,
+        )
+        .bind(limite),
+    );
+  }
+
+  if (instructions.length === 0) return { inseres: 0 };
+  const resultats = await db.batch(instructions);
+  const inseres = resultats
+    .slice(debutArticles, debutArticles + donnees.articles.length)
+    // meta.changes compte aussi les lignes écrites par les déclencheurs FTS : on compte les RETURNING.
+    .reduce((total, r) => total + (r.results?.length ?? 0), 0);
+  return { inseres };
+}
+
+export async function enregistrerBriefing(db: D1Database, b: BriefingEntrant): Promise<void> {
+  await db
+    .prepare(
+      `INSERT INTO briefings (date, modele, contenu, nb_articles, cree_le) VALUES (?, ?, ?, ?, ?)
+       ON CONFLICT (date) DO UPDATE SET modele = excluded.modele, contenu = excluded.contenu,
+         nb_articles = excluded.nb_articles, cree_le = excluded.cree_le`,
+    )
+    .bind(b.date, b.modele, b.contenu, b.nbArticles, maintenantIso())
+    .run();
+}
+
+/** Ce dont le script de briefing a besoin : articles récents, dossiers actifs, briefing précédent. */
+export async function contexteBriefing(db: D1Database, heures: number) {
+  const depuis = new Date(Date.now() - heures * 3_600_000).toISOString();
+  // Un article collecté récemment mais publié il y a longtemps (flux réordonné) est écarté.
+  const publieDepuis = new Date(Date.now() - (heures + 24) * 3_600_000).toISOString();
+  const [articles, dossiers, precedent] = await db.batch([
+    db
+      .prepare(
+        `SELECT a.id, s.nom AS source, a.url, a.titre, a.resume, a.publie_le AS publieLe
+         FROM articles a LEFT JOIN sources s ON s.id = a.source_id
+         WHERE a.collecte_le >= ? AND a.publie_le >= ?
+         ORDER BY a.publie_le DESC LIMIT 600`,
+      )
+      .bind(depuis, publieDepuis),
+    db.prepare('SELECT id, titre, etat, mots_cles FROM dossiers WHERE actif = 1 ORDER BY titre'),
+    db.prepare('SELECT contenu FROM briefings WHERE date < ? ORDER BY date DESC LIMIT 1').bind(dateParis()),
+  ]);
+  return {
+    articles: (articles?.results ?? []) as { id: string; source: string; url: string; titre: string; resume: string; publieLe: string }[],
+    dossiers: ((dossiers?.results ?? []) as { id: string; titre: string; etat: string; mots_cles: string }[]).map((d) => ({
+      id: d.id,
+      titre: d.titre,
+      etat: d.etat,
+      motsCles: jsonListe(d.mots_cles),
+    })),
+    briefingPrecedent: ((precedent?.results ?? [])[0] as { contenu?: string } | undefined)?.contenu ?? null,
+  };
+}

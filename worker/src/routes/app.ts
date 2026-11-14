@@ -1,0 +1,209 @@
+/** API de l'app (cookie de session requis, sauf connexion). */
+import { Hono, type Context } from 'hono';
+import type { z } from 'zod';
+import {
+  ACTIONS_ATELIER,
+  appelerGemini,
+  dateParis,
+  dossierSchema,
+  ErreurGemini,
+  lireModeles,
+  noteSchema,
+  pieceSchema,
+  promptAtelier,
+  resoudreReferences,
+  type ActionAtelier,
+} from '@veille/shared';
+import { connexion, deconnexion, etatSession, exigerSession } from '../auth.ts';
+import { articlesParIds, listerArticles, marquerFavori } from '../db/articles.ts';
+import * as atelier from '../db/atelier.ts';
+import { datesBriefings, etatGeneral, exporter, lireBriefing, listerSources } from '../db/lecture.ts';
+import type { Contexte } from '../env.ts';
+
+export const app = new Hono<Contexte>();
+
+app.post('/auth/connexion', connexion);
+app.post('/auth/deconnexion', deconnexion);
+app.get('/auth/etat', etatSession);
+
+app.use('*', exigerSession);
+
+async function corpsValide<S extends z.ZodType>(c: Context, schema: S): Promise<z.infer<S> | Response> {
+  const brut: unknown = await c.req.json().catch(() => undefined);
+  const r = schema.safeParse(brut);
+  if (!r.success) {
+    return c.json({ erreur: 'données invalides', details: r.error.issues.map((i) => `${i.path.join('.')} : ${i.message}`) }, 400);
+  }
+  return r.data;
+}
+
+const liste = (v: string | undefined) => (v ? v.split(',').map((x) => x.trim()).filter(Boolean) : undefined);
+
+// ── Articles ──────────────────────────────────────────────────────────
+
+app.get('/articles', async (c) => {
+  const q = c.req.query();
+  const page = await listerArticles(c.env.DB, {
+    q: q.q?.trim() || undefined,
+    regions: liste(q.regions),
+    themes: liste(q.themes),
+    sources: liste(q.sources),
+    favoris: q.favoris === '1',
+    dossier: q.dossier || undefined,
+    avant: q.avant || undefined,
+    limite: q.limite ? Number(q.limite) : undefined,
+  });
+  return c.json(page);
+});
+
+app.get('/articles/par-ids', async (c) => {
+  const ids = (liste(c.req.query('ids')) ?? []).slice(0, 100);
+  return c.json({ articles: await articlesParIds(c.env.DB, ids) });
+});
+
+app.post('/articles/:id/favori', async (c) => {
+  const corps = (await c.req.json().catch(() => ({}))) as { favori?: unknown };
+  const ok = await marquerFavori(c.env.DB, c.req.param('id'), corps.favori === true);
+  return ok ? c.json({ ok: true }) : c.json({ erreur: 'article introuvable' }, 404);
+});
+
+// ── Sources, briefings, export ────────────────────────────────────────
+
+app.get('/sources', async (c) => c.json({ sources: await listerSources(c.env.DB) }));
+
+app.get('/etat', async (c) => c.json(await etatGeneral(c.env.DB, dateParis())));
+
+app.get('/briefings', async (c) => c.json({ dates: await datesBriefings(c.env.DB) }));
+
+app.get('/briefings/dernier', async (c) => c.json({ briefing: await lireBriefing(c.env.DB) }));
+
+app.get('/briefings/:date', async (c) => {
+  const briefing = await lireBriefing(c.env.DB, c.req.param('date'));
+  return briefing ? c.json({ briefing }) : c.json({ erreur: 'aucun briefing à cette date' }, 404);
+});
+
+app.get('/export', async (c) => {
+  const donnees = await exporter(c.env.DB);
+  return c.json(donnees, 200, {
+    'content-disposition': `attachment; filename="veille-export-${donnees.exporteLe.slice(0, 10)}.json"`,
+  });
+});
+
+// ── Dossiers ──────────────────────────────────────────────────────────
+
+app.get('/dossiers', async (c) => c.json({ dossiers: await atelier.listerDossiers(c.env.DB) }));
+
+app.post('/dossiers', async (c) => {
+  const d = await corpsValide(c, dossierSchema);
+  if (d instanceof Response) return d;
+  return c.json({ dossier: await atelier.creerDossier(c.env.DB, d) }, 201);
+});
+
+app.get('/dossiers/:id', async (c) => {
+  const dossier = await atelier.lireDossier(c.env.DB, c.req.param('id'));
+  return dossier ? c.json({ dossier }) : c.json({ erreur: 'dossier introuvable' }, 404);
+});
+
+app.put('/dossiers/:id', async (c) => {
+  const d = await corpsValide(c, dossierSchema);
+  if (d instanceof Response) return d;
+  const dossier = await atelier.modifierDossier(c.env.DB, c.req.param('id'), d);
+  return dossier ? c.json({ dossier }) : c.json({ erreur: 'dossier introuvable' }, 404);
+});
+
+app.delete('/dossiers/:id', async (c) =>
+  (await atelier.supprimerDossier(c.env.DB, c.req.param('id'))) ? c.json({ ok: true }) : c.json({ erreur: 'dossier introuvable' }, 404),
+);
+
+// ── Notes ─────────────────────────────────────────────────────────────
+
+app.get('/notes', async (c) => {
+  const q = c.req.query();
+  return c.json({ notes: await atelier.listerNotes(c.env.DB, { dossier: q.dossier, piece: q.piece, article: q.article }) });
+});
+
+app.post('/notes', async (c) => {
+  const n = await corpsValide(c, noteSchema);
+  if (n instanceof Response) return n;
+  return c.json({ note: await atelier.creerNote(c.env.DB, n) }, 201);
+});
+
+app.put('/notes/:id', async (c) => {
+  const n = await corpsValide(c, noteSchema);
+  if (n instanceof Response) return n;
+  const note = await atelier.modifierNote(c.env.DB, c.req.param('id'), n);
+  return note ? c.json({ note }) : c.json({ erreur: 'note introuvable' }, 404);
+});
+
+app.delete('/notes/:id', async (c) =>
+  (await atelier.supprimerNote(c.env.DB, c.req.param('id'))) ? c.json({ ok: true }) : c.json({ erreur: 'note introuvable' }, 404),
+);
+
+// ── Pièces ────────────────────────────────────────────────────────────
+
+app.get('/pieces', async (c) => c.json({ pieces: await atelier.listerPieces(c.env.DB) }));
+
+app.post('/pieces', async (c) => {
+  const p = await corpsValide(c, pieceSchema);
+  if (p instanceof Response) return p;
+  return c.json({ piece: await atelier.creerPiece(c.env.DB, p) }, 201);
+});
+
+app.get('/pieces/:id', async (c) => {
+  const db = c.env.DB;
+  const piece = await atelier.lirePiece(db, c.req.param('id'));
+  if (!piece) return c.json({ erreur: 'pièce introuvable' }, 404);
+  const [articles, notes, ia] = await Promise.all([
+    articlesParIds(db, piece.articleIds),
+    atelier.listerNotes(db, { piece: piece.id }),
+    atelier.listerSortiesIa(db, piece.id),
+  ]);
+  return c.json({ piece, articles, notes, ia });
+});
+
+app.put('/pieces/:id', async (c) => {
+  const p = await corpsValide(c, pieceSchema);
+  if (p instanceof Response) return p;
+  const piece = await atelier.modifierPiece(c.env.DB, c.req.param('id'), p);
+  return piece ? c.json({ piece }) : c.json({ erreur: 'pièce introuvable' }, 404);
+});
+
+app.delete('/pieces/:id', async (c) =>
+  (await atelier.supprimerPiece(c.env.DB, c.req.param('id'))) ? c.json({ ok: true }) : c.json({ erreur: 'pièce introuvable' }, 404),
+);
+
+app.post('/pieces/:id/ia', async (c) => {
+  const corps = (await c.req.json().catch(() => ({}))) as { action?: unknown };
+  const action = corps.action as ActionAtelier;
+  if (!ACTIONS_ATELIER.includes(action)) return c.json({ erreur: 'action inconnue' }, 400);
+  if (!c.env.GEMINI_API_KEY) return c.json({ erreur: 'GEMINI_API_KEY n’est pas configurée sur le Worker.' }, 503);
+
+  const db = c.env.DB;
+  const piece = await atelier.lirePiece(db, c.req.param('id'));
+  if (!piece) return c.json({ erreur: 'pièce introuvable' }, 404);
+  const [articles, notes] = await Promise.all([articlesParIds(db, piece.articleIds), atelier.listerNotes(db, { piece: piece.id })]);
+
+  const prompt = promptAtelier({
+    action,
+    titre: piece.titre,
+    these: piece.these,
+    brouillon: piece.brouillon,
+    notes: notes.map((n) => n.texte),
+    articles: articles.map((a) => ({ id: a.id, source: a.sourceNom, url: a.url, titre: a.titre, resume: a.resume, publieLe: a.publieLe })),
+  });
+  try {
+    const { texte, modele } = await appelerGemini({
+      cle: c.env.GEMINI_API_KEY,
+      modeles: lireModeles(c.env.GEMINI_MODELS),
+      systeme: prompt.systeme,
+      message: prompt.message,
+      temperature: 0.6,
+      maxSortie: 4096,
+    });
+    const sortie = await atelier.enregistrerSortieIa(db, piece.id, action, modele, resoudreReferences(texte, prompt.refs));
+    return c.json({ sortie });
+  } catch (e) {
+    const message = e instanceof ErreurGemini ? e.message : 'Erreur inattendue pendant l’appel à Gemini.';
+    return c.json({ erreur: message }, 502);
+  }
+});

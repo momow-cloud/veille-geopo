@@ -1,0 +1,21 @@
+{
+  "name": "@veille/collector",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "collecter": "node src/main.ts",
+    "briefing": "node src/briefing.ts",
+    "test": "vitest run",
+    "typecheck": "tsc -p ."
+  },
+  "dependencies": {
+    "@rowanmanning/feed-parser": "^2.1.5",
+    "@veille/shared": "*",
+    "yaml": "^2.9.1"
+  },
+  "devDependencies": {
+    "@types/node": "^24.13.3",
+    "typescript": "~6.0.3",
+    "vitest": "^4.1.0"
+  }
+}

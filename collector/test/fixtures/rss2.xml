@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:content="http://purl.org/rss/1.0/modules/content/">
+<channel>
+  <title>Exemple RSS</title><link>https://exemple.fr/</link>
+  <item>
+    <title><![CDATA[Le Mali et le Niger quittent la CEDEAO]]></title>
+    <link>https://www.exemple.fr/afrique/article-1.html?utm_source=rss&amp;xtor=RSS-1</link>
+    <description><![CDATA[<p>Les juntes sahéliennes confirment leur retrait. <img src="x.jpg"/></p>]]></description>
+    <pubDate>Sat, 14 Nov 2026 08:00:00 +0100</pubDate>
+  </item>
+  <item>
+    <title>Doublon du même article</title>
+    <link>https://exemple.fr/afrique/article-1.html</link>
+    <pubDate>Sat, 14 Nov 2026 08:05:00 +0100</pubDate>
+  </item>
+  <item>
+    <title>Article sans résumé, avec texte intégral dans content</title>
+    <link>https://exemple.fr/longue-analyse</link>
+    <content:encoded><![CDATA[<p>TEXTE_INTEGRAL debut. Paragraphe de texte intégral sur la Chine et Taïwan. Paragraphe de texte intégral sur la Chine et Taïwan. Paragraphe de texte intégral sur la Chine et Taïwan. Paragraphe de texte intégral sur la Chine et Taïwan. Paragraphe de texte intégral sur la Chine et Taïwan. Paragraphe de texte intégral sur la Chine et Taïwan. Paragraphe de texte intégral sur la Chine et Taïwan. Paragraphe de texte intégral sur la Chine et Taïwan. Paragraphe de texte intégral sur la Chine et Taïwan. Paragraphe de texte intégral sur la Chine et Taïwan. Paragraphe de texte intégral sur la Chine et Taïwan. Paragraphe de texte intégral sur la Chine et Taïwan. Paragraphe de texte intégral sur la Chine et Taïwan. Paragraphe de texte intégral sur la Chine et Taïwan. Paragraphe de texte intégral sur la Chine et Taïwan. Paragraphe de texte intégral sur la Chine et Taïwan. Paragraphe de texte intégral sur la Chine et Taïwan. Paragraphe de texte intégral sur la Chine et Taïwan. Paragraphe de texte intégral sur la Chine et Taïwan. Paragraphe de texte intégral sur la Chine et Taïwan. Paragraphe de texte intégral sur la Chine et Taïwan. Paragraphe de texte intégral sur la Chine et Taïwan. Paragraphe de texte intégral sur la Chine et Taïwan. Paragraphe de texte intégral sur la Chine et Taïwan. Paragraphe de texte intégral sur la Chine et Taïwan. Paragraphe de texte intégral sur la Chine et Taïwan. Paragraphe de texte intégral sur la Chine et Taïwan. Paragraphe de texte intégral sur la Chine et Taïwan. Paragraphe de texte intégral sur la Chine et Taïwan. Paragraphe de texte intégral sur la Chine et Taïwan. Paragraphe de texte intégral sur la Chine et Taïwan. Paragraphe de texte intégral sur la Chine et Taïwan. Paragraphe de texte intégral sur la Chine et Taïwan. Paragraphe de texte intégral sur la Chine et Taïwan. Paragraphe de texte intégral sur la Chine et Taïwan. Paragraphe de texte intégral sur la Chine et Taïwan. Paragraphe de texte intégral sur la Chine et Taïwan. Paragraphe de texte intégral sur la Chine et Taïwan. Paragraphe de texte intégral sur la Chine et Taïwan. Paragraphe de texte intégral sur la Chine et Taïwan. Paragraphe de texte intégral sur la Chine et Taïwan. Paragraphe de texte intégral sur la Chine et Taïwan. Paragraphe de texte intégral sur la Chine et Taïwan. Paragraphe de texte intégral sur la Chine et Taïwan. Paragraphe de texte intégral sur la Chine et Taïwan. Paragraphe de texte intégral sur la Chine et Taïwan. Paragraphe de texte intégral sur la Chine et Taïwan. Paragraphe de texte intégral sur la Chine et Taïwan. Paragraphe de texte intégral sur la Chine et Taïwan. Paragraphe de texte intégral sur la Chine et Taïwan. Paragraphe de texte intégral sur la Chine et Taïwan. Paragraphe de texte intégral sur la Chine et Taïwan. Paragraphe de texte intégral sur la Chine et Taïwan. Paragraphe de texte intégral sur la Chine et Taïwan. Paragraphe de texte intégral sur la Chine et Taïwan. Paragraphe de texte intégral sur la Chine et Taïwan. Paragraphe de texte intégral sur la Chine et Taïwan. Paragraphe de texte intégral sur la Chine et Taïwan. Paragraphe de texte intégral sur la Chine et Taïwan. Paragraphe de texte intégral sur la Chine et Taïwan. Paragraphe de texte intégral sur la Chine et Taïwan. Paragraphe de texte intégral sur la Chine et Taïwan. Paragraphe de texte intégral sur la Chine et Taïwan. Paragraphe de texte intégral sur la Chine et Taïwan. Paragraphe de texte intégral sur la Chine et Taïwan. Paragraphe de texte intégral sur la Chine et Taïwan. Paragraphe de texte intégral sur la Chine et Taïwan. Paragraphe de texte intégral sur la Chine et Taïwan. Paragraphe de texte intégral sur la Chine et Taïwan. Paragraphe de texte intégral sur la Chine et Taïwan. Paragraphe de texte intégral sur la Chine et Taïwan. Paragraphe de texte intégral sur la Chine et Taïwan. Paragraphe de texte intégral sur la Chine et Taïwan. Paragraphe de texte intégral sur la Chine et Taïwan. Paragraphe de texte intégral sur la Chine et Taïwan. Paragraphe de texte intégral sur la Chine et Taïwan. Paragraphe de texte intégral sur la Chine et Taïwan. Paragraphe de texte intégral sur la Chine et Taïwan. Paragraphe de texte intégral sur la Chine et Taïwan. Paragraphe de texte intégral sur la Chine et Taïwan. Paragraphe de texte intégral sur la Chine et Taïwan. Paragraphe de texte intégral sur la Chine et Taïwan. Paragraphe de texte intégral sur la Chine et Taïwan. Paragraphe de texte intégral sur la Chine et Taïwan. Paragraphe de texte intégral sur la Chine et Taïwan. Paragraphe de texte intégral sur la Chine et Taïwan. Paragraphe de texte intégral sur la Chine et Taïwan. Paragraphe de texte intégral sur la Chine et Taïwan. Paragraphe de texte intégral sur la Chine et Taïwan. Paragraphe de texte intégral sur la Chine et Taïwan. Paragraphe de texte intégral sur la Chine et Taïwan. Paragraphe de texte intégral sur la Chine et Taïwan. Paragraphe de texte intégral sur la Chine et Taïwan. Paragraphe de texte intégral sur la Chine et Taïwan. Paragraphe de texte intégral sur la Chine et Taïwan. Paragraphe de texte intégral sur la Chine et Taïwan. Paragraphe de texte intégral sur la Chine et Taïwan. Paragraphe de texte intégral sur la Chine et Taïwan. Paragraphe de texte intégral sur la Chine et Taïwan. Paragraphe de texte intégral sur la Chine et Taïwan. </p>]]></content:encoded>
+    <pubDate>Sat, 14 Nov 2026 07:00:00 GMT</pubDate>
+  </item>
+  <item>
+    <title>Vieil article d'archive</title>
+    <link>https://exemple.fr/archive</link>
+    <pubDate>Mon, 01 Jan 2024 10:00:00 GMT</pubDate>
+  </item>
+  <item>
+    <title></title>
+    <link>https://exemple.fr/sans-titre</link>
+  </item>
+  <item>
+    <title>Lien relatif</title>
+    <link>/relatif/page</link>
+    <pubDate>Sat, 14 Nov 2026 06:00:00 GMT</pubDate>
+  </item>
+</channel>
+</rss>

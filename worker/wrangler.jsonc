@@ -1,0 +1,35 @@
+// Configuration du Worker Cloudflare. Voir le README, étape « Cloudflare ».
+{
+  "$schema": "../node_modules/wrangler/config-schema.json",
+  "name": "veille-geopo",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-11-01",
+  "compatibility_flags": ["nodejs_compat"],
+
+  // Le front (PWA) construit par Vite. Les routes /api et /mcp passent d'abord par le Worker.
+  "assets": {
+    "directory": "../web/dist",
+    "binding": "ASSETS",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/api/*", "/mcp", "/mcp/*"]
+  },
+
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "veille",
+      // Remplace par l'identifiant affiché par `npx wrangler d1 create veille`.
+      "database_id": "00000000-0000-0000-0000-000000000000",
+      "migrations_dir": "migrations"
+    }
+  ],
+
+  // Valeurs non secrètes. Les secrets (clés, phrases de passe) se posent avec
+  // `npx wrangler secret put NOM` et ne sont jamais écrits ici.
+  "vars": {
+    "GEMINI_MODELS": "gemini-3.8-flash,gemini-3.6-flash,gemini-3.5-flash-lite",
+    "RETENTION_JOURS": "365"
+  },
+
+  "observability": { "enabled": true }
+}

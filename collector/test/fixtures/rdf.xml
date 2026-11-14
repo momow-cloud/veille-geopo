@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#" xmlns="http://purl.org/rss/1.0/" xmlns:dc="http://purl.org/dc/elements/1.1/">
+  <channel rdf:about="https://dw.example/"><title>Exemple RDF</title><link>https://dw.example/</link></channel>
+  <item rdf:about="https://dw.example/a-1">
+    <title>Germany boosts defense spending amid NATO pressure</title>
+    <link>https://dw.example/a-1</link>
+    <description>Berlin approves a new budget.</description>
+    <dc:date>2026-11-14T10:00:00Z</dc:date>
+  </item>
+</rdf:RDF>

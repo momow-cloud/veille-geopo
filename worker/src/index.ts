@@ -1,0 +1,34 @@
+/**
+ * Point d'entrée du Worker.
+ *   /api/ingest/*  collecteur (jeton)
+ *   /api/*         app (cookie de session)
+ *   /mcp           clients MCP (jeton)
+ *   le reste       fichiers statiques de la PWA (web/dist)
+ */
+import { Hono } from 'hono';
+import type { Contexte } from './env.ts';
+import { mcp } from './mcp.ts';
+import { app as routesApp } from './routes/app.ts';
+import { ingest } from './routes/ingest.ts';
+
+const app = new Hono<Contexte>();
+
+app.use('*', async (c, suite) => {
+  await suite();
+  c.header('x-content-type-options', 'nosniff');
+  c.header('referrer-policy', 'no-referrer');
+  if (c.req.path.startsWith('/api/')) c.header('cache-control', 'no-store');
+});
+
+app.route('/api/ingest', ingest);
+app.route('/api', routesApp);
+app.route('/mcp', mcp);
+
+app.notFound((c) => (c.req.path.startsWith('/api/') ? c.json({ erreur: 'route inconnue' }, 404) : c.env.ASSETS.fetch(c.req.raw)));
+
+app.onError((e, c) => {
+  console.error(e);
+  return c.json({ erreur: 'erreur interne' }, 500);
+});
+
+export default app;

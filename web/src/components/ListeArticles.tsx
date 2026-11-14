@@ -1,0 +1,51 @@
+/** Fil paginé (défilement infini), groupé par jour : vue téléphone et dossiers. */
+import { Newspaper } from 'lucide-react';
+import { Fragment } from 'react';
+import { cleDuJour, libelleJour } from '@/lib/dates';
+import { useVisible } from '@/lib/hooks';
+import { useFil } from '@/lib/useFil';
+import type { FiltresFil } from '@/services/api';
+import { CarteArticle } from './articles';
+import { Erreur, EtatVide, Squelettes } from './ui';
+
+export function ListeArticles({ filtres, vide }: { filtres: FiltresFil; vide?: React.ReactNode }) {
+  const { articles, suivant, chargement, erreur, chargerSuite, recharger, mettreAJour } = useFil(filtres);
+  const sentinelle = useVisible(chargerSuite, Boolean(suivant) && !chargement);
+
+  if (erreur && articles.length === 0) return <Erreur message={erreur} reessayer={recharger} />;
+  if (chargement && articles.length === 0) return <Squelettes />;
+  if (articles.length === 0)
+    return (
+      vide ?? (
+        <EtatVide icone={<Newspaper size={36} strokeWidth={1.5} />} titre="Rien ici">
+          Aucun article ne correspond. Élargis les filtres ou la recherche.
+        </EtatVide>
+      )
+    );
+
+  let jourPrecedent = '';
+  return (
+    <div>
+      {articles.map((a) => {
+        const jour = cleDuJour(a.publieLe);
+        const separateur = jour !== jourPrecedent;
+        jourPrecedent = jour;
+        return (
+          <Fragment key={a.id}>
+            {separateur && (
+              <h2 className="sticky top-[calc(env(safe-area-inset-top)+4.6rem)] z-10 -mx-1 mt-5 mb-2 bg-fond/90 px-1 py-1 text-[0.78rem] font-bold tracking-[0.08em] text-encre-3 uppercase backdrop-blur first:mt-0 lg:top-8">
+                {libelleJour(a.publieLe)}
+              </h2>
+            )}
+            <div className="mb-3">
+              <CarteArticle article={a} surChangement={mettreAJour} />
+            </div>
+          </Fragment>
+        );
+      })}
+      <div ref={sentinelle} className="h-px" />
+      {chargement && <Squelettes nombre={2} />}
+      {!suivant && articles.length > 10 && <p className="py-8 text-center text-sm text-encre-3">Fin du fil.</p>}
+    </div>
+  );
+}

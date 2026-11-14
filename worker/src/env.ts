@@ -1,0 +1,25 @@
+export interface Env {
+  DB: D1Database;
+  ASSETS: Fetcher;
+  /** Modèles Gemini à essayer dans l'ordre, séparés par des virgules. */
+  GEMINI_MODELS?: string;
+  RETENTION_JOURS?: string;
+
+  // Secrets (wrangler secret put …, ou .dev.vars en local)
+  /** Phrase de passe de connexion à l'app. */
+  APP_PASSPHRASE: string;
+  /** Clé de signature des cookies de session (longue chaîne aléatoire). */
+  SESSION_SECRET: string;
+  /** Jeton du collecteur GitHub Actions. */
+  INGEST_TOKEN: string;
+  /** Jeton des clients MCP (Claude, Hermes…). */
+  MCP_TOKEN: string;
+  GEMINI_API_KEY?: string;
+}
+
+export interface Variables {
+  /** Défini par le middleware d'authentification. */
+  authentifie: boolean;
+}
+
+export type Contexte = { Bindings: Env; Variables: Variables };

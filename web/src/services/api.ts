@@ -1,0 +1,108 @@
+/**
+ * Tous les appels réseau de l'app passent par ici. Un écran n'appelle jamais fetch.
+ */
+import type { ActionAtelier, DossierEntrant, NoteEntrante, PieceEntrante } from '@veille/shared';
+import type { Article, Briefing, DetailPiece, Dossier, Note, PageArticles, Piece, SortieIa, Source } from './types';
+
+export interface EtatGeneral {
+  maintenant: string;
+  derniereCollecte: string | null;
+  sources: { ok: number; vide: number; panne: number };
+  articles24h: number;
+  briefingDuJour: string | null;
+  regions24h: Record<string, number>;
+  themes24h: Record<string, number>;
+  dossiers: { id: string; titre: string; nouveaux24h: number }[];
+}
+
+export class ErreurApi extends Error {
+  readonly statut: number;
+  constructor(message: string, statut: number) {
+    super(message);
+    this.statut = statut;
+  }
+}
+
+/** Prévenu quand la session expire (401) : l'app revient à l'écran de connexion. */
+let surDeconnexion: () => void = () => {};
+export const quandDeconnecte = (rappel: () => void) => {
+  surDeconnexion = rappel;
+};
+
+async function appel<T>(chemin: string, init: RequestInit = {}): Promise<T> {
+  let reponse: Response;
+  try {
+    const entetes = new Headers(init.headers);
+    if (init.body) entetes.set('content-type', 'application/json');
+    reponse = await fetch(`/api${chemin}`, { ...init, credentials: 'same-origin', headers: entetes });
+  } catch {
+    throw new ErreurApi('Pas de connexion réseau.', 0);
+  }
+  const corps = (await reponse.json().catch(() => ({}))) as { erreur?: string };
+  if (!reponse.ok) {
+    if (reponse.status === 401 && !chemin.startsWith('/auth/')) surDeconnexion();
+    throw new ErreurApi(corps.erreur ?? `Erreur ${reponse.status}`, reponse.status);
+  }
+  return corps as T;
+}
+
+const envoyer = (methode: string, corps?: unknown): RequestInit =>
+  corps === undefined ? { method: methode } : { method: methode, body: JSON.stringify(corps) };
+
+export interface FiltresFil {
+  q?: string;
+  regions?: string[];
+  themes?: string[];
+  sources?: string[];
+  favoris?: boolean;
+  dossier?: string;
+}
+
+export function parametres(f: FiltresFil, avant?: string | null): string {
+  const p = new URLSearchParams();
+  if (f.q?.trim()) p.set('q', f.q.trim());
+  if (f.regions?.length) p.set('regions', f.regions.join(','));
+  if (f.themes?.length) p.set('themes', f.themes.join(','));
+  if (f.sources?.length) p.set('sources', f.sources.join(','));
+  if (f.favoris) p.set('favoris', '1');
+  if (f.dossier) p.set('dossier', f.dossier);
+  if (avant) p.set('avant', avant);
+  const texte = p.toString();
+  return texte ? `?${texte}` : '';
+}
+
+export const api = {
+  etatSession: () => appel<{ connecte: boolean }>('/auth/etat'),
+  connexion: (phrase: string) => appel<{ ok: true }>('/auth/connexion', envoyer('POST', { phrase })),
+  deconnexion: () => appel<{ ok: true }>('/auth/deconnexion', envoyer('POST')),
+
+  articles: (f: FiltresFil, avant?: string | null) => appel<PageArticles>(`/articles${parametres(f, avant)}`),
+  articlesParIds: (ids: string[]) =>
+    ids.length ? appel<{ articles: Article[] }>(`/articles/par-ids?ids=${ids.join(',')}`) : Promise.resolve({ articles: [] }),
+  favori: (id: string, favori: boolean) => appel(`/articles/${id}/favori`, envoyer('POST', { favori })),
+
+  sources: () => appel<{ sources: Source[] }>('/sources'),
+  etat: () => appel<EtatGeneral>('/etat'),
+
+  datesBriefings: () => appel<{ dates: string[] }>('/briefings'),
+  briefing: (date?: string) => appel<{ briefing: Briefing | null }>(date ? `/briefings/${date}` : '/briefings/dernier'),
+
+  dossiers: () => appel<{ dossiers: Dossier[] }>('/dossiers'),
+  dossier: (id: string) => appel<{ dossier: Dossier }>(`/dossiers/${id}`),
+  creerDossier: (d: DossierEntrant) => appel<{ dossier: Dossier }>('/dossiers', envoyer('POST', d)),
+  modifierDossier: (id: string, d: DossierEntrant) => appel<{ dossier: Dossier }>(`/dossiers/${id}`, envoyer('PUT', d)),
+  supprimerDossier: (id: string) => appel(`/dossiers/${id}`, envoyer('DELETE')),
+
+  notes: (f: { dossier?: string; piece?: string; article?: string } = {}) =>
+    appel<{ notes: Note[] }>(`/notes?${new URLSearchParams(Object.entries(f).filter(([, v]) => v) as [string, string][])}`),
+  creerNote: (n: Partial<NoteEntrante> & { texte: string }) => appel<{ note: Note }>('/notes', envoyer('POST', n)),
+  modifierNote: (id: string, n: NoteEntrante) => appel<{ note: Note }>(`/notes/${id}`, envoyer('PUT', n)),
+  supprimerNote: (id: string) => appel(`/notes/${id}`, envoyer('DELETE')),
+
+  pieces: () => appel<{ pieces: Piece[] }>('/pieces'),
+  piece: (id: string) => appel<DetailPiece>(`/pieces/${id}`),
+  creerPiece: (p: Partial<PieceEntrante> & { titre: string }) => appel<{ piece: Piece }>('/pieces', envoyer('POST', p)),
+  modifierPiece: (id: string, p: PieceEntrante) => appel<{ piece: Piece }>(`/pieces/${id}`, envoyer('PUT', p)),
+  supprimerPiece: (id: string) => appel(`/pieces/${id}`, envoyer('DELETE')),
+  ia: (id: string, action: ActionAtelier) => appel<{ sortie: SortieIa }>(`/pieces/${id}/ia`, envoyer('POST', { action })),
+};

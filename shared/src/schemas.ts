@@ -1,0 +1,96 @@
+/**
+ * Source de vérité du modèle de données, partagée par le collecteur,
+ * le Worker et le front. Un changement ici se répercute partout.
+ */
+import { z } from 'zod';
+import { ACTIONS_ATELIER, REGIONS, STATUTS_PIECE, THEMES, TYPES_SOURCE } from './constantes.ts';
+
+export * from './constantes.ts';
+
+/** Une source telle que décrite dans config/sources.yaml. */
+export const sourceSchema = z.object({
+  id: z.string().regex(/^[a-z0-9-]+$/, 'identifiant en minuscules, chiffres et tirets'),
+  nom: z.string().min(1),
+  url: z.url(),
+  site: z.url().optional(),
+  langue: z.enum(['fr', 'en', 'de', 'es', 'it', 'ar', 'autre']).default('fr'),
+  type: z.enum(TYPES_SOURCE).default('media'),
+  payant: z.boolean().default(false),
+  /** Régions ajoutées d'office à chaque article (source spécialisée). */
+  regions: z.array(z.enum(REGIONS)).default([]),
+  actif: z.boolean().default(true),
+});
+export type Source = z.infer<typeof sourceSchema>;
+
+export const fichierSourcesSchema = z.object({
+  sources: z.array(sourceSchema).min(1),
+});
+
+/** Un article tel qu'envoyé par le collecteur : jamais le texte intégral. */
+export const articleSchema = z.object({
+  id: z.string().length(16),
+  sourceId: z.string(),
+  url: z.url(),
+  titre: z.string().min(1).max(500),
+  resume: z.string().max(800),
+  publieLe: z.string(), // ISO 8601
+  langue: z.string(),
+  regions: z.array(z.enum(REGIONS)),
+  themes: z.array(z.enum(THEMES)),
+  payant: z.boolean(),
+});
+export type Article = z.infer<typeof articleSchema>;
+
+/** Résultat d'une tentative de collecte pour une source. */
+export const santeSchema = z.object({
+  sourceId: z.string(),
+  ok: z.boolean(),
+  erreur: z.string().max(500).optional(),
+  nbArticles: z.number().int().nonnegative(),
+  dureeMs: z.number().int().nonnegative(),
+  le: z.string(),
+});
+export type Sante = z.infer<typeof santeSchema>;
+
+export const ingestionSchema = z.object({
+  sources: z.array(sourceSchema).max(300).default([]),
+  sante: z.array(santeSchema).max(300).default([]),
+  articles: z.array(articleSchema).max(200).default([]),
+});
+export type Ingestion = z.infer<typeof ingestionSchema>;
+
+export const briefingEntrantSchema = z.object({
+  date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+  modele: z.string(),
+  contenu: z.string().min(1).max(60_000),
+  nbArticles: z.number().int().nonnegative(),
+});
+export type BriefingEntrant = z.infer<typeof briefingEntrantSchema>;
+
+export const dossierSchema = z.object({
+  titre: z.string().min(1).max(120),
+  /** État des lieux rédigé par l'utilisateur : ce qu'il sait déjà. */
+  etat: z.string().max(6000).default(''),
+  motsCles: z.array(z.string().min(2).max(60)).max(30).default([]),
+  actif: z.boolean().default(true),
+});
+export type DossierEntrant = z.infer<typeof dossierSchema>;
+
+export const noteSchema = z.object({
+  texte: z.string().min(1).max(10_000),
+  articleIds: z.array(z.string().length(16)).max(50).default([]),
+  dossierId: z.string().nullable().default(null),
+  pieceId: z.string().nullable().default(null),
+});
+export type NoteEntrante = z.infer<typeof noteSchema>;
+
+
+export const pieceSchema = z.object({
+  titre: z.string().min(1).max(200),
+  these: z.string().max(2000).default(''),
+  statut: z.enum(STATUTS_PIECE).default('idee'),
+  articleIds: z.array(z.string().length(16)).max(40).default([]),
+  brouillon: z.string().max(100_000).default(''),
+});
+export type PieceEntrante = z.infer<typeof pieceSchema>;
+

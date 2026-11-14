@@ -1,0 +1,39 @@
+# Briefing quotidien : 5 h 20 UTC (6 h 20 à Paris en hiver, 7 h 20 en été).
+# Pour le relancer à la main : onglet Actions > Briefing > Run workflow.
+name: Briefing
+
+on:
+  schedule:
+    - cron: '20 5 * * *'
+  workflow_dispatch: {}
+
+concurrency:
+  group: briefing
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  briefing:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci --workspace=collector --workspace=shared --ignore-scripts
+      # Une collecte juste avant, pour que le briefing parte des articles les plus frais.
+      - run: npm run collecter
+        env:
+          VEILLE_API_URL: ${{ secrets.VEILLE_API_URL }}
+          VEILLE_INGEST_TOKEN: ${{ secrets.VEILLE_INGEST_TOKEN }}
+      - run: npm run briefing
+        env:
+          VEILLE_API_URL: ${{ secrets.VEILLE_API_URL }}
+          VEILLE_INGEST_TOKEN: ${{ secrets.VEILLE_INGEST_TOKEN }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          # Facultatif : variable de dépôt pour changer de modèles sans toucher au code.
+          GEMINI_MODELS: ${{ vars.GEMINI_MODELS }}

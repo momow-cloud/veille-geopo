@@ -1,0 +1,8 @@
+# Copie ce fichier en .dev.vars pour le développement local (wrangler dev).
+# En production, ces valeurs se posent avec `npx wrangler secret put NOM`.
+APP_PASSPHRASE="une phrase de passe longue et personnelle"
+SESSION_SECRET="longue-chaine-aleatoire"
+INGEST_TOKEN="autre-longue-chaine-aleatoire"
+MCP_TOKEN="encore-une-autre-chaine-aleatoire"
+# Facultatif en local : active l'atelier IA.
+# GEMINI_API_KEY="..."

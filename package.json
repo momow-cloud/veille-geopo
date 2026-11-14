@@ -1,0 +1,29 @@
+{
+  "name": "veille-geopo",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "shared",
+    "collector",
+    "worker",
+    "web"
+  ],
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "dev": "npm run build -w web && npm run dev -w worker",
+    "dev:web": "npm run dev -w web",
+    "build": "npm run build -w web",
+    "collecter": "npm run collecter -w collector --",
+    "briefing": "npm run briefing -w collector --",
+    "test": "npm run test -w shared && npm run test -w collector && npm run test -w worker && npm run test -w web",
+    "typecheck": "npm run typecheck -w shared && npm run typecheck -w collector && npm run typecheck -w worker && npm run typecheck -w web",
+    "deployer": "npm run build -w web && npm run deployer -w worker"
+  },
+  "allowScripts": {
+    "workerd@1.20261113.1": true,
+    "esbuild@0.28.2": true,
+    "fsevents": false
+  }
+}

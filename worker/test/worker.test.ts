@@ -1,0 +1,335 @@
+import { exports } from 'cloudflare:workers';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { idArticle, type Article, type Ingestion } from '@veille/shared';
+
+const BASE = 'https://veille.test';
+const JETON_INGEST = 'jeton-ingestion-de-test';
+const JETON_MCP = 'jeton-mcp-de-test-0123';
+
+function requete(chemin: string, init: RequestInit = {}) {
+  return exports.default.fetch(new Request(`${BASE}${chemin}`, init));
+}
+
+function json(methode: string, corps: unknown, entetes: Record<string, string> = {}): RequestInit {
+  return { method: methode, headers: { 'content-type': 'application/json', ...entetes }, body: JSON.stringify(corps) };
+}
+
+async function seConnecter(): Promise<string> {
+  const r = await requete('/api/auth/connexion', json('POST', { phrase: 'phrase de passe de test' }));
+  expect(r.status).toBe(200);
+  const cookie = r.headers.get('set-cookie') ?? '';
+  expect(cookie).toMatch(/HttpOnly/i);
+  return cookie.split(';')[0] as string;
+}
+
+async function api(chemin: string, init: RequestInit = {}) {
+  const cookie = await seConnecter();
+  const r = await requete(`/api${chemin}`, { ...init, headers: { ...(init.headers as Record<string, string>), cookie } });
+  return { statut: r.status, corps: (await r.json()) as Record<string, any> };
+}
+
+const ilYa = (heures: number) => new Date(Date.now() - heures * 3_600_000).toISOString();
+
+async function article(url: string, extra: Partial<Article> = {}): Promise<Article> {
+  return {
+    id: await idArticle(url),
+    sourceId: 'rfi',
+    url,
+    titre: 'Titre',
+    resume: '',
+    publieLe: ilYa(1),
+    langue: 'fr',
+    regions: [],
+    themes: [],
+    payant: false,
+    ...extra,
+  };
+}
+
+async function jeuDeDonnees(): Promise<Ingestion> {
+  return {
+    sources: [
+      { id: 'rfi', nom: 'RFI', url: 'https://rfi.fr/rss', langue: 'fr', type: 'media', payant: false, regions: [], actif: true },
+      { id: 'bbc', nom: 'BBC', url: 'https://bbc.co.uk/rss', langue: 'en', type: 'media', payant: false, regions: [], actif: true },
+    ],
+    sante: [
+      { sourceId: 'rfi', ok: true, nbArticles: 3, dureeMs: 120, le: ilYa(0) },
+      { sourceId: 'bbc', ok: false, erreur: 'HTTP 403', nbArticles: 0, dureeMs: 80, le: ilYa(0) },
+    ],
+    articles: [
+      await article('https://rfi.fr/a1', { titre: 'Pékin et Taïwan : manœuvres en mer', regions: ['asie-est'], themes: ['conflits-defense'], publieLe: ilYa(3) }),
+      await article('https://rfi.fr/a2', { titre: 'Le Sahel après Wagner', resume: 'Africa Corps se déploie au Mali.', regions: ['afrique'], publieLe: ilYa(2) }),
+      await article('https://rfi.fr/a3', { titre: 'Sanctions européennes contre la Russie', regions: ['europe', 'russie-eurasie'], themes: ['economie-sanctions'], publieLe: ilYa(1) }),
+    ],
+  };
+}
+
+async function ingerer(donnees: Ingestion, jeton = JETON_INGEST) {
+  const r = await requete('/api/ingest', json('POST', donnees, { authorization: `Bearer ${jeton}` }));
+  return { statut: r.status, corps: (await r.json()) as Record<string, any> };
+}
+
+afterEach(() => vi.restoreAllMocks());
+
+describe('authentification', () => {
+  it('refuse l’API sans session', async () => {
+    expect((await requete('/api/articles')).status).toBe(401);
+  });
+
+  it('refuse une mauvaise phrase de passe puis bloque après 10 échecs', async () => {
+    for (let i = 0; i < 10; i++) {
+      const r = await requete('/api/auth/connexion', json('POST', { phrase: 'mauvaise' }, { 'cf-connecting-ip': '203.0.113.9' }));
+      expect(r.status).toBe(401);
+    }
+    const r = await requete('/api/auth/connexion', json('POST', { phrase: 'phrase de passe de test' }, { 'cf-connecting-ip': '203.0.113.9' }));
+    expect(r.status).toBe(429);
+  });
+
+  it('accepte la bonne phrase et un cookie valide, refuse un cookie falsifié', async () => {
+    const cookie = await seConnecter();
+    expect((await requete('/api/articles', { headers: { cookie } })).status).toBe(200);
+    const falsifie = cookie.replace(/=(\d+)\./, (_, n: string) => `=${Number(n) + 1}.`);
+    expect((await requete('/api/articles', { headers: { cookie: falsifie } })).status).toBe(401);
+  });
+});
+
+describe('ingestion', () => {
+  it('exige le jeton du collecteur', async () => {
+    expect((await ingerer(await jeuDeDonnees(), 'mauvais-jeton-0123456789')).statut).toBe(401);
+  });
+
+  it('insère les articles une seule fois et enregistre la santé des sources', async () => {
+    const donnees = await jeuDeDonnees();
+    expect((await ingerer(donnees)).corps).toEqual({ inseres: 3 });
+    expect((await ingerer(donnees)).corps).toEqual({ inseres: 0 });
+
+    const { corps } = await api('/sources');
+    const parId = Object.fromEntries(corps.sources.map((s: any) => [s.id, s]));
+    expect(parId.rfi).toMatchObject({ etat: 'ok', articles7j: 3, echecsConsecutifs: 0 });
+    expect(parId.bbc).toMatchObject({ etat: 'panne', derniereErreur: 'HTTP 403', echecsConsecutifs: 2 });
+
+    // Un succès remet le compteur d'échecs à zéro.
+    await ingerer({ ...donnees, sante: [{ sourceId: 'bbc', ok: true, nbArticles: 0, dureeMs: 50, le: ilYa(0) }], articles: [] });
+    const bbc = (await api('/sources')).corps.sources.find((s: any) => s.id === 'bbc');
+    expect(bbc).toMatchObject({ echecsConsecutifs: 0, etat: 'vide', derniereErreur: 'HTTP 403' });
+  });
+
+  it('désactive une source retirée de la configuration', async () => {
+    const donnees = await jeuDeDonnees();
+    await ingerer(donnees);
+    await ingerer({ sources: [donnees.sources[0]!], sante: [], articles: [] });
+    const bbc = (await api('/sources')).corps.sources.find((s: any) => s.id === 'bbc');
+    expect(bbc.actif).toBe(false);
+  });
+
+  it('rejette des données invalides', async () => {
+    const r = await ingerer({ articles: [{ id: 'court' }] } as unknown as Ingestion);
+    expect(r.statut).toBe(400);
+  });
+
+  it('purge les vieux articles mais garde les favoris', async () => {
+    const donnees = await jeuDeDonnees();
+    const vieux = await article('https://rfi.fr/vieux', { publieLe: ilYa(24 * 400) });
+    const vieuxFavori = await article('https://rfi.fr/vieux-favori', { publieLe: ilYa(24 * 400) });
+    await ingerer({ sources: [], sante: [], articles: [vieux, vieuxFavori] });
+    await api(`/articles/${vieuxFavori.id}/favori`, json('POST', { favori: true }));
+    await ingerer(donnees); // une ingestion avec sources déclenche la purge
+    const ids = (await api('/articles?limite=100')).corps.articles.map((a: any) => a.id);
+    expect(ids).not.toContain(vieux.id);
+    expect(ids).toContain(vieuxFavori.id);
+  });
+});
+
+describe('fil d’articles', () => {
+  it('trie par date, filtre par région et thème', async () => {
+    await ingerer(await jeuDeDonnees());
+    const tous = (await api('/articles')).corps.articles;
+    expect(tous.map((a: any) => a.titre)[0]).toMatch(/Sanctions/);
+    expect(tous[0]).toMatchObject({ sourceNom: 'RFI', regions: ['europe', 'russie-eurasie'] });
+    expect((await api('/articles?regions=afrique')).corps.articles).toHaveLength(1);
+    expect((await api('/articles?regions=afrique,asie-est')).corps.articles).toHaveLength(2);
+    expect((await api('/articles?themes=economie-sanctions')).corps.articles).toHaveLength(1);
+    expect((await api('/articles?sources=bbc')).corps.articles).toHaveLength(0);
+  });
+
+  it('cherche sans tenir compte des accents ni de la casse', async () => {
+    await ingerer(await jeuDeDonnees());
+    expect((await api('/articles?q=pekin')).corps.articles).toHaveLength(1);
+    expect((await api('/articles?q=TAIWAN')).corps.articles).toHaveLength(1);
+    expect((await api('/articles?q=mali')).corps.articles).toHaveLength(1); // dans le résumé
+    expect((await api('/articles?q=sanction')).corps.articles).toHaveLength(1); // préfixe
+    expect((await api('/articles?q=sahel%20-wagner')).corps.articles).toHaveLength(0);
+    expect((await api('/articles?q=%22)%20OR')).statut).toBe(200); // saisie hostile sans erreur
+  });
+
+  it('pagine avec un curseur', async () => {
+    await ingerer(await jeuDeDonnees());
+    const p1 = (await api('/articles?limite=2')).corps;
+    expect(p1.articles).toHaveLength(2);
+    expect(p1.suivant).toBeTruthy();
+    const p2 = (await api(`/articles?limite=2&avant=${encodeURIComponent(p1.suivant)}`)).corps;
+    expect(p2.articles).toHaveLength(1);
+    expect(p2.suivant).toBeNull();
+  });
+
+  it('marque et filtre les favoris', async () => {
+    const donnees = await jeuDeDonnees();
+    await ingerer(donnees);
+    const id = donnees.articles[1]!.id;
+    expect((await api(`/articles/${id}/favori`, json('POST', { favori: true }))).statut).toBe(200);
+    const favoris = (await api('/articles?favoris=1')).corps.articles;
+    expect(favoris.map((a: any) => a.id)).toEqual([id]);
+    expect((await api('/articles/inexistant/favori', json('POST', { favori: true }))).statut).toBe(404);
+  });
+});
+
+describe('dossiers, notes et pièces', () => {
+  it('un dossier filtre le fil par ses mots-clés', async () => {
+    await ingerer(await jeuDeDonnees());
+    const { statut, corps } = await api('/dossiers', json('POST', { titre: 'Détroit de Taïwan', etat: 'Je connais le statu quo.', motsCles: ['taiwan', 'mer de Chine'] }));
+    expect(statut).toBe(201);
+    const articles = (await api(`/articles?dossier=${corps.dossier.id}`)).corps.articles;
+    expect(articles.map((a: any) => a.titre)).toEqual(['Pékin et Taïwan : manœuvres en mer']);
+    expect((await api('/dossiers', json('POST', { titre: '' }))).statut).toBe(400);
+  });
+
+  it('crée, modifie et supprime notes et pièces', async () => {
+    const donnees = await jeuDeDonnees();
+    await ingerer(donnees);
+    const piece = (await api('/pieces', json('POST', { titre: 'Le Sahel sans la France', articleIds: [donnees.articles[1]!.id] }))).corps.piece;
+    expect(piece.statut).toBe('idee');
+    const note = (await api('/notes', json('POST', { texte: 'Comparer avec 2013', pieceId: piece.id, articleIds: [donnees.articles[1]!.id] }))).corps.note;
+    expect(note.origine).toBe('app');
+
+    const detail = (await api(`/pieces/${piece.id}`)).corps;
+    expect(detail.articles).toHaveLength(1);
+    expect(detail.notes.map((n: any) => n.id)).toEqual([note.id]);
+
+    const modifiee = (await api(`/pieces/${piece.id}`, json('PUT', { ...piece, statut: 'plan', these: 'Thèse' }))).corps.piece;
+    expect(modifiee).toMatchObject({ statut: 'plan', these: 'Thèse' });
+
+    expect((await api(`/notes?article=${donnees.articles[1]!.id}`)).corps.notes).toHaveLength(1);
+    expect((await api(`/pieces/${piece.id}`, { method: 'DELETE' })).statut).toBe(200);
+    expect((await api('/notes')).corps.notes[0].pieceId).toBeNull();
+  });
+
+  it('l’atelier appelle Gemini, résout les références et garde l’historique', async () => {
+    const donnees = await jeuDeDonnees();
+    await ingerer(donnees);
+    const piece = (await api('/pieces', json('POST', { titre: 'Sanctions', these: 'Elles ne mordent plus', articleIds: [donnees.articles[2]!.id] }))).corps.piece;
+
+    const espion = vi.spyOn(globalThis, 'fetch').mockImplementation(async (entree) => {
+      expect(String(entree instanceof Request ? entree.url : entree)).toContain('generativelanguage.googleapis.com');
+      return Response.json({ candidates: [{ content: { parts: [{ text: '- Objection forte [a1]. Inventée [a7].' }] } }] });
+    });
+    const { statut, corps } = await api(`/pieces/${piece.id}/ia`, json('POST', { action: 'contradiction' }));
+    expect(statut).toBe(200);
+    expect(espion).toHaveBeenCalledTimes(1);
+    const envoye = JSON.parse(String((espion.mock.calls[0]![1] as RequestInit).body));
+    expect(envoye.contents[0].parts[0].text).toContain('Elles ne mordent plus');
+    expect(corps.sortie.contenu).toBe('- Objection forte [RFI](https://rfi.fr/a3). Inventée.');
+
+    expect((await api(`/pieces/${piece.id}`)).corps.ia).toHaveLength(1);
+    expect((await api(`/pieces/${piece.id}/ia`, json('POST', { action: 'inconnue' }))).statut).toBe(400);
+  });
+
+  it('l’export contient tout ce que l’utilisateur a écrit', async () => {
+    await api('/notes', json('POST', { texte: 'Note à sauvegarder' }));
+    const { corps } = await api('/export');
+    expect(corps.notes.some((n: any) => n.texte === 'Note à sauvegarder')).toBe(true);
+  });
+});
+
+describe('état général', () => {
+  it('compte les articles 24 h par région et par dossier, et l’état des sources', async () => {
+    await ingerer(await jeuDeDonnees());
+    await api('/dossiers', json('POST', { titre: 'Taïwan', motsCles: ['taiwan'] }));
+    const { corps } = await api('/etat');
+    expect(corps.articles24h).toBe(3);
+    expect(corps.regions24h).toMatchObject({ afrique: 1, 'asie-est': 1, europe: 1, maghreb: 0 });
+    expect(corps.themes24h['economie-sanctions']).toBe(1);
+    expect(corps.sources).toEqual({ ok: 1, vide: 0, panne: 1 });
+    expect(corps.dossiers).toEqual([expect.objectContaining({ titre: 'Taïwan', nouveaux24h: 1 })]);
+    expect(corps.briefingDuJour).toBeNull();
+    expect(corps.derniereCollecte).toBeTruthy();
+  });
+});
+
+describe('briefing', () => {
+  it('le contexte contient les articles récents, les dossiers et le briefing de la veille', async () => {
+    await ingerer(await jeuDeDonnees());
+    await api('/dossiers', json('POST', { titre: 'Sahel', motsCles: ['sahel'] }));
+    const auth = { authorization: `Bearer ${JETON_INGEST}` };
+    await requete('/api/ingest/briefing', json('POST', { date: '2020-01-01', modele: 'm', contenu: 'Hier', nbArticles: 1 }, auth));
+
+    const contexte = (await (await requete('/api/ingest/contexte?heures=24', { headers: auth })).json()) as any;
+    expect(contexte.articles).toHaveLength(3);
+    expect(contexte.articles[0]).toMatchObject({ source: 'RFI' });
+    expect(contexte.dossiers.map((d: any) => d.titre)).toContain('Sahel');
+    expect(contexte.briefingPrecedent).toBe('Hier');
+
+    const r = await requete('/api/ingest/briefing', json('POST', { date: '2026-11-14', modele: 'gemini-x', contenu: '## L’essentiel', nbArticles: 3 }, auth));
+    expect(r.status).toBe(200);
+    expect((await api('/briefings/dernier')).corps.briefing).toMatchObject({ date: '2026-11-14', contenu: '## L’essentiel' });
+    expect((await api('/briefings')).corps.dates).toEqual(['2026-11-14', '2020-01-01']);
+  });
+});
+
+describe('MCP', () => {
+  const rpc = (corps: unknown, chemin = '/mcp', jeton: string | null = JETON_MCP) =>
+    requete(chemin, json('POST', corps, jeton ? { authorization: `Bearer ${jeton}`, accept: 'application/json, text/event-stream' } : {}));
+
+  it('refuse sans jeton, accepte le jeton dans l’URL', async () => {
+    expect((await rpc({ jsonrpc: '2.0', id: 1, method: 'ping' }, '/mcp', null)).status).toBe(401);
+    expect((await rpc({ jsonrpc: '2.0', id: 1, method: 'ping' }, `/mcp/${JETON_MCP}`, null)).status).toBe(200);
+  });
+
+  it('initialise, liste les outils et répond 202 aux notifications', async () => {
+    const init = (await (await rpc({ jsonrpc: '2.0', id: 1, method: 'initialize', params: { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 't', version: '1' } } })).json()) as any;
+    expect(init.result.protocolVersion).toBe('2025-06-18');
+    expect(init.result.capabilities.tools).toBeDefined();
+    expect((await rpc({ jsonrpc: '2.0', method: 'notifications/initialized' })).status).toBe(202);
+
+    const liste = (await (await rpc({ jsonrpc: '2.0', id: 2, method: 'tools/list' })).json()) as any;
+    const noms = liste.result.tools.map((t: any) => t.name);
+    expect(noms).toEqual(expect.arrayContaining(['rechercher_articles', 'ajouter_note', 'lister_dossiers', 'lire_briefing', 'etat_des_sources']));
+    const recherche = liste.result.tools.find((t: any) => t.name === 'rechercher_articles');
+    expect(recherche.inputSchema.type).toBe('object');
+    expect(recherche.inputSchema.properties.regions.items.enum).toContain('afrique');
+  });
+
+  it('cherche des articles et écrit une note visible dans l’app', async () => {
+    const donnees = await jeuDeDonnees();
+    await ingerer(donnees);
+    const r = (await (await rpc({ jsonrpc: '2.0', id: 3, method: 'tools/call', params: { name: 'rechercher_articles', arguments: { requete: 'sahel' } } })).json()) as any;
+    expect(r.result.structuredContent.articles).toHaveLength(1);
+    expect(r.result.structuredContent.articles[0]).toMatchObject({ source: 'RFI', url: 'https://rfi.fr/a2' });
+
+    const ajout = (await (await rpc({
+      jsonrpc: '2.0', id: 4, method: 'tools/call',
+      params: { name: 'ajouter_note', arguments: { texte: 'Signal : rotation des contingents', article_ids: [donnees.articles[1]!.id] } },
+    })).json()) as any;
+    expect(ajout.result.isError).toBeUndefined();
+    const notes = (await api('/notes')).corps.notes;
+    expect(notes[0]).toMatchObject({ texte: 'Signal : rotation des contingents', origine: 'mcp' });
+  });
+
+  it('signale proprement les erreurs', async () => {
+    const inconnu = (await (await rpc({ jsonrpc: '2.0', id: 5, method: 'tools/call', params: { name: 'nope', arguments: {} } })).json()) as any;
+    expect(inconnu.error.code).toBe(-32602);
+    const invalide = (await (await rpc({ jsonrpc: '2.0', id: 6, method: 'tools/call', params: { name: 'ajouter_note', arguments: {} } })).json()) as any;
+    expect(invalide.result.isError).toBe(true);
+    const methode = (await (await rpc({ jsonrpc: '2.0', id: 7, method: 'resources/list' })).json()) as any;
+    expect(methode.error.code).toBe(-32601);
+    expect((await requete('/mcp', { headers: { authorization: `Bearer ${JETON_MCP}` } })).status).toBe(405);
+  });
+});
+
+describe('statique', () => {
+  it('sert la PWA hors /api', async () => {
+    const r = await requete('/');
+    expect(r.status).toBe(200);
+    expect((await requete('/api/inexistant', { headers: { cookie: await seConnecter() } })).status).toBe(404);
+  });
+});
+

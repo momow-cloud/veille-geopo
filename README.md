@@ -1,0 +1,322 @@
+# Veille géopolitique
+
+Outil de veille personnel : un fil d'actualité géopolitique unifié (40 sources RSS), un briefing quotidien rédigé par IA qui ne te donne que **ce qui a changé** par rapport à ce que tu sais déjà, des dossiers suivis, un atelier pour préparer tes analyses, et un serveur MCP pour que Claude ou Hermes Agent puissent fouiller ta base et y écrire des notes.
+
+Coût : **0 €**, sans carte bancaire (GitHub, Cloudflare Workers + D1, Gemini via Google AI Studio).
+
+---
+
+## Sommaire
+
+1. [Comment c'est construit](#1-comment-cest-construit)
+2. [Essayer en local](#2-essayer-en-local)
+3. [Déployer, pas à pas](#3-déployer-pas-à-pas)
+4. [Installer l'app sur téléphone et ordinateur](#4-installer-lapp-sur-téléphone-et-ordinateur)
+5. [Brancher Claude ou Hermes Agent (MCP)](#5-brancher-claude-ou-hermes-agent-mcp)
+6. [Utilisation au quotidien](#6-utilisation-au-quotidien)
+7. [Faire évoluer le projet](#7-faire-évoluer-le-projet)
+8. [Sécurité, droits d'auteur, limites](#8-sécurité-droits-dauteur-limites)
+
+---
+
+## 1. Comment c'est construit
+
+```
+            toutes les 2 h                          ┌───────────────────────────────┐
+ GitHub Actions ─────────────► flux RSS             │  Cloudflare Worker            │
+ (dépôt privé)   collecte, tri, extraits ─────────► │  • API privée (/api)          │
+                 POST /api/ingest (jeton)           │  • base D1 (SQLite + FTS5)    │
+                                                    │  • serveur MCP (/mcp)         │
+ chaque matin    lit le contexte, appelle Gemini    │  • sert la PWA (web/dist)     │
+ GitHub Actions ─────────────────────────────────►  └──────────────┬────────────────┘
+                 POST /api/ingest/briefing                         │
+                                                     téléphone, PC, Mac (PWA)
+                                                     Claude, Hermes (MCP)
+```
+
+| Dossier | Rôle |
+|---|---|
+| `config/sources.yaml` | La liste des sources. C'est le fichier que tu modifieras le plus. |
+| `shared/` | Modèle de données (zod), classement par région/thème, consignes envoyées à l'IA, client Gemini. Partagé par tout le reste. |
+| `collector/` | Scripts Node exécutés par GitHub Actions : collecte RSS (`main.ts`) et briefing (`briefing.ts`). |
+| `worker/` | Le Worker Cloudflare : API, authentification, base D1, serveur MCP. |
+| `web/` | La PWA : React 19, Vite, Tailwind 4. |
+| `.github/workflows/` | Collecte (toutes les 2 h), briefing (chaque matin), tests (à chaque push). |
+
+**Pourquoi la collecte n'est pas dans Cloudflare ?** Le plan gratuit des Workers limite le temps de calcul à 10 ms par exécution et à 50 requêtes sortantes. Analyser 40 flux XML n'y tient pas de façon fiable. GitHub Actions n'a pas ces limites, et un dépôt **privé** dispose de 2 000 minutes gratuites par mois. Une collecte prend moins d'une minute, toutes les 2 h : environ 400 minutes par mois. La désactivation automatique au bout de 60 jours sans activité ne concerne que les dépôts publics.
+
+**Pourquoi pas d'IA pour classer les articles ?** Le classement par région et par thème se fait par mots-clés (`shared/src/taxonomie.ts`). C'est gratuit, instantané et prévisible, et ça laisse le quota Gemini (non publié, bas) au briefing et à l'atelier.
+
+---
+
+## 2. Essayer en local
+
+Prérequis : **Node.js 24 ou plus** ([nodejs.org](https://nodejs.org)) et git.
+
+```bash
+npm install
+```
+
+Crée le fichier des secrets locaux à partir du modèle, puis remplace les valeurs :
+
+```bash
+cp worker/.dev.vars.exemple worker/.dev.vars
+```
+
+Construis le front et lance le Worker local (base D1 locale incluse) :
+
+```bash
+npm run dev
+```
+
+L'app est sur http://localhost:8787, avec la phrase de passe de `worker/.dev.vars`. Pour la remplir avec de vrais articles, ouvre un second terminal :
+
+```bash
+VEILLE_API_URL=http://localhost:8787 VEILLE_INGEST_TOKEN=<INGEST_TOKEN de .dev.vars> npm run collecter
+```
+
+Pour un essai de collecte sans rien envoyer :
+
+```bash
+npm run collecter -- --a-sec
+```
+
+Pour travailler sur l'interface avec rechargement instantané, garde `npm run dev` lancé et ouvre en plus `npm run dev:web` (http://localhost:5173, l'API passe par le Worker local).
+
+Tests et vérification des types :
+
+```bash
+npm test
+```
+
+```bash
+npm run typecheck
+```
+
+---
+
+## 3. Déployer, pas à pas
+
+Compte environ 30 minutes la première fois. Aucune étape ne demande de carte bancaire.
+
+### 3.1 Générer quatre secrets
+
+Tu as besoin de trois longues chaînes aléatoires et d'une phrase de passe. Pour chaque chaîne, lance cette commande et garde le résultat dans ton gestionnaire de mots de passe :
+
+```bash
+node -e "console.log(crypto.randomBytes(32).toString('base64url'))"
+```
+
+| Nom | À quoi il sert |
+|---|---|
+| `APP_PASSPHRASE` | Ta phrase de passe pour entrer dans l'app. Choisis-la longue (12 caractères minimum, idéalement une phrase). |
+| `SESSION_SECRET` | Signe les cookies de connexion. Chaîne aléatoire. |
+| `INGEST_TOKEN` | Autorise GitHub Actions à écrire dans ta base. Chaîne aléatoire. |
+| `MCP_TOKEN` | Autorise Claude, Hermes et les autres clients MCP. Chaîne aléatoire. |
+
+### 3.2 Créer le dépôt GitHub (privé)
+
+1. Sur [github.com/new](https://github.com/new), crée un dépôt, par exemple `veille-geopo`, en cochant **Private**. Ne coche aucune option d'initialisation.
+2. Dans ce dossier, envoie le code (remplace `<toi>` par ton identifiant GitHub) :
+
+```bash
+git add -A && git commit -m "Veille géopolitique v1"
+```
+
+```bash
+git branch -M main && git remote add origin git@github.com:<toi>/veille-geopo.git && git push -u origin main
+```
+
+Les secrets ne partent pas : `worker/.dev.vars` est exclu par `.gitignore`.
+
+### 3.3 Cloudflare : compte, base de données, Worker
+
+1. Crée un compte gratuit sur [dash.cloudflare.com/sign-up](https://dash.cloudflare.com/sign-up). Aucune carte n'est demandée pour Workers et D1.
+2. Connecte l'outil en ligne de commande à ton compte (une page s'ouvre dans le navigateur) :
+
+```bash
+npx wrangler login
+```
+
+3. Crée la base de données :
+
+```bash
+npx wrangler d1 create veille
+```
+
+La commande affiche un `database_id`. Copie-le dans `worker/wrangler.jsonc`, à la place de `00000000-0000-0000-0000-000000000000`.
+
+4. Enregistre les secrets dans Cloudflare. Chaque commande te demande la valeur :
+
+```bash
+cd worker && npx wrangler secret put APP_PASSPHRASE
+```
+
+```bash
+npx wrangler secret put SESSION_SECRET
+```
+
+```bash
+npx wrangler secret put INGEST_TOKEN
+```
+
+```bash
+npx wrangler secret put MCP_TOKEN
+```
+
+Si `wrangler` répond que le Worker n'existe pas encore, accepte de le créer.
+
+5. Déploie, depuis la racine du projet :
+
+```bash
+cd .. && npm run deployer
+```
+
+Cette commande construit le front, crée les tables dans D1 et publie le Worker. Elle affiche l'adresse de l'app, du type `https://veille-geopo.<ton-sous-domaine>.workers.dev`. Ouvre-la et connecte-toi avec ta phrase de passe.
+
+Relance `npm run deployer` à chaque modification du code du Worker ou du front.
+
+### 3.4 Clé Gemini (gratuite)
+
+1. Va sur [aistudio.google.com](https://aistudio.google.com), connecte-toi avec un compte Google, puis **Get API key** et **Create API key**. N'active pas la facturation.
+2. Donne-la au Worker, pour l'atelier :
+
+```bash
+cd worker && npx wrangler secret put GEMINI_API_KEY
+```
+
+3. Garde-la sous la main pour GitHub (étape suivante), pour le briefing.
+
+Quotas : Google ne publie plus de chiffres pour le palier gratuit. Les tiens sont visibles dans AI Studio, à la rubrique *Rate limits*. Le code essaie les modèles dans l'ordre de `GEMINI_MODELS` (`worker/wrangler.jsonc`) et passe au suivant quand l'un est saturé. Comme tu es en France, Google applique à tes données les conditions de l'offre payante : elles ne servent pas à entraîner ses modèles.
+
+### 3.5 Secrets GitHub et première collecte
+
+Sur GitHub, dans ton dépôt : **Settings**, **Secrets and variables**, **Actions**, **New repository secret**. Crée ces trois secrets :
+
+| Secret | Valeur |
+|---|---|
+| `VEILLE_API_URL` | L'adresse du Worker, sans slash final (`https://veille-geopo.xxx.workers.dev`) |
+| `VEILLE_INGEST_TOKEN` | La même valeur que `INGEST_TOKEN` |
+| `GEMINI_API_KEY` | Ta clé Gemini |
+
+Facultatif : dans l'onglet **Variables**, une variable `GEMINI_MODELS` (par exemple `gemini-3.8-flash,gemini-3.5-flash-lite`) remplace la liste de modèles du briefing sans toucher au code.
+
+Lance ensuite la première collecte : onglet **Actions**, workflow **Collecte**, **Run workflow**. Au bout d'une minute environ, le fil se remplit et l'onglet **Sources** de l'app montre l'état de chaque source. Tu peux lancer **Briefing** de la même façon pour ne pas attendre le lendemain matin.
+
+Ensuite, tout est automatique : la collecte tourne toutes les 2 h, le briefing chaque matin vers 6 h 20 (heure de Paris, 7 h 20 l'été).
+
+---
+
+## 4. Installer l'app sur téléphone et ordinateur
+
+L'app est une PWA : elle s'installe depuis le navigateur, sans store.
+
+- **iPhone** : ouvre l'adresse dans Safari, puis **Partager** et **Sur l'écran d'accueil**.
+- **Android** : dans Chrome, menu **⋮** puis **Installer l'application**.
+- **Windows** (Chrome ou Edge) et **Mac** (Chrome) : icône d'installation dans la barre d'adresse. Avec Safari sur Mac : **Fichier**, **Ajouter au Dock**.
+
+La session dure 90 jours par appareil. Hors ligne, les dernières pages consultées (fil, briefing, dossiers, analyses) restent lisibles ; les modifications demandent du réseau.
+
+---
+
+## 5. Brancher Claude ou Hermes Agent (MCP)
+
+L'adresse du serveur MCP est `https://<ton-worker>.workers.dev/mcp`, avec l'en-tête `Authorization: Bearer <MCP_TOKEN>`.
+
+**Outils exposés** : `rechercher_articles`, `lire_briefing`, `lister_dossiers`, `lire_dossier`, `lister_notes`, `ajouter_note`, `etat_des_sources`. Les notes écrites par un agent apparaissent dans l'app avec la mention « MCP ».
+
+**Claude Code** :
+
+```bash
+claude mcp add --transport http veille https://<ton-worker>.workers.dev/mcp --header "Authorization: Bearer <MCP_TOKEN>"
+```
+
+**Claude Desktop ou claude.ai** (connecteur personnalisé) : **Paramètres**, **Connecteurs**, **Ajouter un connecteur personnalisé**, avec l'URL `https://<ton-worker>.workers.dev/mcp/<MCP_TOKEN>`. Le jeton est ici dans l'URL parce que ces connecteurs n'envoient pas d'en-tête personnalisé. Ne partage donc pas cette URL. Si elle fuit, change `MCP_TOKEN` (`npx wrangler secret put MCP_TOKEN`).
+
+**Hermes Agent** (`~/.hermes/config.yaml`) :
+
+```yaml
+mcp_servers:
+  veille:
+    url: "https://<ton-worker>.workers.dev/mcp"
+    headers:
+      Authorization: "Bearer <MCP_TOKEN>"
+```
+
+Hermes peut ensuite, par exemple, t'envoyer le briefing sur Telegram chaque matin avec son cron et sa passerelle Telegram (`hermes gateway setup`). Son cron ne tourne que si la passerelle est lancée sur une machine allumée : c'est pour ça que le briefing lui-même est produit par GitHub Actions, et que Hermes reste un simple client.
+
+---
+
+## 6. Utilisation au quotidien
+
+### Le mode terminal (ordinateur)
+
+Sur un écran de 1024 px de large ou plus, le fil devient un terminal en trois colonnes, pilotable entièrement au clavier :
+
+- **à gauche**, tes dossiers, les régions et les thèmes, avec le nombre d'articles des dernières 24 heures ; un clic filtre ;
+- **au centre**, la liste dense des articles (heure, source, titre) ;
+- **à droite**, l'article sélectionné, tes notes dessus et les articles **du même sujet dans d'autres sources**, pour comparer les cadrages d'un coup d'œil.
+
+En haut, une barre d'état indique l'heure de Paris, la santé des sources, l'ancienneté de la dernière collecte, le volume sur 24 h et si le briefing du jour est prêt. Sur téléphone, l'app garde sa vue simple, utilisable au pouce.
+
+| Touche | Action |
+|---|---|
+| `⌘K` / `Ctrl+K` | Palette de commandes : aller partout, filtrer, ouvrir un dossier ou une analyse. Tape du texte pour le chercher, le **noter** directement ou en faire une **nouvelle analyse**. |
+| `j` / `k` (ou ↓ / ↑) | Article suivant / précédent |
+| `o` ou `Entrée` | Ouvrir l'article dans un nouvel onglet |
+| `f` · `n` · `a` | Favori · noter une idée · ajouter à une analyse |
+| `1` … `9` | Filtrer par le dossier n° (même touche pour retirer) |
+| `/` | Chercher · `x` effacer les filtres · `r` actualiser |
+| `g` puis `f` `b` `d` `a` `n` `s` | Aller au fil, au briefing, aux dossiers, à l'atelier, au carnet, aux sources |
+| `c` | Note rapide, de n'importe où |
+| `?` | Liste complète des raccourcis |
+
+**Commence par les dossiers.** Un dossier, c'est un sujet suivi, des mots-clés et un **état des lieux** : ce que tu sais déjà, en quelques lignes. Le briefing compare les nouveaux articles à cet état et ne te sort que le delta : faits nouveaux, ce qui contredit ta lecture, signaux faibles, désaccords entre sources, angles possibles. Sans état des lieux, il retombe dans le résumé générique. Mets-le à jour quand ta lecture change.
+
+**Mots-clés et recherche** : insensibles aux accents et à la casse, comparés en début de mot (`sanction` trouve « sanctions »). Les sources sont en français **et** en anglais : mets les deux langues dans les mots-clés d'un dossier (`Soudan, Sudan, RSF, Hemedti`). Dans la recherche du fil, `"mer Rouge"` cherche l'expression exacte et `-Houthis` exclut un mot.
+
+**Atelier** : depuis le fil, l'icône ⊕ ajoute un article à une analyse, et l'icône carnet note une idée. Dans une analyse, tu écris ta thèse et ton brouillon (enregistrement automatique), puis tu la mets à l'épreuve :
+- **Deux plans possibles**
+- **Avocat du diable** : les objections les plus sérieuses à ta thèse
+- **Angles peu traités**
+- **Angles morts** : ce qui manque, les biais de sources
+
+L'IA ne rédige pas à ta place. L'export Markdown (copier ou télécharger) ajoute la liste des sources et se colle dans n'importe quel outil de publication.
+
+**Sources** : la pastille verte signale une source en forme, l'orange une source sans article depuis 7 jours, la rouge une source en panne (avec le message d'erreur). La page offre aussi l'export JSON de toutes tes notes et analyses, à faire de temps en temps comme sauvegarde.
+
+---
+
+## 7. Faire évoluer le projet
+
+| Tu veux… | Où |
+|---|---|
+| Ajouter ou retirer une source | `config/sources.yaml`, puis commit et push : prise en compte à la collecte suivante. Teste d'abord avec `npm run collecter -- --a-sec`. |
+| Améliorer le classement région/thème | `shared/src/taxonomie.ts` (listes de mots-clés commentées) |
+| Changer le ton ou la structure du briefing, ou les actions de l'atelier | `shared/src/prompts.ts` |
+| Changer de modèle Gemini | `GEMINI_MODELS` dans `worker/wrangler.jsonc` (atelier) et la variable GitHub (briefing) |
+| Ajouter un outil MCP | une entrée dans `OUTILS`, `worker/src/mcp.ts` (schéma zod + fonction) |
+| Modifier la base | un nouveau fichier `worker/migrations/0002_….sql`, jamais modifier `0001` ; `npm run deployer` l'applique |
+| Ajouter un écran | `web/src/pages/` + une route dans `web/src/main.tsx` + un onglet dans `web/src/components/Coquille.tsx` |
+| Changer les couleurs ou la typographie | les jetons en tête de `web/src/styles.css` (clair et sombre) |
+
+Règles de structure côté front : les écrans n'appellent jamais `fetch` directement (tout passe par `web/src/services/api.ts`), et l'état global est dans `web/src/stores/`.
+
+---
+
+## 8. Sécurité, droits d'auteur, limites
+
+- **Contenus** : on ne stocke que le titre, un extrait (600 caractères au plus, 300 pour une source payante) et le lien. Jamais le texte intégral, et pas de scraping : uniquement les flux RSS publiés par les sites.
+- **Secrets** : uniquement dans Cloudflare (`wrangler secret`), dans GitHub (Secrets) et dans `worker/.dev.vars` en local, qui est exclu du dépôt.
+- **Accès** : toutes les données passent par l'API, protégée par cookie de session (HttpOnly, SameSite=Strict, signé). Au-delà de 10 essais ratés en une heure, la connexion est bloquée pour l'IP. La coquille de l'app (HTML, JS) est publique mais ne contient aucune donnée, et la page est marquée `noindex`.
+- **Pourquoi pas Cloudflare Access ?** Son plan gratuit demande un moyen de paiement à l'inscription.
+- **Limites connues** :
+  - L'horaire GitHub Actions peut glisser de quelques minutes.
+  - Les quotas Gemini gratuits ne sont pas publiés et peuvent baisser.
+  - Les chapôs RSS de certaines sources payantes sont maigres.
+  - La recherche est lexicale, pas sémantique.
+  - Les flux Reuters, AP, Chatham House, ECFR et ISW, entre autres, ne sont pas disponibles (détail à la fin de `config/sources.yaml`).
+
+### Pistes pour la v2
+
+Livraison du briefing sur Telegram via Hermes, regroupement des articles qui traitent du même événement, recherche sémantique (Workers AI ou embeddings Gemini), statistiques de publication, déploiement automatique à chaque push.
