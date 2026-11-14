@@ -294,27 +294,58 @@ export function lireReponseApports(texte: string, prompt: PromptApports): Repons
   const fin = Math.max(texte.lastIndexOf('}'), texte.lastIndexOf(']'));
   if (debut < 0 || fin <= debut) return reponse;
   const brut = analyserJson(texte.slice(debut, fin + 1));
-  if (brut === undefined) return reponse;
   // Tolère un tableau nu, ou une autre clé de premier niveau qui contient le tableau.
-  const sujets = Array.isArray(brut)
-    ? brut
-    : ((brut as { sujets?: unknown }).sujets ?? Object.values(brut as object).find((v) => Array.isArray(v)));
-  if (!Array.isArray(sujets)) return reponse;
+  const sujets =
+    brut === undefined
+      ? undefined
+      : Array.isArray(brut)
+        ? brut
+        : ((brut as { sujets?: unknown }).sujets ?? Object.values(brut as object).find((v) => Array.isArray(v)));
+  if (!Array.isArray(sujets)) {
+    // JSON cassé (le modèle glisse parfois un artefact au milieu) : on récupère objet par objet.
+    recupererParMorceaux(texte, prompt, reponse);
+    return reponse;
+  }
   for (const s of sujets as Record<string, unknown>[]) {
     const id = typeof s.ref === 'string' ? prompt.refsSujets.get(s.ref) : undefined;
     if (!id) continue;
-    if (typeof s.titre === 'string' && s.titre.trim()) reponse.titres.set(id, s.titre.trim().replace(/\.$/, '').slice(0, 120));
-    const vers = typeof s.meme_que === 'string' ? prompt.refsSujets.get(s.meme_que) : undefined;
-    if (vers && vers !== id) reponse.fusions.set(id, vers);
+    poserSujet(reponse, prompt, id, s.titre, s.meme_que);
     if (!Array.isArray(s.apports)) continue;
-    for (const a of s.apports as Record<string, unknown>[]) {
-      const articleId = typeof a.ref === 'string' ? prompt.refsArticles.get(a.ref) : undefined;
-      if (!articleId) continue;
-      // Les références [a12] n'ont pas de sens pour le lecteur : on les retire.
-      const texteNeuf = typeof a.neuf === 'string' ? a.neuf.replace(/\s*\[a\d+\]/g, '').trim() : '';
-      const neuf = texteNeuf ? texteNeuf.slice(0, 400) : null;
-      reponse.apports.set(articleId, neuf);
-    }
+    for (const a of s.apports as Record<string, unknown>[]) poserApport(reponse, prompt, a.ref, a.neuf);
   }
   return reponse;
+}
+
+function poserSujet(r: ReponseApports, prompt: PromptApports, id: string, titre: unknown, memeQue: unknown) {
+  if (typeof titre === 'string' && titre.trim()) r.titres.set(id, titre.trim().replace(/\.$/, '').slice(0, 120));
+  const vers = typeof memeQue === 'string' ? prompt.refsSujets.get(memeQue) : undefined;
+  if (vers && vers !== id) r.fusions.set(id, vers);
+}
+
+function poserApport(r: ReponseApports, prompt: PromptApports, ref: unknown, neuf: unknown) {
+  const articleId = typeof ref === 'string' ? prompt.refsArticles.get(ref) : undefined;
+  if (!articleId) return;
+  // Les références [a12] n'ont pas de sens pour le lecteur : on les retire.
+  const texte = typeof neuf === 'string' ? neuf.replace(/\s*\[a\d+\]/g, '').trim() : '';
+  r.apports.set(articleId, texte ? texte.slice(0, 400) : null);
+}
+
+const CHAINE = String.raw`"((?:[^"\\]|\\.)*)"`;
+
+function decoder(chaine: string): string | undefined {
+  try {
+    return JSON.parse(`"${chaine}"`) as string;
+  } catch {
+    return undefined;
+  }
+}
+
+function recupererParMorceaux(texte: string, prompt: PromptApports, r: ReponseApports) {
+  const sujet = new RegExp(String.raw`"ref"\s*:\s*"(S\d+)"\s*,\s*"titre"\s*:\s*${CHAINE}(?:\s*,\s*"meme_que"\s*:\s*(?:null|"(S\d+)"))?`, 'g');
+  for (const m of texte.matchAll(sujet)) {
+    const id = prompt.refsSujets.get(m[1] as string);
+    if (id) poserSujet(r, prompt, id, decoder(m[2] as string), m[3]);
+  }
+  const apport = new RegExp(String.raw`\{\s*"ref"\s*:\s*"(a\d+)"\s*,\s*"neuf"\s*:\s*(?:null|${CHAINE})\s*\}`, 'g');
+  for (const m of texte.matchAll(apport)) poserApport(r, prompt, m[1], m[2] === undefined ? null : decoder(m[2]));
 }

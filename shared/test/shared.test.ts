@@ -209,3 +209,17 @@ describe('réponse Gemini imparfaite', () => {
     expect(r.apports.get('x2')).toBe('Ligne un ligne deux.');
   });
 });
+
+describe('réponse Gemini cassée', () => {
+  const art = (id: string) => ({ id, source: 'BBC', titre: id, resume: '', publieLe: '2026-11-14T10:00:00Z' });
+  const prompt = promptApports([{ id: 's', connus: [art('x1')], nouveaux: [art('x2'), art('x3'), art('x4')] }]);
+  it('récupère tout sauf l’objet abîmé', () => {
+    const texte =
+      '{"sujets":[{"ref":"S1","titre":"Titre \\"cité\\"","meme_que":null,"apports":[{"ref":"a2","neuf":"Fait A [a2]."},{"ref><suppressed due to overlap>","neuf":"x"},{"ref":"a4","neuf":null}]}]}';
+    const r = lireReponseApports(texte, prompt);
+    expect(r.titres.get('s')).toBe('Titre "cité"');
+    expect(r.apports.get('x2')).toBe('Fait A.');
+    expect(r.apports.has('x3')).toBe(false);
+    expect(r.apports.get('x4')).toBeNull();
+  });
+});
