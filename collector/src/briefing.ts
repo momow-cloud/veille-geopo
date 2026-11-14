@@ -5,7 +5,7 @@
  *   npm run briefing                 (VEILLE_API_URL, VEILLE_INGEST_TOKEN, GEMINI_API_KEY)
  *   npm run briefing -- --a-sec      → affiche le briefing sans l'enregistrer
  */
-import { appelerGemini, dateParis, lireModeles, promptBriefing, resoudreReferences } from '@veille/shared';
+import { appelerGemini, dateParis, lireModeles, promptBriefing, resoudreReferences, retirerSection } from '@veille/shared';
 import { configDepuisEnv, envoyerBriefing, lireContexte } from './api.ts';
 
 /** Au-delà, on garde les plus récents : le palier gratuit n'aime pas les très longs prompts. */
@@ -37,7 +37,9 @@ const { texte, modele } = await appelerGemini({
   message: prompt.message,
   temperature: 0.3,
 });
-const contenu = resoudreReferences(texte, prompt.refs);
+const brut = resoudreReferences(texte, prompt.refs);
+// Garde-fou : sans dossier, le modèle a déjà inventé une section « Dossiers suivis ».
+const contenu = contexte.dossiers.length > 0 ? brut : retirerSection(brut, 'Dossiers suivis');
 
 if (aSec) {
   console.log(`\n(modèle : ${modele})\n\n${contenu}`);

@@ -6,6 +6,7 @@ import {
   idArticle,
   normaliserUrl,
   promptBriefing,
+  retirerSection,
   requeteFts,
   resoudreReferences,
   texteBrut,
@@ -88,6 +89,24 @@ describe('prompts', () => {
     expect(resoudreReferences('Fait [a1][a2]. Autre [a1, a2]. Faux [a9].', p.refs)).toBe(
       'Fait [RFI](https://rfi.fr/1)[BBC](https://bbc.co.uk/2). Autre [RFI](https://rfi.fr/1) [BBC](https://bbc.co.uk/2). Faux.',
     );
+  });
+});
+
+describe('briefing sans dossier', () => {
+  const articles = [{ id: '1', source: 'RFI', url: 'https://rfi.fr/1', titre: 'T1', resume: '', publieLe: '2026-11-14T08:00:00Z' }];
+  it('ne demande pas de section « Dossiers suivis » quand il n’y en a aucun', () => {
+    const sans = promptBriefing({ date: '2026-11-14', articles, dossiers: [] });
+    expect(sans.systeme).not.toContain('## Dossiers suivis');
+    expect(sans.systeme).toContain('AUCUN dossier');
+    expect(sans.message).not.toContain('Dossiers suivis');
+    const avec = promptBriefing({ date: '2026-11-14', articles, dossiers: [{ id: 'd1', titre: 'Sahel', motsCles: ['sahel'], etat: 'Retrait français acté.' }] });
+    expect(avec.systeme).toContain('## Dossiers suivis');
+    expect(avec.message).toContain('### Sahel');
+  });
+  it('retire une section inventée, séparateur compris', () => {
+    const texte = '## L\'essentiel\n* a\n\n---\n\n## Dossiers suivis\n### Inventé\n- x\n\n---\n\n## Signaux faibles\n* b';
+    expect(retirerSection(texte, 'Dossiers suivis')).toBe('## L\'essentiel\n* a\n\n---\n\n## Signaux faibles\n* b');
+    expect(retirerSection('## A\nx', 'Dossiers suivis')).toBe('## A\nx');
   });
 });
 

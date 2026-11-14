@@ -42,7 +42,6 @@ function blocArticles(articles: ArticleContexte[]): { texte: string; refs: Map<s
 }
 
 function blocDossiers(dossiers: DossierContexte[]): string {
-  if (dossiers.length === 0) return '(aucun dossier suivi pour l’instant)';
   return dossiers
     .map(
       (d) =>
@@ -64,20 +63,29 @@ export function promptBriefing(options: {
   briefingPrecedent?: string | null;
 }): PromptBriefing {
   const { texte, refs } = blocArticles(options.articles);
-  const systeme = `${PROFIL_LECTEUR}
-
-Tu rédiges son briefing du ${options.date}. Il le lit sur téléphone en 5 minutes.
-Ton travail : le DELTA par rapport à ce qu'il sait déjà (état des lieux de chaque dossier) et au briefing de la veille.
-
-Structure attendue, en Markdown, sans autre titre :
-## L'essentiel
-3 à 5 puces : les mouvements qui changent réellement la donne, tous dossiers confondus.
-## Dossiers suivis
+  const avecDossiers = options.dossiers.length > 0;
+  // Sans dossier, Gemini inventait des « dossiers suivis » (vu sur le premier briefing réel).
+  const sectionDossiers = avecDossiers
+    ? `## Dossiers suivis
 Pour chaque dossier où il se passe quelque chose de NOUVEAU : un titre ### avec son nom, puis des puces courtes :
 - **Ce qui bouge** : faits nouveaux, chiffres, déclarations, décisions.
 - **Ce qui contredit ou nuance** son état des lieux, s'il y a lieu.
 Les dossiers sans nouveauté : une seule ligne finale « Rien de neuf : X, Y. »
-## Signaux faibles
+`
+    : '';
+  const systeme = `${PROFIL_LECTEUR}
+
+Tu rédiges son briefing du ${options.date}. Il le lit sur téléphone en 5 minutes.
+${
+    avecDossiers
+      ? "Ton travail : le DELTA par rapport à ce qu'il sait déjà (état des lieux de chaque dossier) et au briefing de la veille."
+      : "Ton travail : le DELTA par rapport au briefing de la veille. Il n'a encore défini AUCUN dossier : n'écris pas de section « Dossiers suivis » et n'invente aucun dossier."
+  }
+
+Structure attendue, en Markdown, sans autre titre :
+## L'essentiel
+3 à 5 puces : les mouvements qui changent réellement la donne, tous dossiers confondus.
+${sectionDossiers}## Signaux faibles
 2 à 5 faits mineurs, isolés ou périphériques, qui pourraient compter. Dis pourquoi en une demi-phrase et marque l'incertitude.
 ## Désaccords entre sources
 Quand des sources divergent sur un fait, un chiffre ou une lecture : qui dit quoi, en une ou deux lignes chacun. Si aucun désaccord réel, omets la section.
@@ -86,10 +94,7 @@ Quand des sources divergent sur un fait, un chiffre ou une lecture : qui dit quo
 
 Ignore les faits divers, le sport, la culture et la politique intérieure sans portée internationale.`;
 
-  const message = `## Dossiers suivis et état des connaissances du lecteur
-${blocDossiers(options.dossiers)}
-
-## Briefing de la veille (pour éviter les redites)
+  const message = `${avecDossiers ? `## Dossiers suivis et état des connaissances du lecteur\n${blocDossiers(options.dossiers)}\n\n` : ''}## Briefing de la veille (pour éviter les redites)
 ${options.briefingPrecedent?.trim() ? options.briefingPrecedent.trim().slice(0, 6000) : '(aucun)'}
 
 ## Articles des dernières 24 heures (${options.articles.length})
@@ -145,6 +150,16 @@ ${texte || '(aucun)'}`;
  * Remplace les références [a12] par des liens Markdown vers la source.
  * Une référence inconnue (inventée par le modèle) est supprimée.
  */
+/** Retire une section « ## titre » (jusqu'au titre ## suivant) : garde-fou si le modèle désobéit. */
+export function retirerSection(texte: string, titre: string): string {
+  const lignes = texte.split('\n');
+  const debut = lignes.findIndex((l) => l.trim().toLowerCase() === `## ${titre}`.toLowerCase());
+  if (debut === -1) return texte;
+  let fin = lignes.findIndex((l, i) => i > debut && /^##\s/.test(l));
+  if (fin === -1) fin = lignes.length;
+  return [...lignes.slice(0, debut), ...lignes.slice(fin)].join('\n').replace(/\n{3,}/g, '\n\n').trim();
+}
+
 export function resoudreReferences(texte: string, refs: Map<string, ArticleContexte>): string {
   return texte.replace(/\[(a\d+(?:\s*[,;]\s*a\d+)*)\]/g, (_, groupe: string) =>
     groupe

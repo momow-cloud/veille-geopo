@@ -8,9 +8,8 @@
 
 **Déploiement fait** (dépôt, D1, Worker, secrets, collecte, briefing). Suite, avec MOH :
 
-1. **Bug de prompt constaté sur le 1er briefing réel** : avec 0 dossier, Gemini a quand même
-   rempli « Dossiers suivis » avec des dossiers inventés (Ukraine, Indo-Pacifique…). Corriger
-   `shared/src/prompts.ts` (l. 45 et 75) : sans dossier, omettre la section. Ajouter un test.
+1. **Vérifier le briefing de demain** : le correctif « sans dossier » (prompt + garde-fou
+   `retirerSection`) n'a pas encore tourné avec le vrai Gemini.
 2. **Créer avec MOH ses 5 à 10 premiers dossiers** (avec état des lieux) : c'est ce qui rend le
    briefing utile.
 3. Pourquoi `gemini-3.6-flash` et pas `3.8-flash` ? Probablement quota au palier gratuit.
@@ -34,7 +33,7 @@ Hors du dossier `worker`, les commandes wrangler demandent `--name veille-geopo`
 - **MCP branché** dans Claude Desktop (connecteur `veille`, URL `/mcp/<jeton>`), appel réel OK.
   `MCP_TOKEN` régénéré par Claude sans affichage, copié dans le presse-papiers de MOH.
 - Prod : 1re collecte 854 articles (40 sources, 0 échec), 1er briefing réel OK
-  (`gemini-3.6-flash`, 350 articles, 0 dossier). 62 tests verts, typecheck propre.
+  (`gemini-3.6-flash`, 350 articles, 0 dossier). 65 tests verts, typecheck propre.
 
 ## Journal
 
@@ -49,7 +48,9 @@ Hors du dossier `worker`, les commandes wrangler demandent `--name veille-geopo`
 > `curl --resolve` + `dig @1.1.1.1`. MOH s'est connecté à l'app : OK. Connecteur MCP : échec
 > « inscription OAuth » car la PWA répondait 200 sur `/.well-known/*` → 404 JSON ajoutés
 > (`run_worker_first` + routes, test). MOH avait aussi mis un mot de passe au lieu du jeton :
-> jeton régénéré, connecteur OK, briefing lu via MCP.
+> jeton régénéré, connecteur OK, briefing lu via MCP. 1er briefing : Gemini inventait des
+> « Dossiers suivis » sans dossier → section retirée du prompt quand il n'y en a pas, plus un
+> garde-fou qui la supprime de la sortie.
 
 > **14 novembre 2026 (fin) — mode terminal, commit initial, reprise de session.**
 > MOH voulait un outil « terminal, facilement utilisable et optimisé » : précisé par question, il
