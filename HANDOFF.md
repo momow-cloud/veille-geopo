@@ -6,9 +6,11 @@
 
 ## Prochaine étape
 
-**Chronologies des grands dossiers + « Ça rappelle… » (15/11, nuit, très très tard)** : **codé,
-testé, PAS déployé** (attend l'accord de MOH : `npm run deployer` applique la migration 0006 en
-prod, puis pousser pour que les workflows lancent `npm run jalons`). Après déploiement :
+**Chronologies des grands dossiers + « Ça rappelle… » (15/11, nuit, très très tard)** : **déployé
+et poussé** (Worker `e3a95c63`, migration 0006 appliquée en prod : tables `jalons`,
+`precedents`, `meta` présentes ; `/grands-dossiers/f-ukraine` répond 200, le bundle servi
+contient la page ; `/api/fronts/…/jalons` répond 401 sans session). Le premier passage
+`npm run jalons` tournera avec la prochaine collecte planifiée. À faire :
 1. sur l'Ukraine, « Proposer les jalons antérieurs » (premier vrai appel Gemini : qualité des
    dates ? jalons inventés ?) ; MOH valide ou corrige ;
 2. « Ça rappelle… » sur 2 ou 3 sujets réels (`h` dans le fil) : précédents pertinents ou
@@ -129,6 +131,7 @@ Hors du dossier `worker`, les commandes wrangler demandent `--name veille-geopo`
 > (`shared/src/catalogue.ts`, même règle que la recherche). Vérifié en local (8788, données
 > d'essai retirées ensuite) : frise, étiquettes, « Voir le sujet », `h`, téléphone clair. Pas
 > de clé Gemini en local : appels réels non essayés. 116 tests verts, typecheck propre.
+> Déployé et poussé avec l'accord de MOH (Worker `e3a95c63`).
 
 > **15 novembre 2026 (nuit, très tard) — grands dossiers en cours.** Demande de MOH : un accès
 > aux affaires structurantes qui durent. Nouvelle famille du catalogue `fronts` (« Grands
