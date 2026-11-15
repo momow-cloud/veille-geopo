@@ -6,6 +6,15 @@
 
 ## Prochaine étape
 
+**Profondeur historique et liens entre événements (15/11, pistes proposées, rien de codé)** :
+1. Chronologie vivante des grands dossiers (table `jalons`, jalons marqués à la collecte,
+   jalons antérieurs saisis ou validés par MOH) ; 2. « Ça rappelle… » : précédents historiques
+   et où l'analogie casse, à la demande (détail d'un sujet + action d'atelier) ;
+   3. croisements entre grands dossiers ; 4. courbes d'attention 30/90 j et pics ;
+   5. échéances à venir extraites au tri ; 6. lecture hebdo de fond. Reco : 1 + 2 d'abord.
+   À trancher avec MOH : d'où vient l'histoire d'avant le 14/11/2026 (ses repères, propositions
+   Gemini à valider, ou exception API Wikipédia/Wikidata à la règle « RSS seulement »).
+
 **Grands dossiers en cours sur l'accueil (15/11, nuit, très tard)** : **déployé** (Worker
 `aec359c3`, le bundle servi contient la rubrique ; pas poussé). Revoir avec lui la liste `FRONTS` (affaires à ajouter ou
 retirer, mots-clés trop larges ou trop étroits d'après les comptes 7 j).
