@@ -4,9 +4,12 @@
  *
  *   npm run briefing                 (VEILLE_API_URL, VEILLE_INGEST_TOKEN, GEMINI_API_KEY)
  *   npm run briefing -- --a-sec      → affiche le briefing sans l'enregistrer
+ *   npm run briefing -- --si-absent  → ne fait rien si le briefing du jour existe ou avant 6 h
+ *                                      (rattrapage lancé après chaque collecte, voir creneau.ts)
  */
 import { appelerGemini, dateParis, lireModeles, promptBriefing, resoudreReferences, retirerSection } from '@veille/shared';
 import { configDepuisEnv, envoyerBriefing, lireContexte } from './api.ts';
+import { raisonDeSauter } from './creneau.ts';
 
 /** Au-delà, on garde les plus récents : le palier gratuit n'aime pas les très longs prompts. */
 const MAX_ARTICLES = 350;
@@ -20,6 +23,14 @@ if (!config || !cle) {
 const aSec = process.argv.includes('--a-sec');
 
 const contexte = await lireContexte(config, 24);
+if (process.argv.includes('--si-absent')) {
+  const raison = raisonDeSauter(contexte.dernierBriefing);
+  if (raison) {
+    console.log(`Pas de briefing : ${raison}.`);
+    process.exit(0);
+  }
+  console.log('Briefing du jour absent : rattrapage.');
+}
 const articles = contexte.articles.slice(0, MAX_ARTICLES);
 if (articles.length === 0) {
   console.log('Aucun article sur 24 h : pas de briefing.');

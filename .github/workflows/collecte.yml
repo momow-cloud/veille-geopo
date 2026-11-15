@@ -38,3 +38,12 @@ jobs:
           VEILLE_INGEST_TOKEN: ${{ secrets.VEILLE_INGEST_TOKEN }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           GEMINI_MODELS: ${{ vars.GEMINI_MODELS }}
+      # Rattrapage : GitHub saute parfois le cron du briefing (15/11/2026). Ne fait rien si le
+      # briefing du jour existe déjà ou avant 6 h à Paris.
+      - run: npm run briefing -- --si-absent
+        continue-on-error: true
+        env:
+          VEILLE_API_URL: ${{ secrets.VEILLE_API_URL }}
+          VEILLE_INGEST_TOKEN: ${{ secrets.VEILLE_INGEST_TOKEN }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_MODELS: ${{ vars.GEMINI_MODELS }}

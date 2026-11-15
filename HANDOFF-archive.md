@@ -2,6 +2,24 @@
 
 > Notes sorties de HANDOFF.md, la plus récente en haut. Ne pas lire en entier : grep, puis sed.
 
+> **14 novembre 2026 (nuit, tard) — tri géopolitique.** MOH : enlever faits divers et tout ce qui
+> n'a pas de portée géopolitique. « Aucun thème détecté » ne convient pas (sur 625 articles de
+> médias locaux, 270 sans thème, dont Ukraine, Haïti/Bukele, sécurité européenne), et les
+> mots-clés ne jugent pas l'importance. Choix : Gemini **flash-lite** (quota séparé), un appel par
+> collecte, 200 articles max (titre + 220 caractères), médias seulement (revues, think tanks,
+> institutions gardés d'office), « dans le doute, garde », réponse = liste des seuls écartés ;
+> illisible → rien décidé. Migration 0004 `articles.hors_champ` (NULL non trié, 0, 1) ; le tri
+> passe dans `regroupement.ts` avant `planifier` (les écartés ne forment plus de sujets) ;
+> masqués partout (`VISIBLE` dans `worker/src/db/articles.ts`, compteurs de `/etat`, briefing, MCP
+> via `listerArticles`) sauf favoris ; vue « Écartés » (`?ecartes=1`, panneau gauche, filtres
+> mobile, palette) ; `ecartes24h`. Pas de clé Gemini en local : qualité du tri **non vérifiée**,
+> affichage vérifié avec des verdicts simulés. **Suite (déployé)** : 1re collecte, 94/200 écartés,
+> trop sévère (Nvidia, TSMC, Reko Diq, yen, Brexit, manifestations Portugal) ; consignes
+> resserrées (listes ÉCARTE / GARDE explicites, même verdict quelle que soit la langue), 94
+> verdicts remis à NULL en prod, 2e collecte : 62/200 écartés, liste propre. Incident : un `document.cookie` de test posé par
+> erreur dans l'onglet prod du navigateur intégré (pas de session prod dans ce panneau, donc
+> aucun effet) ; retiré aussitôt. Toujours viser l'onglet `seed` par `tabId`. 94 tests verts.
+
 > **14 novembre 2026 (nuit, fin) — fil en trois onglets : du jour, du moment, tout.** Demande de
 > MOH : une partie « information du jour » et une « information du moment » avec les liens vers
 > d'autres articles. Fait : `GET /api/articles?vue=jour` (24 h, groupé) et `?vue=moment`

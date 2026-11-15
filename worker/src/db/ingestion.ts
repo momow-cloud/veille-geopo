@@ -96,12 +96,12 @@ export async function enregistrerBriefing(db: D1Database, b: BriefingEntrant): P
     .run();
 }
 
-/** Ce dont le script de briefing a besoin : articles récents, dossiers actifs, briefing précédent. */
+/** Ce dont le script de briefing a besoin : articles récents, dossiers actifs, briefing précédent, date du dernier. */
 export async function contexteBriefing(db: D1Database, heures: number) {
   const depuis = new Date(Date.now() - heures * 3_600_000).toISOString();
   // Un article collecté récemment mais publié il y a longtemps (flux réordonné) est écarté.
   const publieDepuis = new Date(Date.now() - (heures + 24) * 3_600_000).toISOString();
-  const [articles, dossiers, precedent] = await db.batch([
+  const [articles, dossiers, precedent, dernier] = await db.batch([
     db
       .prepare(
         `SELECT a.id, s.nom AS source, a.url, a.titre, a.resume, a.publie_le AS publieLe
@@ -112,6 +112,7 @@ export async function contexteBriefing(db: D1Database, heures: number) {
       .bind(depuis, publieDepuis),
     db.prepare('SELECT id, titre, etat, mots_cles FROM dossiers WHERE actif = 1 ORDER BY titre'),
     db.prepare('SELECT contenu FROM briefings WHERE date < ? ORDER BY date DESC LIMIT 1').bind(dateParis()),
+    db.prepare('SELECT date FROM briefings ORDER BY date DESC LIMIT 1'),
   ]);
   return {
     articles: (articles?.results ?? []) as { id: string; source: string; url: string; titre: string; resume: string; publieLe: string }[],
@@ -122,6 +123,8 @@ export async function contexteBriefing(db: D1Database, heures: number) {
       motsCles: jsonListe(d.mots_cles),
     })),
     briefingPrecedent: ((precedent?.results ?? [])[0] as { contenu?: string } | undefined)?.contenu ?? null,
+    /** Pour que le collecteur ne refasse pas le briefing du jour (rattrapage d'un cron sauté). */
+    dernierBriefing: ((dernier?.results ?? [])[0] as { date?: string } | undefined)?.date ?? null,
   };
 }
 

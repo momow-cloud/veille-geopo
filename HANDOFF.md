@@ -6,6 +6,13 @@
 
 ## Prochaine étape
 
+**Rattrapage du briefing (15/11, commit local, NI déployé NI poussé)** : le cron de 5 h 20 UTC du
+15/11 n'a pas tourné (aucun run ; la collecte aussi saute des créneaux). À faire avec l'accord de
+MOH : `npm run deployer` (le Worker renvoie `dernierBriefing` dans `/api/ingest/contexte`), puis
+pousser, puis lancer **Collecte** à la main : la dernière étape doit afficher « Briefing du jour
+absent : rattrapage » et produire le briefing du 15/11. Ordre important : sans Worker à jour,
+`--si-absent` saute par prudence (« le Worker ne donne pas la date… »), sans dégât.
+
 **18 nouvelles sources** (15/11, dont 14 via Google News) : en production. Collecte lancée à la
 main le 15/11 vers 10 h (run 43702791642) : 54 sources, 1 255 articles, 0 échec depuis GitHub
 Actions, tri 200 jugés / 71 écartés, 377 écritures ; toutes « ok » dans `etat_des_sources`.
@@ -66,6 +73,17 @@ Hors du dossier `worker`, les commandes wrangler demandent `--name veille-geopo`
 
 ## Journal
 
+> **15 novembre 2026 (fin de matinée) — rattrapage du briefing.** « Reprends et améliore ».
+> Constat par le MCP : dernier briefing = 14/11 17 h 39, aucun pour le 15/11 ; `gh run list` : le
+> cron Briefing de 5 h 20 UTC n'a jamais démarré, et la collecte « toutes les 2 h » n'a tourné
+> qu'à 1 h 55 et 9 h 25 UTC en planifié. Correctif : `collector/src/creneau.ts`
+> (`raisonDeSauter` : déjà fait, avant 6 h Paris, ou Worker sans le champ), option
+> `briefing --si-absent`, étape ajoutée en fin de `collecte.yml` (continue-on-error), champ
+> `dernierBriefing` dans `contexteBriefing`. 101 tests verts, typecheck propre. Déploiement
+> refusé par le garde-fou de permissions : rien n'est en prod. Crisis Group : la prod lit encore
+> le flux direct (« vide ») jusqu'à la prochaine collecte après le commit `2350437`, normal.
+> 0 dossier en prod : le briefing reste générique tant que l'étape « dossiers » n'est pas faite.
+
 > **15 novembre 2026 (suite) — sources via Google News, inspirées de World Monitor.** MOH a
 > demandé ce qui existe déjà : World Monitor (koala73/worldmonitor, AGPL-3.0, très suivi) est le plus
 > proche (tableau de bord de crises, carte, ~700 flux). Son MCP et son API exigent une clé « pro » :
@@ -96,24 +114,6 @@ Hors du dossier `worker`, les commandes wrangler demandent `--name veille-geopo`
 > Non testé : « Suivre en dossier » et la création de cible perso au clic. 97 tests verts.
 > **Déployé et poussé le 15/11** : `/catalogue` servi en prod, nouveau bundle, route de comptage
 > présente (401 sans session) ; non essayé connecté en prod.
-
-> **14 novembre 2026 (nuit, tard) — tri géopolitique.** MOH : enlever faits divers et tout ce qui
-> n'a pas de portée géopolitique. « Aucun thème détecté » ne convient pas (sur 625 articles de
-> médias locaux, 270 sans thème, dont Ukraine, Haïti/Bukele, sécurité européenne), et les
-> mots-clés ne jugent pas l'importance. Choix : Gemini **flash-lite** (quota séparé), un appel par
-> collecte, 200 articles max (titre + 220 caractères), médias seulement (revues, think tanks,
-> institutions gardés d'office), « dans le doute, garde », réponse = liste des seuls écartés ;
-> illisible → rien décidé. Migration 0004 `articles.hors_champ` (NULL non trié, 0, 1) ; le tri
-> passe dans `regroupement.ts` avant `planifier` (les écartés ne forment plus de sujets) ;
-> masqués partout (`VISIBLE` dans `worker/src/db/articles.ts`, compteurs de `/etat`, briefing, MCP
-> via `listerArticles`) sauf favoris ; vue « Écartés » (`?ecartes=1`, panneau gauche, filtres
-> mobile, palette) ; `ecartes24h`. Pas de clé Gemini en local : qualité du tri **non vérifiée**,
-> affichage vérifié avec des verdicts simulés. **Suite (déployé)** : 1re collecte, 94/200 écartés,
-> trop sévère (Nvidia, TSMC, Reko Diq, yen, Brexit, manifestations Portugal) ; consignes
-> resserrées (listes ÉCARTE / GARDE explicites, même verdict quelle que soit la langue), 94
-> verdicts remis à NULL en prod, 2e collecte : 62/200 écartés, liste propre. Incident : un `document.cookie` de test posé par
-> erreur dans l'onglet prod du navigateur intégré (pas de session prod dans ce panneau, donc
-> aucun effet) ; retiré aussitôt. Toujours viser l'onglet `seed` par `tabId`. 94 tests verts.
 
 ## Décisions (et pourquoi)
 
