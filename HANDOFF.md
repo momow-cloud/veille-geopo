@@ -7,8 +7,8 @@
 ## Prochaine étape
 
 **Fil terminal (15/11, nuit, fin) : clic = détail à droite, double-clic / `Entrée` = en grand,
-« Voir l'original » au survol** (commité, **pas déployé**). À déployer (`npm run deployer`) si
-MOH valide, puis qu'il l'essaie.
+« Voir l'original » au survol** : **déployé** (Worker `ffcf3932`, le bundle servi contient
+« Voir l'original » ; pas poussé). MOH l'essaie en prod ; vérifier aussi le thème clair.
 
 **Terminal (15/11, nuit) : défilement réparé et traduction à la demande, déployés** (Worker
 `cd5764bd`, migration 0005 appliquée en prod, `/api/traductions` répond 401 sans session ;
@@ -102,7 +102,7 @@ Hors du dossier `worker`, les commandes wrangler demandent `--name veille-geopo`
 > l'original » apparaît au survol de chaque article (toujours visible sur écran tactile) ; le
 > bouton « Ouvrir » du détail s'appelle « Voir l'original ». État `detailAgrandi` dans
 > `useMiseEnPage`, non mémorisé. Aide `?` et README à jour. Vérifié en local à 1440 px (clic,
-> double-clic, Échap, survol). 105 tests verts. **Pas déployé.**
+> double-clic, Échap, survol). 105 tests verts. Déployé avec l'accord de MOH (Worker `ffcf3932`).
 
 > **15 novembre 2026 (nuit, suite) — terminal : défilement réparé, traduction à la demande.**
 > Bug : la grille du mode terminal n'avait pas de hauteur de ligne fixée ; la ligne grandissait
