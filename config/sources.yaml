@@ -55,7 +55,7 @@ sources:
   - { id: grand-continent, nom: Le Grand Continent, url: "https://legrandcontinent.eu/fr/feed/", langue: fr, type: revue }
   - { id: diploweb, nom: Diploweb, url: "https://www.diploweb.com/spip.php?page=backend", langue: fr, type: revue }
   - { id: iris, nom: IRIS, url: "https://www.iris-france.org/feed/", langue: fr, type: think-tank }
-  - { id: crisis-group, nom: International Crisis Group, url: "https://www.crisisgroup.org/rss.xml", langue: en, type: think-tank }
+  - { id: crisis-group, nom: International Crisis Group, url: "https://news.google.com/rss/search?q=site:crisisgroup.org+when:7d&hl=en-US&gl=US&ceid=US:en", site: "https://www.crisisgroup.org/", langue: en, type: think-tank } # flux direct figé depuis le 30/10/2026
   - { id: cfr, nom: Council on Foreign Relations, url: "https://feeds.cfr.org/publication", langue: en, type: think-tank }
   - { id: atlantic-council, nom: Atlantic Council, url: "https://www.atlanticcouncil.org/feed/", langue: en, type: think-tank }
   - { id: euiss, nom: EUISS, url: "https://www.iss.europa.eu/rss.xml", langue: en, type: institution, regions: [europe] }
@@ -87,7 +87,7 @@ sources:
 
 # Sources sans flux direct utilisable (testées le 14/11/2026) : Reuters (flux supprimé),
 # AP, Chatham House, ECFR, ISW (403), Brookings et Carnegie (flux vides), CSIS (figé en 2016),
-# FRS (404), IFRI (figé en 2023). Elles sont suivies depuis le 15/11/2026 par une recherche
+# FRS (404), IFRI (figé en 2023), International Crisis Group (figé depuis le 30/10/2026). Elles sont suivies depuis le 15/11/2026 par une recherche
 # Google News « site:… » (section plus haut ; idée reprise de World Monitor).
 # Encore écartées : ONU Info en français (flux vide), USTR (figé en 2009), EIA (404).
 # On ne scrape pas les sites.

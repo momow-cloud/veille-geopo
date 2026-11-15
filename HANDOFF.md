@@ -9,7 +9,7 @@
 **18 nouvelles sources** (15/11, dont 14 via Google News) : en production. Collecte lancée à la
 main le 15/11 vers 10 h (run 43702791642) : 54 sources, 1 255 articles, 0 échec depuis GitHub
 Actions, tri 200 jugés / 71 écartés, 377 écritures ; toutes « ok » dans `etat_des_sources`.
-International Crisis Group est « vide » (0 article sur 7 j, flux direct) : candidat à Google News. Surveiller dans l'onglet Sources si Google limite les requêtes depuis GitHub Actions,
+International Crisis Group (flux direct figé depuis le 30/10) passé par Google News le 15/11. Surveiller dans l'onglet Sources si Google limite les requêtes depuis GitHub Actions,
 et dans « Écartés » si le tri sur titre seul tient avec AP. Si AP noie le fil, le retirer.
 
 **Catalogue et repli de la colonne droite** (15/11) : **en ligne et poussés** (`25956df`,
