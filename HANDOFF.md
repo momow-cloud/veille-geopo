@@ -6,8 +6,8 @@
 
 ## Prochaine étape
 
-**Outil MCP `supprimer_dossier` (15/11, nuit) : sur `main`, à déployer** (`npm run deployer`),
-puis rafraîchir le connecteur `veille` (Réglages → Connecteurs) et ouvrir une nouvelle session.
+**Outil MCP `supprimer_dossier` (15/11, nuit) : déployé et poussé** (version Worker `3cb2ccd1`).
+Reste à rafraîchir le connecteur `veille` (Réglages → Connecteurs) et ouvrir une nouvelle session.
 Ensuite, supprimer le dossier d'essai « [ESSAI] Iran–Golfe… » s'il ne sert plus (ou le garder
 comme vrai dossier en resserrant ses mots-clés). `creer_dossier` et `modifier_dossier` sont en
 prod et ont servi (dossier d'essai créé le 15/11 au soir). Suite : **créer avec MOH ses 5 à 10
@@ -91,7 +91,8 @@ Hors du dossier `worker`, les commandes wrangler demandent `--name veille-geopo`
 > dû aux mots-clés trop larges : « tanker » (Mississippi, flotte fantôme russe), « pétrolier »
 > (blocus de Cuba), « Gardiens de la révolution » (Lahav 433). À la demande de MOH, ajout de
 > `supprimer_dossier` (titre exact exigé en confirmation, notes gardées et détachées, annotation
-> MCP `destructiveHint`). 103 tests verts, typecheck propre. **Pas encore déployé.**
+> MCP `destructiveHint`). 103 tests verts, typecheck propre. Déployé (Worker `3cb2ccd1`, `/mcp`
+> répond 401 sans jeton) et poussé avec l'accord de MOH ; pas encore appelé en prod.
 
 > **15 novembre 2026 (soir) — le MCP crée et modifie les dossiers.** « Reprends » : prod saine
 > par le MCP (54 sources ok, briefing du 15/11 fait, **0 dossier**) ; le `curl` direct au Worker
