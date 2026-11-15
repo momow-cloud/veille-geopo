@@ -2,6 +2,20 @@
 
 > Notes sorties de HANDOFF.md, la plus récente en haut. Ne pas lire en entier : grep, puis sed.
 
+> **15 novembre 2026 (suite) — sources via Google News, inspirées de World Monitor.** MOH a
+> demandé ce qui existe déjà : World Monitor (koala73/worldmonitor, AGPL-3.0, très suivi) est le plus
+> proche (tableau de bord de crises, carte, ~700 flux). Son MCP et son API exigent une clé « pro » :
+> non retenus. Son code n'est pas repris (licence AGPL, architecture sans rapport). Idée reprise :
+> les recherches RSS Google News `site:…` pour les sites sans flux. Collecteur : `estGoogleNews`,
+> `nettoyerTitreGoogleNews` (retire « - Éditeur »), pas d'extrait (la description ne contient que
+> le titre). 14 sources Google News (Reuters World et Business, AP, Chatham House, ECFR, ISW,
+> Brookings, Carnegie, CSIS, RUSI, FPRI, IFRI, FRS, Arctic Today) et 4 RSS directes (Responsible
+> Statecraft, Jamestown, InSight Crime, AIEA) : 54 sources, collecte à sec 1 264 articles, 0 échec.
+> AP est bruyant (actualité américaine) : c'est au tri de filtrer. Les think tanks sont gardés
+> d'office (un « mug Chatham House » passera). Rien à déployer côté Worker : le collecteur lit
+> `sources.yaml` depuis le dépôt. Idées notées, non faites : un niveau de fiabilité par source,
+> un baromètre des tensions bilatérales par GDELT (API de données, pas RSS : à décider avec MOH).
+
 > **15 novembre 2026 — colonne de droite repliable, onglet Catalogue.** Demande de MOH : pouvoir
 > réduire la partie droite du fil, et un onglet « catalogue / recherche » pour cibler des sujets
 > (régions, pays, économie, écologie…) proches de la géopolitique et de la géoéconomie. Fait :

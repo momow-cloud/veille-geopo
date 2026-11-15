@@ -2,8 +2,8 @@
  * Serveur MCP distant (transport « Streamable HTTP », mode sans état, réponses JSON).
  *
  * Il permet à Claude (Desktop, Code), Hermes Agent ou tout client MCP de
- * chercher dans la base d'articles, lire les briefings, créer et modifier les
- * dossiers, et écrire des notes. Authentification : en-tête « Authorization: Bearer <MCP_TOKEN> »,
+ * chercher dans la base d'articles, lire les briefings, créer, modifier et supprimer
+ * les dossiers, et écrire des notes. Authentification : en-tête « Authorization: Bearer <MCP_TOKEN> »,
  * ou, pour les clients qui ne savent pas envoyer d'en-tête, /mcp/<MCP_TOKEN>.
  *
  * Pour ajouter un outil : une entrée dans OUTILS, avec un schéma zod et une fonction.
@@ -13,7 +13,7 @@ import { z } from 'zod';
 import { dossierSchema, LIBELLES_REGIONS, LIBELLES_THEMES, REGIONS, THEMES } from '@veille/shared';
 import { bearerValide } from './auth.ts';
 import { listerArticles, type ArticleVue } from './db/articles.ts';
-import { creerDossier, creerNote, listerDossiers, listerNotes, lireDossier, modifierDossier } from './db/atelier.ts';
+import { creerDossier, creerNote, listerDossiers, listerNotes, lireDossier, modifierDossier, supprimerDossier } from './db/atelier.ts';
 import { lireBriefing, listerSources } from './db/lecture.ts';
 import type { Contexte, Env } from './env.ts';
 
@@ -23,6 +23,7 @@ interface Outil<S extends z.ZodObject> {
   description: string;
   entree: S;
   lectureSeule: boolean;
+  destructif?: boolean;
   executer: (env: Env, args: z.infer<S>) => Promise<unknown>;
 }
 
@@ -162,6 +163,29 @@ export const OUTILS = {
     },
   }),
 
+  supprimer_dossier: definir({
+    description:
+      "Supprime définitivement un dossier (irréversible). Ses notes sont conservées, détachées du dossier ; " +
+      "les articles ne sont pas touchés. À n'utiliser que sur demande explicite de l'utilisateur ; " +
+      'pour une simple mise en sommeil, préférer modifier_dossier avec actif=false. ' +
+      'Le titre exact est demandé en confirmation, pour ne pas supprimer le mauvais dossier.',
+    entree: z.object({
+      id: z.string(),
+      titre: z.string().describe('Titre exact du dossier, en confirmation'),
+    }),
+    lectureSeule: false,
+    destructif: true,
+    async executer(env, a) {
+      const actuel = await lireDossier(env.DB, a.id);
+      if (!actuel) throw new Error('Dossier introuvable.');
+      if (actuel.titre.trim().toLowerCase() !== a.titre.trim().toLowerCase())
+        throw new Error(`Le titre ne correspond pas : ce dossier s'appelle « ${actuel.titre} ». Rien n'a été supprimé.`);
+      const notes = await listerNotes(env.DB, { dossier: a.id, limite: 200 });
+      await supprimerDossier(env.DB, a.id);
+      return { supprime: { id: actuel.id, titre: actuel.titre }, notes_detachees: notes.length };
+    },
+  }),
+
   lister_notes: definir({
     description: "Notes de l'utilisateur, les plus récentes d'abord, éventuellement filtrées par dossier ou par article.",
     entree: z.object({
@@ -242,7 +266,7 @@ export async function traiterMessage(env: Env, m: RequeteJsonRpc): Promise<objec
           name: nom,
           description: o.description,
           inputSchema: z.toJSONSchema(o.entree, { io: 'input' }),
-          annotations: { readOnlyHint: o.lectureSeule, openWorldHint: false },
+          annotations: { readOnlyHint: o.lectureSeule, destructiveHint: o.destructif ?? false, openWorldHint: false },
         })),
       });
     case 'tools/call': {

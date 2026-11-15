@@ -6,20 +6,17 @@
 
 ## Prochaine étape
 
-**Outils MCP `creer_dossier` et `modifier_dossier` (15/11, soir) : déployés** par MOH depuis
-sa machine, puis redéployés depuis `main` à jour (version Worker `d1f6c7b2`, 15/11 soir ; le
-bundle contient bien les deux outils). Pas encore appelés en prod : après relance de Claude
-Desktop (⌘Q), le connecteur `veille` montrait encore 7 outils, liste en cache côté claude.ai.
-Rafraîchir le connecteur (Réglages → Connecteurs) puis ouvrir une nouvelle session. Premier
-dossier à créer : « [ESSAI] Iran–Golfe : détroits et bases américaines » (texte fourni par MOH).
-Ensuite : **créer avec
-lui ses 5 à 10 premiers dossiers** par le MCP. Format demandé à MOH : titre court ; état des
-lieux (faits acquis, thèse provisoire, questions ouvertes, ce qui le ferait changer d'avis) ;
-5 à 15 mots-clés FR + EN (sinon Claude les propose, il valide). L'état des lieux est **son**
-texte : Claude le met en forme, ne le rédige pas. Candidats proposés : Ukraine négociations ;
-Iran-Golfe (Ormuz, Bahreïn, Houthis) ; Chine-États-Unis semi-conducteurs ; mer de Chine du Sud
-et ASEAN ; RDC-Rwanda ; Russie sanctions et flotte fantôme, mer Noire ; triangle Trump-Xi-Poutine.
-Calibrer sur un premier dossier avant de faire les autres.
+**Outil MCP `supprimer_dossier` (15/11, nuit) : sur `main`, à déployer** (`npm run deployer`),
+puis rafraîchir le connecteur `veille` (Réglages → Connecteurs) et ouvrir une nouvelle session.
+Ensuite, supprimer le dossier d'essai « [ESSAI] Iran–Golfe… » s'il ne sert plus (ou le garder
+comme vrai dossier en resserrant ses mots-clés). `creer_dossier` et `modifier_dossier` sont en
+prod et ont servi (dossier d'essai créé le 15/11 au soir). Suite : **créer avec MOH ses 5 à 10
+premiers dossiers** par le MCP. Format : titre court ; état des lieux (faits acquis, thèse
+provisoire, questions ouvertes, ce qui le ferait changer d'avis) ; 5 à 15 mots-clés FR + EN.
+L'état des lieux est **son** texte : Claude le met en forme, ne le rédige pas. Leçon du premier
+essai : éviter les mots-clés génériques seuls (« tanker », « pétrolier »). Candidats : Ukraine
+négociations ; Chine-États-Unis semi-conducteurs ; mer de Chine du Sud et ASEAN ; RDC-Rwanda ;
+Russie sanctions et flotte fantôme, mer Noire ; triangle Trump-Xi-Poutine.
 
 **Rattrapage du briefing (15/11) : en ligne et poussé** (Worker `2ad895c8`). Vérifié en prod :
 la collecte lancée à 18 h 49 UTC finit par « Pas de briefing : briefing du 2026-11-15 déjà
@@ -88,6 +85,14 @@ Hors du dossier `worker`, les commandes wrangler demandent `--name veille-geopo`
 
 ## Journal
 
+> **15 novembre 2026 (nuit) — premier dossier par le MCP, outil `supprimer_dossier`.** Le
+> connecteur rafraîchi expose bien `creer_dossier` : dossier « [ESSAI] Iran–Golfe : détroits et
+> bases américaines » créé en prod (id `a2332cd3…`), 30 articles rattachés à la lecture. Bruit
+> dû aux mots-clés trop larges : « tanker » (Mississippi, flotte fantôme russe), « pétrolier »
+> (blocus de Cuba), « Gardiens de la révolution » (Lahav 433). À la demande de MOH, ajout de
+> `supprimer_dossier` (titre exact exigé en confirmation, notes gardées et détachées, annotation
+> MCP `destructiveHint`). 103 tests verts, typecheck propre. **Pas encore déployé.**
+
 > **15 novembre 2026 (soir) — le MCP crée et modifie les dossiers.** « Reprends » : prod saine
 > par le MCP (54 sources ok, briefing du 15/11 fait, **0 dossier**) ; le `curl` direct au Worker
 > est refusé par le réseau du conteneur cloud, le MCP sert de vérification. Ajout dans
@@ -109,20 +114,6 @@ Hors du dossier `worker`, les commandes wrangler demandent `--name veille-geopo`
 > Les liens Reuters du briefing pointent vers news.google.com (redirection) : acceptable. Crisis Group : la prod lit encore
 > le flux direct (« vide ») jusqu'à la prochaine collecte après le commit `2350437`, normal.
 > 0 dossier en prod : le briefing reste générique tant que l'étape « dossiers » n'est pas faite.
-
-> **15 novembre 2026 (suite) — sources via Google News, inspirées de World Monitor.** MOH a
-> demandé ce qui existe déjà : World Monitor (koala73/worldmonitor, AGPL-3.0, très suivi) est le plus
-> proche (tableau de bord de crises, carte, ~700 flux). Son MCP et son API exigent une clé « pro » :
-> non retenus. Son code n'est pas repris (licence AGPL, architecture sans rapport). Idée reprise :
-> les recherches RSS Google News `site:…` pour les sites sans flux. Collecteur : `estGoogleNews`,
-> `nettoyerTitreGoogleNews` (retire « - Éditeur »), pas d'extrait (la description ne contient que
-> le titre). 14 sources Google News (Reuters World et Business, AP, Chatham House, ECFR, ISW,
-> Brookings, Carnegie, CSIS, RUSI, FPRI, IFRI, FRS, Arctic Today) et 4 RSS directes (Responsible
-> Statecraft, Jamestown, InSight Crime, AIEA) : 54 sources, collecte à sec 1 264 articles, 0 échec.
-> AP est bruyant (actualité américaine) : c'est au tri de filtrer. Les think tanks sont gardés
-> d'office (un « mug Chatham House » passera). Rien à déployer côté Worker : le collecteur lit
-> `sources.yaml` depuis le dépôt. Idées notées, non faites : un niveau de fiabilité par source,
-> un baromètre des tensions bilatérales par GDELT (API de données, pas RSS : à décider avec MOH).
 
 ## Décisions (et pourquoi)
 

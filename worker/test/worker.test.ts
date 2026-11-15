@@ -309,7 +309,7 @@ describe('MCP', () => {
 
     const liste = (await (await rpc({ jsonrpc: '2.0', id: 2, method: 'tools/list' })).json()) as any;
     const noms = liste.result.tools.map((t: any) => t.name);
-    expect(noms).toEqual(expect.arrayContaining(['rechercher_articles', 'ajouter_note', 'lister_dossiers', 'creer_dossier', 'modifier_dossier', 'lire_briefing', 'etat_des_sources']));
+    expect(noms).toEqual(expect.arrayContaining(['rechercher_articles', 'ajouter_note', 'lister_dossiers', 'creer_dossier', 'modifier_dossier', 'supprimer_dossier', 'lire_briefing', 'etat_des_sources']));
     const recherche = liste.result.tools.find((t: any) => t.name === 'rechercher_articles');
     expect(recherche.inputSchema.type).toBe('object');
     expect(recherche.inputSchema.properties.regions.items.enum).toContain('afrique');
@@ -354,6 +354,28 @@ describe('MCP', () => {
     expect(dossiers).toHaveLength(1);
     expect((await appel('modifier_dossier', { id: 'inconnu', actif: true })).isError).toBe(true);
     expect((await appel('modifier_dossier', { id, ajouter_mots_cles: Array.from({ length: 30 }, (_, i) => `mot${i}`) })).isError).toBe(true);
+  });
+
+  it('supprime un dossier sur confirmation du titre, en gardant ses notes', async () => {
+    const appel = async (name: string, args: unknown) =>
+      ((await (await rpc({ jsonrpc: '2.0', id: 11, method: 'tools/call', params: { name, arguments: args } })).json()) as any).result;
+    const liste = (await (await rpc({ jsonrpc: '2.0', id: 12, method: 'tools/list' })).json()) as any;
+    const outil = liste.result.tools.find((t: any) => t.name === 'supprimer_dossier');
+    expect(outil.annotations).toMatchObject({ readOnlyHint: false, destructiveHint: true });
+
+    const id = (await appel('creer_dossier', { titre: '[ESSAI] Golfe' })).structuredContent.dossier.id;
+    await appel('ajouter_note', { texte: 'À garder', dossier_id: id });
+
+    const mauvais = await appel('supprimer_dossier', { id, titre: 'Autre chose' });
+    expect(mauvais.isError).toBe(true);
+    expect(mauvais.content[0].text).toContain('[ESSAI] Golfe');
+    expect((await api('/dossiers')).corps.dossiers).toHaveLength(1);
+
+    const ok = await appel('supprimer_dossier', { id, titre: '[essai] golfe ' });
+    expect(ok.structuredContent).toMatchObject({ supprime: { id, titre: '[ESSAI] Golfe' }, notes_detachees: 1 });
+    expect((await api('/dossiers')).corps.dossiers).toHaveLength(0);
+    expect((await api('/notes')).corps.notes[0]).toMatchObject({ texte: 'À garder', dossierId: null });
+    expect((await appel('supprimer_dossier', { id, titre: '[ESSAI] Golfe' })).isError).toBe(true);
   });
 
   it('ne se fait pas passer pour un serveur OAuth', async () => {
