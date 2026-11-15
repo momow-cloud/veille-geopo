@@ -6,8 +6,8 @@
 
 ## Prochaine étape
 
-**Grands dossiers en cours sur l'accueil (15/11, nuit, très tard)** : commité, **pas déployé**.
-À déployer si MOH valide ; puis revoir avec lui la liste `FRONTS` (affaires à ajouter ou
+**Grands dossiers en cours sur l'accueil (15/11, nuit, très tard)** : **déployé** (Worker
+`aec359c3`, le bundle servi contient la rubrique ; pas poussé). Revoir avec lui la liste `FRONTS` (affaires à ajouter ou
 retirer, mots-clés trop larges ou trop étroits d'après les comptes 7 j).
 
 **Accueil en blocs + terminal adouci (15/11, nuit, tard)** : **déployé** (Worker `83887ad3`,
@@ -109,7 +109,7 @@ Hors du dossier `worker`, les commandes wrangler demandent `--name veille-geopo`
 > RDC, Sahel, Corée du Nord, Birmanie). Sur l'accueil, rubrique juste sous les trois blocs,
 > classée par compte 7 j (`/api/catalogue/comptes`) ; un appui ouvre le Catalogue sur la cible,
 > période « tout ». Vérifié en local (clair, grand écran) : Ukraine 92 / 7 j, clic → catalogue
-> filtré. 107 tests verts (dont la validité FTS des mots-clés). Commité, **pas déployé**.
+> filtré. 107 tests verts (dont la validité FTS des mots-clés). Déployé (Worker `aec359c3`).
 
 > **15 novembre 2026 (nuit, tard) — écran d'accueil en blocs, terminal adouci.** Demande de
 > MOH : un accueil où l'on appuie pour aller où l'on veut, et un terminal moins agressif.
