@@ -6,8 +6,8 @@
 
 ## Prochaine étape
 
-**Accueil en blocs + terminal adouci (15/11, nuit, tard)** : commité, **pas déployé**. À
-déployer si MOH valide ; puis recueillir son avis (blocs qui manquent, ordre, « moins
+**Accueil en blocs + terminal adouci (15/11, nuit, tard)** : **déployé** (Worker `83887ad3`,
+`/fil` répond 200, le bundle servi contient l'accueil ; pas poussé). Recueillir l'avis de MOH (blocs qui manquent, ordre, « moins
 agressif » suffisant ou à pousser sur le fil terminal lui-même : lignes, contrastes).
 
 **Fil terminal (15/11, nuit, fin) : clic = détail à droite, double-clic / `Entrée` = en grand,
@@ -109,7 +109,7 @@ Hors du dossier `worker`, les commandes wrangler demandent `--name veille-geopo`
 > Sources sur l'accueil et dans la colonne latérale). Adouci : barre d'état et intitulés du
 > fil terminal en casse normale, sans police machine. Vérifié en local : grand écran sombre,
 > téléphone clair, clic sur une région → fil filtré (26 articles = compte de la tuile).
-> 107 tests verts. Commité, **pas déployé**.
+> 107 tests verts. Déployé avec l'accord de MOH (Worker `83887ad3`).
 
 > **15 novembre 2026 (nuit, fin) — fil terminal : clic, double-clic, « Voir l'original ».**
 > Demande de MOH. Clic sur une ligne : sélection et colonne de droite dépliée si elle était
