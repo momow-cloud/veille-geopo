@@ -1,5 +1,7 @@
 # HANDOFF — archive du journal
 
+> Notes sorties de HANDOFF.md, la plus récente en haut. Ne pas lire en entier : grep, puis sed.
+
 > **15 novembre 2026 — colonne de droite repliable, onglet Catalogue.** Demande de MOH : pouvoir
 > réduire la partie droite du fil, et un onglet « catalogue / recherche » pour cibler des sujets
 > (régions, pays, économie, écologie…) proches de la géopolitique et de la géoéconomie. Fait :
@@ -16,8 +18,6 @@
 > Non testé : « Suivre en dossier » et la création de cible perso au clic. 97 tests verts.
 > **Déployé et poussé le 15/11** : `/catalogue` servi en prod, nouveau bundle, route de comptage
 > présente (401 sans session) ; non essayé connecté en prod.
-
-> Notes sorties de HANDOFF.md, la plus récente en haut. Ne pas lire en entier : grep, puis sed.
 
 > **14 novembre 2026 (nuit, tard) — tri géopolitique.** MOH : enlever faits divers et tout ce qui
 > n'a pas de portée géopolitique. « Aucun thème détecté » ne convient pas (sur 625 articles de
