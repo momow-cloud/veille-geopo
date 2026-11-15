@@ -1,5 +1,5 @@
 # Briefing quotidien : 5 h 20 UTC (6 h 20 à Paris en hiver, 7 h 20 en été).
-# Pour le relancer à la main : onglet Actions > Briefing > Run workflow.
+# Pour le relancer à la main (et remplacer celui du jour) : onglet Actions > Briefing > Run workflow.
 name: Briefing
 
 on:
@@ -39,7 +39,9 @@ jobs:
           VEILLE_INGEST_TOKEN: ${{ secrets.VEILLE_INGEST_TOKEN }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           GEMINI_MODELS: ${{ vars.GEMINI_MODELS }}
-      - run: npm run briefing
+      # Planifié : GitHub peut le lancer avec des heures de retard (12 h 49 UTC le 15/11/2026),
+      # après qu'une collecte a déjà rattrapé le briefing. On ne l'écrase pas. À la main : forcé.
+      - run: npm run briefing -- ${{ github.event_name == 'schedule' && '--si-absent' || '' }}
         env:
           VEILLE_API_URL: ${{ secrets.VEILLE_API_URL }}
           VEILLE_INGEST_TOKEN: ${{ secrets.VEILLE_INGEST_TOKEN }}

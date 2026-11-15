@@ -6,12 +6,12 @@
 
 ## Prochaine étape
 
-**Rattrapage du briefing (15/11, commit local, NI déployé NI poussé)** : le cron de 5 h 20 UTC du
-15/11 n'a pas tourné (aucun run ; la collecte aussi saute des créneaux). À faire avec l'accord de
-MOH : `npm run deployer` (le Worker renvoie `dernierBriefing` dans `/api/ingest/contexte`), puis
-pousser, puis lancer **Collecte** à la main : la dernière étape doit afficher « Briefing du jour
-absent : rattrapage » et produire le briefing du 15/11. Ordre important : sans Worker à jour,
-`--si-absent` saute par prudence (« le Worker ne donne pas la date… »), sans dégât.
+**Rattrapage du briefing (15/11) : en ligne et poussé** (Worker `2ad895c8`). Vérifié en prod :
+la collecte lancée à 18 h 49 UTC finit par « Pas de briefing : briefing du 2026-11-15 déjà
+fait ». Le cron Briefing n'avait pas sauté mais tourné avec 7 h 30 de retard (12 h 49 UTC) ;
+le planifié passe donc lui aussi `--si-absent` pour ne pas écraser un rattrapage. Le chemin
+« rattrapage réel » (briefing absent après 6 h) n'a pas encore servi : à constater un matin
+où le cron traîne (journal de la collecte de ~7 h 17 Paris).
 
 **18 nouvelles sources** (15/11, dont 14 via Google News) : en production. Collecte lancée à la
 main le 15/11 vers 10 h (run 43702791642) : 54 sources, 1 255 articles, 0 échec depuis GitHub
@@ -74,13 +74,15 @@ Hors du dossier `worker`, les commandes wrangler demandent `--name veille-geopo`
 ## Journal
 
 > **15 novembre 2026 (fin de matinée) — rattrapage du briefing.** « Reprends et améliore ».
-> Constat par le MCP : dernier briefing = 14/11 17 h 39, aucun pour le 15/11 ; `gh run list` : le
-> cron Briefing de 5 h 20 UTC n'a jamais démarré, et la collecte « toutes les 2 h » n'a tourné
+> Constat à 11 h par le MCP : aucun briefing du 15/11 ; `gh run list` : le cron Briefing de
+> 5 h 20 UTC n'avait pas démarré, et la collecte « toutes les 2 h » n'a tourné
 > qu'à 1 h 55 et 9 h 25 UTC en planifié. Correctif : `collector/src/creneau.ts`
 > (`raisonDeSauter` : déjà fait, avant 6 h Paris, ou Worker sans le champ), option
 > `briefing --si-absent`, étape ajoutée en fin de `collecte.yml` (continue-on-error), champ
-> `dernierBriefing` dans `contexteBriefing`. 101 tests verts, typecheck propre. Déploiement
-> refusé par le garde-fou de permissions : rien n'est en prod. Crisis Group : la prod lit encore
+> `dernierBriefing` dans `contexteBriefing`. 101 tests verts, typecheck propre. Déployé et
+> poussé avec l'accord de MOH ; en fait le cron n'avait pas sauté mais démarré à 12 h 49 UTC
+> (briefing du 15/11 bon, `gemini-3.8-flash`), d'où `--si-absent` aussi sur le planifié.
+> Les liens Reuters du briefing pointent vers news.google.com (redirection) : acceptable. Crisis Group : la prod lit encore
 > le flux direct (« vide ») jusqu'à la prochaine collecte après le commit `2350437`, normal.
 > 0 dossier en prod : le briefing reste générique tant que l'étape « dossiers » n'est pas faite.
 

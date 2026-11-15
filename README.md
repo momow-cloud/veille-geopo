@@ -203,7 +203,7 @@ Facultatif : dans l'onglet **Variables**, une variable `GEMINI_MODELS` (par exem
 
 Lance ensuite la première collecte : onglet **Actions**, workflow **Collecte**, **Run workflow**. Au bout d'une minute environ, le fil se remplit et l'onglet **Sources** de l'app montre l'état de chaque source. Tu peux lancer **Briefing** de la même façon pour ne pas attendre le lendemain matin.
 
-Ensuite, tout est automatique : la collecte tourne toutes les 2 h, le briefing chaque matin vers 6 h 20 (heure de Paris, 7 h 20 l'été). GitHub saute parfois un cron : la collecte suivante rattrape alors le briefing du jour s'il manque (après 6 h).
+Ensuite, tout est automatique : la collecte tourne toutes les 2 h, le briefing chaque matin vers 6 h 20 (heure de Paris, 7 h 20 l'été). GitHub retarde parfois un cron de plusieurs heures : la collecte suivante rattrape alors le briefing du jour s'il manque (après 6 h). Lancer **Briefing** à la main le refait et remplace celui du jour.
 
 ---
 
