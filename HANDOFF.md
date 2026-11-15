@@ -6,101 +6,45 @@
 
 ## Prochaine étape
 
-**Chronologies des grands dossiers + « Ça rappelle… » (15/11, nuit, très très tard)** : **déployé
-et poussé** (Worker `e3a95c63`, migration 0006 appliquée en prod : tables `jalons`,
-`precedents`, `meta` présentes ; `/grands-dossiers/f-ukraine` répond 200, le bundle servi
-contient la page ; `/api/fronts/…/jalons` répond 401 sans session). Le premier passage
-`npm run jalons` tournera avec la prochaine collecte planifiée. À faire :
-1. sur l'Ukraine, « Proposer les jalons antérieurs » (premier vrai appel Gemini : qualité des
-   dates ? jalons inventés ?) ; MOH valide ou corrige ;
-2. « Ça rappelle… » sur 2 ou 3 sujets réels (`h` dans le fil) : précédents pertinents ou
-   convenus ? régler `promptPrecedents` ;
-3. le lendemain, journal de la collecte : ligne « Jalons depuis… » et jalons « veille » créés
-   (critères dans `CRITERES_JALON`, `shared/src/prompts.ts`).
-Suites possibles : outil MCP `lire_chronologie` ; croisements entre grands dossiers (un sujet
-rangé sous deux dossiers) ; courbes d'attention 30/90 j ; échéances à venir ; lecture hebdo.
-Décidé sans lui demander (à confirmer) : l'avant-novembre 2026 vient de ses jalons et des
-propositions de mémoire de Gemini marquées « à vérifier », **pas** d'API Wikipédia (règle
-« RSS seulement » gardée).
+**Constat du 15/11 (soir)** : la prod tourne mais **0 dossier, 0 note** en base, et ~47 commits
+de fonctions en trois jours sans retour d'usage. Priorité : **s'en servir avant d'ajouter**.
 
-**Grands dossiers en cours sur l'accueil (15/11, nuit, très tard)** : **déployé** (Worker
-`aec359c3`, le bundle servi contient la rubrique ; pas poussé). Revoir avec lui la liste `FRONTS` (affaires à ajouter ou
-retirer, mots-clés trop larges ou trop étroits d'après les comptes 7 j).
+1. **Créer avec MOH ses 5 à 8 premiers dossiers** par le MCP (`creer_dossier`). Format : titre
+   court ; état des lieux (faits acquis, thèse provisoire, questions ouvertes, ce qui le ferait
+   changer d'avis) ; 5 à 15 mots-clés FR + EN, jamais génériques seuls (« tanker »). L'état des
+   lieux est **son** texte : Claude pose les questions et met en forme, ne rédige pas.
+   Candidats : Ukraine négociations ; Chine–USA semi-conducteurs ; mer de Chine du Sud et ASEAN ;
+   RDC–Rwanda ; Russie sanctions, flotte fantôme, mer Noire ; triangle Trump–Xi–Poutine ;
+   Iran–Golfe (Ormuz, Bab el-Mandeb).
+2. **Relire avec lui le premier briefing fait avec dossiers** et régler `shared/src/prompts.ts`.
+3. **Boucle de publication** (le but du produit, absent de l'outil) : lecture hebdo qui relie la
+   semaine, ses dossiers et un angle à écrire ; suivi idée → brouillon → publié et rythme. Plus
+   tard : utile / inutile sur les sorties IA pour régler les prompts sur des preuves.
 
-**Accueil en blocs + terminal adouci (15/11, nuit, tard)** : **déployé** (Worker `83887ad3`,
-`/fil` répond 200, le bundle servi contient l'accueil ; pas poussé). Recueillir l'avis de MOH (blocs qui manquent, ordre, « moins
-agressif » suffisant ou à pousser sur le fil terminal lui-même : lignes, contrastes).
+**À vérifier quand l'occasion se présente** (ne pas en faire des chantiers) :
+- premiers vrais appels Gemini : « Proposer les jalons antérieurs » (Ukraine), « Ça rappelle… »
+  (`h`), journal de collecte « Jalons depuis… » (`CRITERES_JALON`) ;
+- traduction `t` (qualité, quota lite) ; rattrapage réel du briefing un matin où le cron traîne ;
+- consommation totale du quota Gemini (tri, sujets, briefing, traduction, jalons, précédents) ;
+- PWA installée sur le téléphone (service worker jamais testé) ;
+- avis de MOH sur l'accueil, le terminal adouci, la liste `FRONTS`, le catalogue (mots-clés trop
+  larges : « Défense », « Commerce » ?), la vue « Écartés » (AP, cas limites), les fusions de
+  sujets (Nvidia, Trump–Xi–Poutine, pape FR/EN) ;
+- connecteur `veille` rafraîchi (outil `supprimer_dossier`) ; dossier « [ESSAI] Iran–Golfe »
+  déjà absent de la base au 15/11.
 
-**Fil terminal (15/11, nuit, fin) : clic = détail à droite, double-clic / `Entrée` = en grand,
-« Voir l'original » au survol** : **déployé** (Worker `ffcf3932`, le bundle servi contient
-« Voir l'original » ; pas poussé). MOH l'essaie en prod ; vérifier aussi le thème clair.
-
-**Terminal (15/11, nuit) : défilement réparé et traduction à la demande, déployés** (Worker
-`cd5764bd`, migration 0005 appliquée en prod, `/api/traductions` répond 401 sans session ;
-pas poussé). MOH essaie `t` sur un article anglais en prod : vérifier la qualité de la traduction (`promptTraduction`) et que le
-quota lite tient. Suites possibles du terminal, à voir avec lui.
-
-**Outil MCP `supprimer_dossier` (15/11, nuit) : déployé et poussé** (version Worker `3cb2ccd1`).
-Reste à rafraîchir le connecteur `veille` (Réglages → Connecteurs) et ouvrir une nouvelle session.
-Ensuite, supprimer le dossier d'essai « [ESSAI] Iran–Golfe… » s'il ne sert plus (ou le garder
-comme vrai dossier en resserrant ses mots-clés). `creer_dossier` et `modifier_dossier` sont en
-prod et ont servi (dossier d'essai créé le 15/11 au soir). Suite : **créer avec MOH ses 5 à 10
-premiers dossiers** par le MCP. Format : titre court ; état des lieux (faits acquis, thèse
-provisoire, questions ouvertes, ce qui le ferait changer d'avis) ; 5 à 15 mots-clés FR + EN.
-L'état des lieux est **son** texte : Claude le met en forme, ne le rédige pas. Leçon du premier
-essai : éviter les mots-clés génériques seuls (« tanker », « pétrolier »). Candidats : Ukraine
-négociations ; Chine-États-Unis semi-conducteurs ; mer de Chine du Sud et ASEAN ; RDC-Rwanda ;
-Russie sanctions et flotte fantôme, mer Noire ; triangle Trump-Xi-Poutine.
-
-**Rattrapage du briefing (15/11) : en ligne et poussé** (Worker `2ad895c8`). Vérifié en prod :
-la collecte lancée à 18 h 49 UTC finit par « Pas de briefing : briefing du 2026-11-15 déjà
-fait ». Le cron Briefing n'avait pas sauté mais tourné avec 7 h 30 de retard (12 h 49 UTC) ;
-le planifié passe donc lui aussi `--si-absent` pour ne pas écraser un rattrapage. Le chemin
-« rattrapage réel » (briefing absent après 6 h) n'a pas encore servi : à constater un matin
-où le cron traîne (journal de la collecte de ~7 h 17 Paris).
-
-**18 nouvelles sources** (15/11, dont 14 via Google News) : en production. Collecte lancée à la
-main le 15/11 vers 10 h (run 43702791642) : 54 sources, 1 255 articles, 0 échec depuis GitHub
-Actions, tri 200 jugés / 71 écartés, 377 écritures ; toutes « ok » dans `etat_des_sources`.
-International Crisis Group (flux direct figé depuis le 30/10) passé par Google News le 15/11. Surveiller dans l'onglet Sources si Google limite les requêtes depuis GitHub Actions,
-et dans « Écartés » si le tri sur titre seul tient avec AP. Si AP noie le fil, le retirer.
-
-**Catalogue et repli de la colonne droite** (15/11) : **en ligne et poussés** (`25956df`,
-version Worker `7d266ba6`). MOH l'essaie : cibles qui manquent, mots-clés
-trop larges (comptes 7 j anormalement hauts : « Défense », « Commerce » ?), réglage dans
-`shared/src/catalogue.ts`. Idée suivante possible : compteurs du catalogue en « nouveaux 24 h ».
-
-**Tri géopolitique en ligne** (déployé, poussé, deux collectes lancées à la main le 14/11).
-Le reste des ~750 articles non triés se trie à 200 par collecte (quelques heures). MOH relit la
-vue « Écartés » ; cas limites connus : visite du pape au Pérou (écartée en FR, gardée en EN),
-Eurovision sous angle géopolitique, Oscars/Palestine, procès Zecler. Réglage : `promptTri`.
-Toujours en attente : sujets liés en prod après collecte, relecture de « Du moment ».
-
-**Déploiement fait** (dépôt, D1, Worker, secrets, collecte, briefing). Suite, avec MOH :
-
-0. **Sujets : MOH doit relire le fil lui-même** (Claude a fait une revue et corrigé cinq points
-   le 14/11). À surveiller : les fusions (`meme_que` + « sujets proches ») prennent-elles
-   enfin Nvidia, Trump-Xi-Poutine, pape FR/EN ? Sinon, fusion déterministe quand les voisins
-   partagent 3 mots rares. Banc d'essai : export D1 + `regrouper` (voir journal). Le plafond
-   de 30 sujets par passage limite plus que celui de 100 articles.
-1. **Vérifier le briefing de demain** : le correctif « sans dossier » (prompt + garde-fou
-   `retirerSection`) n'a pas encore tourné avec le vrai Gemini.
-2. **Créer avec MOH ses 5 à 10 premiers dossiers** (avec état des lieux) : c'est ce qui rend le
-   briefing utile.
-3. Pourquoi `gemini-3.6-flash` et pas `3.8-flash` ? Probablement quota au palier gratuit.
-4. Reste à vérifier : PWA installée sur son téléphone (service worker jamais testé).
-
-Ensuite : relire avec lui un briefing fait **avec** dossiers pour ajuster `shared/src/prompts.ts`.
+Décidé sans lui demander (à confirmer) : l'avant-novembre 2026 des chronologies vient de ses
+jalons et des propositions de Gemini marquées « à vérifier », **pas** d'API Wikipédia.
 
 **Secrets** : ne jamais lire le terminal de MOH juste après une génération (`node -e …`) : la
 valeur y est en clair. Vérifier avec `wrangler secret list` / `gh secret list` (noms seulement).
 Hors du dossier `worker`, les commandes wrangler demandent `--name veille-geopo`.
 
-## État (14/11/2026)
+## État (15/11/2026)
 
 - **En ligne : https://veille-geopo.moh-geopo.workers.dev** (sous-domaine `moh-geopo` du compte
-  Cloudflare). D1 `veille` (WEUR, id dans `worker/wrangler.jsonc`), migration 0001 appliquée,
-  base de prod **vide**.
+  Cloudflare). D1 `veille` (WEUR, id dans `worker/wrangler.jsonc`), migrations 0001 à 0006
+  appliquées. Worker `e3a95c63`, `main` poussée. **0 dossier, 0 note** au 15/11 au soir.
 - Dépôt privé **momow-cloud/veille-geopo** (compte `gh` : momow-cloud), `main` poussée.
 - Secrets Worker : `APP_PASSPHRASE`, `SESSION_SECRET`, `INGEST_TOKEN`, `MCP_TOKEN`. `GEMINI_API_KEY`. Secrets
   GitHub : `VEILLE_API_URL`, `VEILLE_INGEST_TOKEN`, `GEMINI_API_KEY`. `SESSION_SECRET` et `INGEST_TOKEN` générés par Claude sans affichage :
@@ -108,7 +52,7 @@ Hors du dossier `worker`, les commandes wrangler demandent `--name veille-geopo`
 - **MCP branché** dans Claude Desktop (connecteur `veille`, URL `/mcp/<jeton>`), appel réel OK.
   `MCP_TOKEN` régénéré par Claude sans affichage, copié dans le presse-papiers de MOH.
 - Prod : 1re collecte 854 articles (40 sources, 0 échec), 1er briefing réel OK
-  (`gemini-3.6-flash`, 350 articles, 0 dossier). 65 tests verts, typecheck propre (89 au 14/11 au soir).
+  (`gemini-3.6-flash`, 350 articles, 0 dossier ; celui du 15/11 est passé en `gemini-3.8-flash`). 116 tests verts au 15/11, typecheck propre.
 - **Sujets en production** (migration 0002 appliquée, Worker redéployé) : 84 sujets à plusieurs
   articles au 14/11 au soir, 60 premiers apports écrits par Gemini (18 « rien de neuf »,
   4 fusions FR/EN). Correctifs du 14/11 (nuit, suite) en prod via la collecte. 85 tests
@@ -118,6 +62,12 @@ Hors du dossier `worker`, les commandes wrangler demandent `--name veille-geopo`
   et l'API GitHub en `curl --resolve api.github.com:443:<ip>` avec `gh auth token` (gh seul échoue).
 
 ## Journal
+
+> **15 novembre 2026 (soir) — bilan et HANDOFF remis au court.** MOH demande ce qui peut être
+> mieux. Constat vérifié par le MCP : 0 dossier, 0 note ; briefing du 15/11 correct mais
+> générique faute de dossiers. Conclusion : arrêter d'ajouter des fonctions, créer les dossiers,
+> puis construire la boucle de publication. « Prochaine étape » réduite à 3 actions + une liste
+> « à vérifier » ; l'ancienne version est en tête de `HANDOFF-archive.md`. Aucun code modifié.
 
 > **15 novembre 2026 (nuit, très très tard) — profondeur historique.** Demande de MOH : mieux
 > comprendre l'actualité avec du temps long et des liens entre événements. Migration 0006
@@ -141,19 +91,6 @@ Hors du dossier `worker`, les commandes wrangler demandent `--name veille-geopo`
 > classée par compte 7 j (`/api/catalogue/comptes`) ; un appui ouvre le Catalogue sur la cible,
 > période « tout ». Vérifié en local (clair, grand écran) : Ukraine 92 / 7 j, clic → catalogue
 > filtré. 107 tests verts (dont la validité FTS des mots-clés). Déployé (Worker `aec359c3`).
-
-> **15 novembre 2026 (nuit, tard) — écran d'accueil en blocs, terminal adouci.** Demande de
-> MOH : un accueil où l'on appuie pour aller où l'on veut, et un terminal moins agressif.
-> `/` est maintenant `pages/Accueil.tsx` ; le fil passe à **`/fil`** (Coquille, palette, `/`,
-> `g f` suivis ; `g h` = accueil). Blocs : Briefing (accroche = 1re ligne, `accrocheBriefing`
-> dans `lib/markdown.ts`, testée), À chaud (3 premières affaires de la vue « moment »), Fil du
-> jour ; tuiles Régions et Thèmes (compte 24 h de `/api/etat`, un appui = fil remis à zéro puis
-> filtré, vue « du jour ») ; Mes dossiers ; Aussi (Dossiers, Catalogue, Atelier, Carnet,
-> Sources). Barre du bas du téléphone : Accueil, Fil, Briefing, Dossiers, Atelier (Catalogue et
-> Sources sur l'accueil et dans la colonne latérale). Adouci : barre d'état et intitulés du
-> fil terminal en casse normale, sans police machine. Vérifié en local : grand écran sombre,
-> téléphone clair, clic sur une région → fil filtré (26 articles = compte de la tuile).
-> 107 tests verts. Déployé avec l'accord de MOH (Worker `83887ad3`).
 
 ## Décisions (et pourquoi)
 
