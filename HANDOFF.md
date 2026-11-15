@@ -6,10 +6,10 @@
 
 ## Prochaine étape
 
-**Outils MCP `creer_dossier` et `modifier_dossier` (15/11, soir) : écrits, testés, sur `main`
-(`1b5445d`), PAS ENCORE DÉPLOYÉS** : le conteneur cloud n'a ni clé Cloudflare ni accès à
-l'API Cloudflare. MOH doit lancer `git pull` puis `npm run deployer` sur sa machine, puis dans Claude Desktop vérifier que
-les deux outils apparaissent (relancer le connecteur `veille` au besoin). Ensuite : **créer avec
+**Outils MCP `creer_dossier` et `modifier_dossier` (15/11, soir) : déployés** par MOH depuis
+sa machine (version Worker `4abbd304`, dossier local `/Users/moh/agent géopo`). Pas encore
+appelés en prod : vérifier dans Claude Desktop qu'ils apparaissent après relance (⌘Q).
+Ensuite : **créer avec
 lui ses 5 à 10 premiers dossiers** par le MCP. Format demandé à MOH : titre court ; état des
 lieux (faits acquis, thèse provisoire, questions ouvertes, ce qui le ferait changer d'avis) ;
 5 à 15 mots-clés FR + EN (sinon Claude les propose, il valide). L'état des lieux est **son**
