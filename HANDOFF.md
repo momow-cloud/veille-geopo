@@ -6,9 +6,9 @@
 
 ## Prochaine étape
 
-**Terminal (15/11, nuit) : défilement réparé et traduction à la demande, sur `main`, pas
-déployé.** MOH lance `npm run deployer` (applique la migration 0005), puis essaie `t` sur un
-article anglais en prod : vérifier la qualité de la traduction (`promptTraduction`) et que le
+**Terminal (15/11, nuit) : défilement réparé et traduction à la demande, déployés** (Worker
+`cd5764bd`, migration 0005 appliquée en prod, `/api/traductions` répond 401 sans session ;
+pas poussé). MOH essaie `t` sur un article anglais en prod : vérifier la qualité de la traduction (`promptTraduction`) et que le
 quota lite tient. Suites possibles du terminal, à voir avec lui.
 
 **Outil MCP `supprimer_dossier` (15/11, nuit) : déployé et poussé** (version Worker `3cb2ccd1`).
@@ -101,7 +101,8 @@ Hors du dossier `worker`, les commandes wrangler demandent `--name veille-geopo`
 > la chronologie d'un sujet. `POST /api/traductions` (40 ids max, lots groupés côté front),
 > modèles lite d'abord, cache en D1 (migration **0005**, table `traductions`). Vérifié en local
 > avec une traduction factice (pas de clé Gemini en local) : desktop sombre, mobile clair.
-> 105 tests verts. **Pas déployé** : la migration 0005 part avec `npm run deployer`.
+> 105 tests verts. Déployé avec l'accord de MOH (Worker `cd5764bd`, 0005 appliquée) ; pas
+> encore appelé en prod (il faut la session de MOH).
 
 > **15 novembre 2026 (nuit) — premier dossier par le MCP, outil `supprimer_dossier`.** Le
 > connecteur rafraîchi expose bien `creer_dossier` : dossier « [ESSAI] Iran–Golfe : détroits et
