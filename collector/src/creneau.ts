@@ -9,7 +9,11 @@ import { dateParis } from '@veille/shared';
 export const HEURE_MIN_PARIS = 6;
 
 export function heureParis(date: Date): number {
-  return Number(new Intl.DateTimeFormat('fr-FR', { timeZone: 'Europe/Paris', hour: '2-digit', hour12: false }).format(date)) % 24;
+  // formatToParts : selon la version d'ICU, fr-FR écrit « 06 » ou « 06 h ».
+  const heure = new Intl.DateTimeFormat('fr-FR', { timeZone: 'Europe/Paris', hour: '2-digit', hourCycle: 'h23' })
+    .formatToParts(date)
+    .find((p) => p.type === 'hour')?.value;
+  return Number(heure) % 24;
 }
 
 /** Raison de ne pas générer, ou null s'il faut générer. */

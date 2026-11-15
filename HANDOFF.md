@@ -6,6 +6,17 @@
 
 ## Prochaine étape
 
+**Outils MCP `creer_dossier` et `modifier_dossier` (15/11, soir) : écrits, testés, poussés,
+PAS ENCORE DÉPLOYÉS.** MOH doit lancer `npm run deployer`, puis dans Claude Desktop vérifier que
+les deux outils apparaissent (relancer le connecteur `veille` au besoin). Ensuite : **créer avec
+lui ses 5 à 10 premiers dossiers** par le MCP. Format demandé à MOH : titre court ; état des
+lieux (faits acquis, thèse provisoire, questions ouvertes, ce qui le ferait changer d'avis) ;
+5 à 15 mots-clés FR + EN (sinon Claude les propose, il valide). L'état des lieux est **son**
+texte : Claude le met en forme, ne le rédige pas. Candidats proposés : Ukraine négociations ;
+Iran-Golfe (Ormuz, Bahreïn, Houthis) ; Chine-États-Unis semi-conducteurs ; mer de Chine du Sud
+et ASEAN ; RDC-Rwanda ; Russie sanctions et flotte fantôme, mer Noire ; triangle Trump-Xi-Poutine.
+Calibrer sur un premier dossier avant de faire les autres.
+
 **Rattrapage du briefing (15/11) : en ligne et poussé** (Worker `2ad895c8`). Vérifié en prod :
 la collecte lancée à 18 h 49 UTC finit par « Pas de briefing : briefing du 2026-11-15 déjà
 fait ». Le cron Briefing n'avait pas sauté mais tourné avec 7 h 30 de retard (12 h 49 UTC) ;
@@ -73,6 +84,15 @@ Hors du dossier `worker`, les commandes wrangler demandent `--name veille-geopo`
 
 ## Journal
 
+> **15 novembre 2026 (soir) — le MCP crée et modifie les dossiers.** « Reprends » : prod saine
+> par le MCP (54 sources ok, briefing du 15/11 fait, **0 dossier**) ; le `curl` direct au Worker
+> est refusé par le réseau du conteneur cloud, le MCP sert de vérification. Ajout dans
+> `worker/src/mcp.ts` : `creer_dossier` (refuse un titre déjà pris, renvoie l'id existant) et
+> `modifier_dossier` (champs partiels, `ajouter_mots_cles` / `retirer_mots_cles` sans doublon,
+> insensibles à la casse, `actif:false` pour la mise en sommeil ; validation par `dossierSchema`).
+> Pas d'outil de suppression, exprès. Correctif au passage : `heureParis` lisait NaN sous Node 22
+> (ICU écrit « 06 h ») ; passe par `formatToParts` + `hourCycle: 'h23'`. 102 tests verts.
+
 > **15 novembre 2026 (fin de matinée) — rattrapage du briefing.** « Reprends et améliore ».
 > Constat à 11 h par le MCP : aucun briefing du 15/11 ; `gh run list` : le cron Briefing de
 > 5 h 20 UTC n'avait pas démarré, et la collecte « toutes les 2 h » n'a tourné
@@ -99,23 +119,6 @@ Hors du dossier `worker`, les commandes wrangler demandent `--name veille-geopo`
 > d'office (un « mug Chatham House » passera). Rien à déployer côté Worker : le collecteur lit
 > `sources.yaml` depuis le dépôt. Idées notées, non faites : un niveau de fiabilité par source,
 > un baromètre des tensions bilatérales par GDELT (API de données, pas RSS : à décider avec MOH).
-
-> **15 novembre 2026 — colonne de droite repliable, onglet Catalogue.** Demande de MOH : pouvoir
-> réduire la partie droite du fil, et un onglet « catalogue / recherche » pour cibler des sujets
-> (régions, pays, économie, écologie…) proches de la géopolitique et de la géoéconomie. Fait :
-> repli du détail dans le fil terminal (touche `p`, icône ; mémorisé, store `useMiseEnPage`).
-> Catalogue : `shared/src/catalogue.ts` (~100 cibles en 10 familles, mots-clés FR + EN, mots
-> courts entre guillemets pour éviter les préfixes parasites : « ble », « inde », « ai »…),
-> `filtresSelection` (OU dans une famille, ET entre familles) ; API : filtre `mots` répétable
-> (`mots=a|b&mots=c`, groupes passés à `requeteMotsCles`) et `POST /api/catalogue/comptes`
-> (volume 7 j par cible, un `db.batch`). Page `/catalogue` (`g c`, onglet mobile et latéral,
-> palette « Viser une cible ») : cibles avec comptes, recherche dans libellés et mots-clés,
-> période 24 h / tout (`t`), cibles perso locales (`+`), « Suivre en dossier » (crée un dossier
-> avec les mots-clés, 30 max). Vérifié au navigateur sur la base locale : 1440 px sombre
-> (Chine ou Taïwan ET Semi-conducteurs → Nvidia, TSMC, Huawei), mobile clair, console propre.
-> Non testé : « Suivre en dossier » et la création de cible perso au clic. 97 tests verts.
-> **Déployé et poussé le 15/11** : `/catalogue` servi en prod, nouveau bundle, route de comptage
-> présente (401 sans session) ; non essayé connecté en prod.
 
 ## Décisions (et pourquoi)
 

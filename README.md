@@ -223,7 +223,7 @@ La session dure 90 jours par appareil. Hors ligne, les dernières pages consult�
 
 L'adresse du serveur MCP est `https://<ton-worker>.workers.dev/mcp`, avec l'en-tête `Authorization: Bearer <MCP_TOKEN>`.
 
-**Outils exposés** : `rechercher_articles`, `lire_briefing`, `lister_dossiers`, `lire_dossier`, `lister_notes`, `ajouter_note`, `etat_des_sources`. Les notes écrites par un agent apparaissent dans l'app avec la mention « MCP ».
+**Outils exposés** : `rechercher_articles`, `lire_briefing`, `lister_dossiers`, `lire_dossier`, `creer_dossier`, `modifier_dossier`, `lister_notes`, `ajouter_note`, `etat_des_sources`. Les notes écrites par un agent apparaissent dans l'app avec la mention « MCP ». `modifier_dossier` ne change que les champs fournis (mots-clés ajoutés ou retirés un à un, `actif: false` pour mettre en sommeil) ; aucun outil ne supprime un dossier.
 
 **Claude Code** :
 

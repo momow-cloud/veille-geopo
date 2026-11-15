@@ -309,7 +309,7 @@ describe('MCP', () => {
 
     const liste = (await (await rpc({ jsonrpc: '2.0', id: 2, method: 'tools/list' })).json()) as any;
     const noms = liste.result.tools.map((t: any) => t.name);
-    expect(noms).toEqual(expect.arrayContaining(['rechercher_articles', 'ajouter_note', 'lister_dossiers', 'lire_briefing', 'etat_des_sources']));
+    expect(noms).toEqual(expect.arrayContaining(['rechercher_articles', 'ajouter_note', 'lister_dossiers', 'creer_dossier', 'modifier_dossier', 'lire_briefing', 'etat_des_sources']));
     const recherche = liste.result.tools.find((t: any) => t.name === 'rechercher_articles');
     expect(recherche.inputSchema.type).toBe('object');
     expect(recherche.inputSchema.properties.regions.items.enum).toContain('afrique');
@@ -329,6 +329,31 @@ describe('MCP', () => {
     expect(ajout.result.isError).toBeUndefined();
     const notes = (await api('/notes')).corps.notes;
     expect(notes[0]).toMatchObject({ texte: 'Signal : rotation des contingents', origine: 'mcp' });
+  });
+
+  it('crée et modifie un dossier, champ par champ', async () => {
+    const appel = async (name: string, args: unknown) =>
+      ((await (await rpc({ jsonrpc: '2.0', id: 10, method: 'tools/call', params: { name, arguments: args } })).json()) as any).result;
+
+    const cree = await appel('creer_dossier', { titre: 'Ukraine : négociations', etat: 'Thèse : gel du front.', mots_cles: ['Donbass', 'ceasefire'] });
+    expect(cree.isError).toBeUndefined();
+    const id = cree.structuredContent.dossier.id;
+    expect(cree.structuredContent.dossier).toMatchObject({ titre: 'Ukraine : négociations', motsCles: ['Donbass', 'ceasefire'], actif: true });
+
+    const doublon = await appel('creer_dossier', { titre: 'ukraine : NÉGOCIATIONS ' });
+    expect(doublon.isError).toBe(true);
+    expect(doublon.content[0].text).toContain(id);
+
+    const modifie = await appel('modifier_dossier', { id, ajouter_mots_cles: ['Kushner', 'donbass'], retirer_mots_cles: ['CEASEFIRE'] });
+    expect(modifie.structuredContent.dossier).toMatchObject({ titre: 'Ukraine : négociations', etat: 'Thèse : gel du front.', motsCles: ['Donbass', 'Kushner'] });
+
+    const veille = await appel('modifier_dossier', { id, etat: 'Nouvelle thèse.', actif: false });
+    expect(veille.structuredContent.dossier).toMatchObject({ etat: 'Nouvelle thèse.', actif: false, motsCles: ['Donbass', 'Kushner'] });
+
+    const dossiers = (await api('/dossiers')).corps.dossiers;
+    expect(dossiers).toHaveLength(1);
+    expect((await appel('modifier_dossier', { id: 'inconnu', actif: true })).isError).toBe(true);
+    expect((await appel('modifier_dossier', { id, ajouter_mots_cles: Array.from({ length: 30 }, (_, i) => `mot${i}`) })).isError).toBe(true);
   });
 
   it('ne se fait pas passer pour un serveur OAuth', async () => {

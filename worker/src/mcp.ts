@@ -2,18 +2,18 @@
  * Serveur MCP distant (transport « Streamable HTTP », mode sans état, réponses JSON).
  *
  * Il permet à Claude (Desktop, Code), Hermes Agent ou tout client MCP de
- * chercher dans la base d'articles, lire les briefings et dossiers, et écrire
- * des notes. Authentification : en-tête « Authorization: Bearer <MCP_TOKEN> »,
+ * chercher dans la base d'articles, lire les briefings, créer et modifier les
+ * dossiers, et écrire des notes. Authentification : en-tête « Authorization: Bearer <MCP_TOKEN> »,
  * ou, pour les clients qui ne savent pas envoyer d'en-tête, /mcp/<MCP_TOKEN>.
  *
  * Pour ajouter un outil : une entrée dans OUTILS, avec un schéma zod et une fonction.
  */
 import { Hono } from 'hono';
 import { z } from 'zod';
-import { LIBELLES_REGIONS, LIBELLES_THEMES, REGIONS, THEMES } from '@veille/shared';
+import { dossierSchema, LIBELLES_REGIONS, LIBELLES_THEMES, REGIONS, THEMES } from '@veille/shared';
 import { bearerValide } from './auth.ts';
 import { listerArticles, type ArticleVue } from './db/articles.ts';
-import { creerNote, listerDossiers, listerNotes, lireDossier } from './db/atelier.ts';
+import { creerDossier, creerNote, listerDossiers, listerNotes, lireDossier, modifierDossier } from './db/atelier.ts';
 import { lireBriefing, listerSources } from './db/lecture.ts';
 import type { Contexte, Env } from './env.ts';
 
@@ -106,6 +106,59 @@ export const OUTILS = {
         listerNotes(env.DB, { dossier: a.id, limite: 50 }),
       ]);
       return { dossier, notes, articles: articles.articles.map(articleCompact) };
+    },
+  }),
+
+  creer_dossier: definir({
+    description:
+      "Crée un dossier suivi. L'état des lieux est le texte de l'utilisateur (ce qu'il sait, sa thèse, ses questions ouvertes) : " +
+      "reprends ses mots, ne le rédige pas à sa place. Le briefing ne lui signale que le delta par rapport à cet état. " +
+      'Mots-clés en français ET en anglais : ils rattachent les articles au dossier. Vérifie avec lister_dossiers qu’il n’existe pas déjà.',
+    entree: z.object({
+      titre: dossierSchema.shape.titre,
+      etat: dossierSchema.shape.etat.describe('État des lieux, en Markdown'),
+      mots_cles: dossierSchema.shape.motsCles,
+      actif: dossierSchema.shape.actif,
+    }),
+    lectureSeule: false,
+    async executer(env, a) {
+      const doublon = (await listerDossiers(env.DB)).find((d) => d.titre.trim().toLowerCase() === a.titre.trim().toLowerCase());
+      if (doublon) throw new Error(`Un dossier porte déjà ce titre (id ${doublon.id}) : utilise modifier_dossier.`);
+      return { dossier: await creerDossier(env.DB, { titre: a.titre, etat: a.etat, motsCles: a.mots_cles, actif: a.actif }) };
+    },
+  }),
+
+  modifier_dossier: definir({
+    description:
+      "Modifie un dossier : seuls les champs fournis changent. « etat » et « mots_cles » remplacent l'existant " +
+      '(relis le dossier avant, pour ne rien perdre) ; ajouter_mots_cles et retirer_mots_cles évitent de tout renvoyer. ' +
+      'actif=false met le dossier en sommeil (il sort du briefing) sans le supprimer.',
+    entree: z.object({
+      id: z.string(),
+      titre: dossierSchema.shape.titre.optional(),
+      etat: z.string().max(6000).optional().describe('Nouvel état des lieux complet, en Markdown'),
+      mots_cles: dossierSchema.shape.motsCles.unwrap().optional(),
+      ajouter_mots_cles: z.array(z.string().min(2).max(60)).max(30).optional(),
+      retirer_mots_cles: z.array(z.string()).max(30).optional(),
+      actif: z.boolean().optional(),
+    }),
+    lectureSeule: false,
+    async executer(env, a) {
+      const actuel = await lireDossier(env.DB, a.id);
+      if (!actuel) throw new Error('Dossier introuvable.');
+      const cle = (m: string) => m.trim().toLowerCase();
+      const retires = new Set((a.retirer_mots_cles ?? []).map(cle));
+      const mots = [...(a.mots_cles ?? actuel.motsCles), ...(a.ajouter_mots_cles ?? [])]
+        .map((m) => m.trim())
+        .filter((m, i, t) => !retires.has(cle(m)) && t.findIndex((x) => cle(x) === cle(m)) === i);
+      const verifie = dossierSchema.safeParse({
+        titre: a.titre ?? actuel.titre,
+        etat: a.etat ?? actuel.etat,
+        motsCles: mots,
+        actif: a.actif ?? actuel.actif,
+      });
+      if (!verifie.success) throw new Error(`Dossier invalide : ${verifie.error.issues.map((i) => `${i.path.join('.')} ${i.message}`).join(' ; ')}`);
+      return { dossier: await modifierDossier(env.DB, a.id, verifie.data) };
     },
   }),
 

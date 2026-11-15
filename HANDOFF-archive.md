@@ -1,5 +1,22 @@
 # HANDOFF — archive du journal
 
+> **15 novembre 2026 — colonne de droite repliable, onglet Catalogue.** Demande de MOH : pouvoir
+> réduire la partie droite du fil, et un onglet « catalogue / recherche » pour cibler des sujets
+> (régions, pays, économie, écologie…) proches de la géopolitique et de la géoéconomie. Fait :
+> repli du détail dans le fil terminal (touche `p`, icône ; mémorisé, store `useMiseEnPage`).
+> Catalogue : `shared/src/catalogue.ts` (~100 cibles en 10 familles, mots-clés FR + EN, mots
+> courts entre guillemets pour éviter les préfixes parasites : « ble », « inde », « ai »…),
+> `filtresSelection` (OU dans une famille, ET entre familles) ; API : filtre `mots` répétable
+> (`mots=a|b&mots=c`, groupes passés à `requeteMotsCles`) et `POST /api/catalogue/comptes`
+> (volume 7 j par cible, un `db.batch`). Page `/catalogue` (`g c`, onglet mobile et latéral,
+> palette « Viser une cible ») : cibles avec comptes, recherche dans libellés et mots-clés,
+> période 24 h / tout (`t`), cibles perso locales (`+`), « Suivre en dossier » (crée un dossier
+> avec les mots-clés, 30 max). Vérifié au navigateur sur la base locale : 1440 px sombre
+> (Chine ou Taïwan ET Semi-conducteurs → Nvidia, TSMC, Huawei), mobile clair, console propre.
+> Non testé : « Suivre en dossier » et la création de cible perso au clic. 97 tests verts.
+> **Déployé et poussé le 15/11** : `/catalogue` servi en prod, nouveau bundle, route de comptage
+> présente (401 sans session) ; non essayé connecté en prod.
+
 > Notes sorties de HANDOFF.md, la plus récente en haut. Ne pas lire en entier : grep, puis sed.
 
 > **14 novembre 2026 (nuit, tard) — tri géopolitique.** MOH : enlever faits divers et tout ce qui
