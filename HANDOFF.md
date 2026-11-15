@@ -6,8 +6,9 @@
 
 ## Prochaine étape
 
-**Outils MCP `creer_dossier` et `modifier_dossier` (15/11, soir) : écrits, testés, poussés,
-PAS ENCORE DÉPLOYÉS.** MOH doit lancer `npm run deployer`, puis dans Claude Desktop vérifier que
+**Outils MCP `creer_dossier` et `modifier_dossier` (15/11, soir) : écrits, testés, sur `main`
+(`1b5445d`), PAS ENCORE DÉPLOYÉS** : le conteneur cloud n'a ni clé Cloudflare ni accès à
+l'API Cloudflare. MOH doit lancer `git pull` puis `npm run deployer` sur sa machine, puis dans Claude Desktop vérifier que
 les deux outils apparaissent (relancer le connecteur `veille` au besoin). Ensuite : **créer avec
 lui ses 5 à 10 premiers dossiers** par le MCP. Format demandé à MOH : titre court ; état des
 lieux (faits acquis, thèse provisoire, questions ouvertes, ce qui le ferait changer d'avis) ;
