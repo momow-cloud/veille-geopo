@@ -3,7 +3,7 @@
  * Aller quelque part, filtrer le fil, ouvrir un dossier ou une analyse,
  * et, en tapant du texte : chercher, noter ou créer une analyse directement.
  */
-import { CATALOGUE, FAMILLES } from '@veille/shared/catalogue';
+import { CATALOGUE, FAMILLES, FRONTS } from '@veille/shared/catalogue';
 import { LIBELLES_REGIONS, LIBELLES_THEMES, REGIONS, THEMES } from '@veille/shared/constantes';
 import { CornerDownLeft, Search } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -94,6 +94,7 @@ function PaletteOuverte({ fermer, ouvrirAide }: { fermer: () => void; ouvrirAide
         indice: d.motsCles.slice(0, 4).join(', '),
         action: versFil(() => filtres.modifier({ dossier: d.id, q: '' })),
       })),
+      ...FRONTS.map((f) => ({ id: `chrono-${f.id}`, groupe: 'Chronologie d’un grand dossier', libelle: f.libelle, indice: `depuis ${f.depuis}`, action: () => aller(`/grands-dossiers/${f.id}`) })),
       ...dossiers.map((d) => ({ id: `dossier-${d.id}`, groupe: 'Ouvrir un dossier', libelle: d.titre, action: () => aller(`/dossiers/${d.id}`) })),
       ...pieces.map((p) => ({ id: `piece-${p.id}`, groupe: 'Ouvrir une analyse', libelle: p.titre, indice: p.statut, action: () => aller(`/atelier/${p.id}`) })),
       ...REGIONS.map((r) => ({

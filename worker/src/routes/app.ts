@@ -7,20 +7,26 @@ import {
   dateParis,
   dossierSchema,
   ErreurGemini,
+  jalonSchema,
   lireModeles,
+  lireReponsePropositions,
   lireReponseTraduction,
   MODELES_TRADUCTION,
   noteSchema,
   pieceSchema,
   promptAtelier,
+  promptPrecedents,
+  promptPropositionsJalons,
   promptTraduction,
   resoudreReferences,
   type ActionAtelier,
 } from '@veille/shared';
+import { frontParId, frontsDe } from '@veille/shared/catalogue';
 import { connexion, deconnexion, etatSession, exigerSession } from '../auth.ts';
 import { articlesParIds, compterCibles, HEURES_JOUR, lireSujet, listerArticles, listerMoment, marquerFavori } from '../db/articles.ts';
 import * as atelier from '../db/atelier.ts';
 import { datesBriefings, etatGeneral, exporter, lireBriefing, listerSources } from '../db/lecture.ts';
+import * as jalons from '../db/jalons.ts';
 import { enregistrerTraductions, preparerTraductions } from '../db/traductions.ts';
 import type { Contexte } from '../env.ts';
 
@@ -95,8 +101,98 @@ app.post('/catalogue/comptes', async (c) => {
 
 app.get('/sujets/:id', async (c) => {
   const r = await lireSujet(c.env.DB, c.req.param('id'));
-  return r ? c.json(r) : c.json({ erreur: 'sujet introuvable' }, 404);
+  if (!r) return c.json({ erreur: 'sujet introuvable' }, 404);
+  // Grands dossiers dont relève le sujet : un lien vers leur chronologie.
+  const fronts = frontsDe(r.articles.map((a) => a.titre), r.articles.map((a) => a.resume)).map((f) => ({ id: f.id, libelle: f.libelle }));
+  return c.json({ ...r, fronts });
 });
+
+// « Ça rappelle… » : précédents historiques du sujet (mis en cache ; refaire = nouvel appel).
+app.get('/sujets/:id/precedents', async (c) => c.json({ precedents: await jalons.lirePrecedents(c.env.DB, c.req.param('id')) }));
+
+app.post('/sujets/:id/precedents', async (c) => {
+  if (!c.env.GEMINI_API_KEY) return c.json({ erreur: 'GEMINI_API_KEY n’est pas configurée sur le Worker.' }, 503);
+  const db = c.env.DB;
+  const id = c.req.param('id');
+  const r = await lireSujet(db, id);
+  if (!r) return c.json({ erreur: 'sujet introuvable' }, 404);
+  const articles = r.articles.slice(0, 20).reverse();
+  const fronts = frontsDe(articles.map((a) => a.titre), articles.map((a) => a.resume));
+  const prompt = promptPrecedents({
+    titre: r.sujet.titre ?? r.articles[0]?.titre ?? '',
+    articles: articles.map((a) => ({ id: a.id, source: a.sourceNom, url: a.url, titre: a.titre, resume: a.resume, publieLe: a.publieLe, apport: a.apport })),
+    chronologies: await jalons.chronologies(db, fronts),
+  });
+  try {
+    const { texte, modele } = await appelerGemini({
+      cle: c.env.GEMINI_API_KEY,
+      modeles: lireModeles(c.env.GEMINI_MODELS),
+      systeme: prompt.systeme,
+      message: prompt.message,
+      temperature: 0.5,
+      maxSortie: 4096,
+    });
+    return c.json({ precedents: await jalons.enregistrerPrecedents(db, id, resoudreReferences(texte, prompt.refs), modele) });
+  } catch (e) {
+    const message = e instanceof ErreurGemini ? e.message : 'Erreur inattendue pendant l’appel à Gemini.';
+    return c.json({ erreur: message }, 502);
+  }
+});
+
+// ── Grands dossiers : chronologie ─────────────────────────────────────
+
+app.get('/jalons/comptes', async (c) => c.json({ comptes: await jalons.compterJalons(c.env.DB) }));
+
+app.get('/fronts/:id/jalons', async (c) => {
+  if (!frontParId(c.req.param('id'))) return c.json({ erreur: 'grand dossier inconnu' }, 404);
+  return c.json({ jalons: await jalons.listerJalons(c.env.DB, c.req.param('id')) });
+});
+
+app.post('/fronts/:id/jalons', async (c) => {
+  if (!frontParId(c.req.param('id'))) return c.json({ erreur: 'grand dossier inconnu' }, 404);
+  const d = await corpsValide(c, jalonSchema);
+  if (d instanceof Response) return d;
+  return c.json({ jalon: await jalons.creerJalon(c.env.DB, c.req.param('id'), d) }, 201);
+});
+
+// Jalons antérieurs à la veille, proposés de mémoire par Gemini : tous « à vérifier ».
+app.post('/fronts/:id/jalons/proposer', async (c) => {
+  const front = frontParId(c.req.param('id'));
+  if (!front) return c.json({ erreur: 'grand dossier inconnu' }, 404);
+  if (!c.env.GEMINI_API_KEY) return c.json({ erreur: 'GEMINI_API_KEY n’est pas configurée sur le Worker.' }, 503);
+  const db = c.env.DB;
+  const [chrono] = await jalons.chronologies(db, [front], 80);
+  const prompt = promptPropositionsJalons(front, chrono?.jalons ?? []);
+  try {
+    const { texte } = await appelerGemini({
+      cle: c.env.GEMINI_API_KEY,
+      modeles: lireModeles(c.env.GEMINI_MODELS),
+      systeme: prompt.systeme,
+      message: prompt.message,
+      temperature: 0.2,
+      maxSortie: 8192,
+      json: true,
+    });
+    const propositions = lireReponsePropositions(texte);
+    if (!propositions) return c.json({ erreur: 'Réponse de Gemini illisible : réessaie.' }, 502);
+    const ajoutes = await jalons.ajouterPropositions(db, front.id, propositions);
+    return c.json({ ajoutes, jalons: await jalons.listerJalons(db, front.id) });
+  } catch (e) {
+    const message = e instanceof ErreurGemini ? e.message : 'Erreur inattendue pendant l’appel à Gemini.';
+    return c.json({ erreur: message }, 502);
+  }
+});
+
+app.put('/jalons/:id', async (c) => {
+  const d = await corpsValide(c, jalonSchema);
+  if (d instanceof Response) return d;
+  const jalon = await jalons.modifierJalon(c.env.DB, c.req.param('id'), d);
+  return jalon ? c.json({ jalon }) : c.json({ erreur: 'jalon introuvable' }, 404);
+});
+
+app.delete('/jalons/:id', async (c) =>
+  (await jalons.supprimerJalon(c.env.DB, c.req.param('id'))) ? c.json({ ok: true }) : c.json({ erreur: 'jalon introuvable' }, 404),
+);
 
 app.get('/articles/par-ids', async (c) => {
   const ids = (liste(c.req.query('ids')) ?? []).slice(0, 100);
@@ -256,6 +352,11 @@ app.post('/pieces/:id/ia', async (c) => {
   if (!piece) return c.json({ erreur: 'pièce introuvable' }, 404);
   const [articles, notes] = await Promise.all([articlesParIds(db, piece.articleIds), atelier.listerNotes(db, { piece: piece.id })]);
 
+  // Précédents : la chronologie des grands dossiers dont parle la pièce sert de repère.
+  const chronologies =
+    action === 'precedents'
+      ? await jalons.chronologies(db, frontsDe([piece.titre, piece.these, ...articles.map((a) => a.titre)], articles.map((a) => a.resume)))
+      : [];
   const prompt = promptAtelier({
     action,
     titre: piece.titre,
@@ -263,6 +364,7 @@ app.post('/pieces/:id/ia', async (c) => {
     brouillon: piece.brouillon,
     notes: notes.map((n) => n.texte),
     articles: articles.map((a) => ({ id: a.id, source: a.sourceNom, url: a.url, titre: a.titre, resume: a.resume, publieLe: a.publieLe })),
+    chronologies,
   });
   try {
     const { texte, modele } = await appelerGemini({

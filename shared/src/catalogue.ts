@@ -11,6 +11,7 @@
  * Accents indifférents. Toujours FR + EN : la moitié des sources est anglophone.
  */
 import { LIBELLES_REGIONS, LIBELLES_THEMES, REGIONS, THEMES } from './constantes.ts';
+import { replierAccents } from './texte.ts';
 
 export const FAMILLES = [
   { id: 'fronts', libelle: 'Grands dossiers en cours' },
@@ -166,3 +167,39 @@ export function filtresSelection(cibles: Cible[]): { regions: string[]; themes: 
   }
   return { regions, themes, mots: [...parFamille.values()] };
 }
+
+const jetons = (texte: string) => replierAccents(texte).split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+
+/**
+ * Le texte contient-il au moins un des mots-clés ? Même règle que la recherche plein texte
+ * du Worker : un mot seul est un préfixe, entre guillemets ou à plusieurs mots il est exact.
+ */
+export function correspondMots(texte: string, mots: string[]): boolean {
+  const t = jetons(texte);
+  return mots.some((m) => {
+    const exact = m.includes('"') || m.trim().includes(' ');
+    const cherche = jetons(m.replace(/"/g, ''));
+    if (cherche.length === 0) return false;
+    for (let i = 0; i + cherche.length <= t.length; i++) {
+      const ok = cherche.every((x, k) => {
+        const mot = t[i + k] as string;
+        return k === cherche.length - 1 && !exact ? mot.startsWith(x) : mot === x;
+      });
+      if (ok) return true;
+    }
+    return false;
+  });
+}
+
+/**
+ * Grands dossiers dont parle un sujet : un titre suffit ; dans les extraits, il en faut deux
+ * (un mot en passant ne fait pas le sujet).
+ */
+export function frontsDe(titres: string[], resumes: string[] = [], fronts: Cible[] = FRONTS): Cible[] {
+  return fronts.filter((f) => {
+    const mots = f.mots ?? [];
+    return titres.some((t) => correspondMots(t, mots)) || resumes.filter((r) => correspondMots(r, mots)).length >= 2;
+  });
+}
+
+export const frontParId = (id: string): Cible | undefined => FRONTS.find((f) => f.id === id);

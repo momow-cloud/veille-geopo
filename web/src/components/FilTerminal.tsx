@@ -16,7 +16,7 @@ import { api, type EtatGeneral } from '@/services/api';
 import type { Article, Note } from '@/services/types';
 import { signalerErreur, useFiltres, useInterface, useMiseEnPage } from '@/stores';
 import { FeuilleAjoutPiece, FeuilleNote } from './articles';
-import { SuiviSujet, titreLigne } from './Sujet';
+import { EVENEMENT_PRECEDENTS, SuiviSujet, titreLigne } from './Sujet';
 import { EVENEMENT_RECHERCHE } from './Terminal';
 import { OngletsVue, vueSuivante } from './VuesFil';
 
@@ -81,6 +81,16 @@ export function FilTerminal() {
     { touches: 'x', actif, action: filtres.reinitialiser },
     { touches: 'p', actif, action: basculerDetail },
     { touches: 't', actif, action: basculerTraduction },
+    {
+      touches: 'h',
+      actif,
+      action: () => {
+        if (!article) return;
+        // Colonne de droite dépliée d'abord : le sujet doit y être monté pour recevoir la demande.
+        montrerDetail(false);
+        setTimeout(() => window.dispatchEvent(new Event(EVENEMENT_PRECEDENTS)), detailReplie ? 120 : 0);
+      },
+    },
     { touches: 'v', actif, action: () => filtres.modifier({ vue: vueSuivante(filtres.vue), favoris: false, ecartes: false }) },
     ...Array.from({ length: 9 }, (_, i) => ({
       touches: String(i + 1),

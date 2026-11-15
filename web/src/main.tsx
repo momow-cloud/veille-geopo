@@ -6,6 +6,7 @@ import { Messages } from '@/components/ui';
 import { Atelier, Carnet, PiecePage } from '@/pages/Atelier';
 import { Briefing } from '@/pages/Briefing';
 import { Catalogue } from '@/pages/Catalogue';
+import { GrandDossier } from './pages/GrandDossier';
 import { Connexion } from '@/pages/Connexion';
 import { DossierPage, Dossiers } from '@/pages/Dossiers';
 import { Accueil } from '@/pages/Accueil';
@@ -43,6 +44,7 @@ function App() {
         <Route path="/atelier/carnet" component={Carnet} />
         <Route path="/atelier/:id">{(p) => <PiecePage id={p.id} />}</Route>
         <Route path="/catalogue" component={Catalogue} />
+        <Route path="/grands-dossiers/:id">{(p) => <GrandDossier id={p.id} />}</Route>
         <Route path="/sources" component={Sources} />
         <Route>
           <p className="py-20 text-center text-encre-3">Page introuvable.</p>

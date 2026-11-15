@@ -110,3 +110,34 @@ export const sujetsEntrantSchema = z.object({
   tri: z.array(z.object({ articleId: z.string().length(16), horsChamp: z.boolean() })).max(1000).default([]),
 });
 export type SujetsEntrant = z.infer<typeof sujetsEntrantSchema>;
+
+/** Date d'un jalon, à la précision connue : AAAA, AAAA-MM ou AAAA-MM-JJ. */
+export const dateJalonSchema = z.string().regex(/^\d{4}(-(0[1-9]|1[0-2])(-(0[1-9]|[12]\d|3[01]))?)?$/, 'date AAAA, AAAA-MM ou AAAA-MM-JJ');
+
+/** Jalon saisi ou modifié dans l'app. */
+export const jalonSchema = z.object({
+  date: dateJalonSchema,
+  texte: z.string().trim().min(3).max(300),
+  portee: z.string().trim().max(300).default(''),
+  aVerifier: z.boolean().default(false),
+});
+export type JalonEntrant = z.infer<typeof jalonSchema>;
+
+/** Jalons repérés à la collecte, envoyés par le collecteur. */
+export const jalonsEntrantSchema = z.object({
+  /** Date ISO du passage (enregistrée même sans jalon : le passage suivant part de là). */
+  passage: z.string(),
+  jalons: z
+    .array(
+      z.object({
+        front: z.string().min(1).max(40),
+        date: dateJalonSchema,
+        texte: z.string().min(3).max(300),
+        portee: z.string().max(300).default(''),
+        sujetId: z.string().min(1).max(40).nullable().default(null),
+      }),
+    )
+    .max(60)
+    .default([]),
+});
+export type JalonsEntrant = z.infer<typeof jalonsEntrantSchema>;

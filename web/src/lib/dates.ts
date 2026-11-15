@@ -37,3 +37,13 @@ export function libelleDate(date: string): string {
   const texte = jour.format(new Date(`${date}T12:00:00Z`));
   return texte.charAt(0).toUpperCase() + texte.slice(1);
 }
+
+const MOIS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
+
+/** Date d'un jalon à sa précision : « 2018 », « février 2022 », « 24 février 2022 ». */
+export function libelleDateJalon(date: string): string {
+  const [annee, mois, jourDuMois] = date.split('-');
+  if (!mois) return annee ?? date;
+  const nomMois = MOIS[Number(mois) - 1] ?? mois;
+  return jourDuMois ? `${Number(jourDuMois) === 1 ? '1er' : Number(jourDuMois)} ${nomMois} ${annee}` : `${nomMois} ${annee}`;
+}

@@ -87,6 +87,7 @@ const SECTIONS: [string, [string, string][]][] = [
       ['n', 'Noter une idée sur l’article'],
       ['a', 'Ajouter à une analyse'],
       ['t', 'Traduire en français (titre et extrait), ou revenir à l’original'],
+      ['h', 'Ça rappelle… : précédents historiques du sujet'],
       ['v', 'Vue suivante : du jour, du moment, tout'],
       ['p', 'Replier / déplier la colonne de droite'],
       ['x', 'Effacer les filtres'],

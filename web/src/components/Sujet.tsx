@@ -2,12 +2,18 @@
  * Un sujet : le même événement suivi à travers plusieurs articles.
  * Chaque article ne montre que ce qu'il apporte de neuf ; les reprises sont repliées.
  */
-import { ArrowLeft, ChevronRight, ExternalLink, Link2 } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { ArrowLeft, ChevronRight, ExternalLink, History, Link2, RotateCw } from 'lucide-react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { Link } from 'wouter';
 import { depuis } from '@/lib/dates';
 import { useTraduits } from '@/lib/traduction';
 import { api } from '@/services/api';
-import type { Article, DetailSujet, SujetLie } from '@/services/types';
+import type { Article, DetailSujet, Precedents, SujetLie } from '@/services/types';
+import { signalerErreur } from '@/stores';
+import { Markdown } from './ui';
+
+/** Touche `h` du terminal : demande « Ça rappelle… » pour le sujet affiché à droite. */
+export const EVENEMENT_PRECEDENTS = 'veille:precedents';
 
 /** Titre à afficher pour une ligne du fil : celui du sujet s'il existe. */
 export const titreLigne = (a: Article) => a.sujet?.titre ?? a.titre;
@@ -152,6 +158,8 @@ export function SuiviSujet({ id, courant }: { id: string; courant?: string }) {
         <>
           <ChronologieSujet detail={detail} {...(affiche ? {} : { courant })} />
           <SujetsLies lies={detail.lies} ouvrir={(l) => setPile((p) => [...p, { id: l.id, titre: l.titre }])} />
+          <GrandsDossiersDuSujet fronts={detail.fronts} />
+          <CaRappelle id={affiche?.id ?? id} />
         </>
       )}
     </div>
@@ -178,6 +186,100 @@ function SujetsLies({ lies, ouvrir }: { lies: SujetLie[]; ouvrir: (l: SujetLie) 
           </li>
         ))}
       </ul>
+    </section>
+  );
+}
+
+/** Les grands dossiers dont relève le sujet : un appui ouvre leur chronologie. */
+function GrandsDossiersDuSujet({ fronts }: { fronts: DetailSujet['fronts'] }) {
+  if (!fronts?.length) return null;
+  return (
+    <section className="mt-6">
+      <h3 className="flex items-center gap-1.5 font-mono text-[0.68rem] font-semibold tracking-wider text-encre-3 uppercase">
+        <History size={12} aria-hidden /> Dans la chronologie de
+      </h3>
+      <ul className="mt-2 flex flex-wrap gap-1.5">
+        {fronts.map((f) => (
+          <li key={f.id}>
+            <Link href={`/grands-dossiers/${f.id}`} className="puce hover:text-encre">
+              {f.libelle} <ChevronRight size={13} aria-hidden />
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+/**
+ * « Ça rappelle… » : précédents historiques et place dans la chronologie, à la demande
+ * (un appel Gemini, gardé en cache ; « Refaire » en relance un).
+ */
+function CaRappelle({ id }: { id: string }) {
+  const [precedents, setPrecedents] = useState<Precedents | null | 'chargement'>('chargement');
+  const [generation, setGeneration] = useState(false);
+  const section = useRef<HTMLElement>(null);
+
+  useEffect(() => {
+    let actif = true;
+    setPrecedents('chargement');
+    api.precedents(id).then(
+      (r) => actif && setPrecedents(r.precedents),
+      () => actif && setPrecedents(null),
+    );
+    return () => {
+      actif = false;
+    };
+  }, [id]);
+
+  const generer = useCallback(async () => {
+    setGeneration(true);
+    section.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    try {
+      setPrecedents((await api.genererPrecedents(id)).precedents);
+    } catch (e) {
+      signalerErreur(e);
+    } finally {
+      setGeneration(false);
+    }
+  }, [id]);
+
+  useEffect(() => {
+    const surTouche = () => {
+      if (generation) return;
+      if (precedents && precedents !== 'chargement') section.current?.scrollIntoView({ block: 'start', behavior: 'smooth' });
+      else void generer();
+    };
+    window.addEventListener(EVENEMENT_PRECEDENTS, surTouche);
+    return () => window.removeEventListener(EVENEMENT_PRECEDENTS, surTouche);
+  }, [precedents, generation, generer]);
+
+  const pret = precedents && precedents !== 'chargement';
+  return (
+    <section ref={section} className="mt-6 scroll-mt-4">
+      <h3 className="flex items-center gap-1.5 font-mono text-[0.68rem] font-semibold tracking-wider text-encre-3 uppercase">
+        <History size={12} aria-hidden /> Ça rappelle…
+      </h3>
+      {generation ? (
+        <p className="mt-2 animate-pulse text-[0.86rem] text-encre-3">Gemini cherche des précédents (jusqu’à une minute)…</p>
+      ) : pret ? (
+        <>
+          <Markdown source={precedents.contenu} className="mt-2 text-[0.9rem]" />
+          <p className="mt-3 flex flex-wrap items-center gap-x-2 text-[0.72rem] text-encre-3">
+            <span>De mémoire, sans accès au web : à vérifier · {precedents.modele} · {depuis(precedents.creeLe)}</span>
+            <button className="flex items-center gap-1 hover:text-encre" onClick={generer}>
+              <RotateCw size={11} /> Refaire
+            </button>
+          </p>
+        </>
+      ) : (
+        precedents !== 'chargement' && (
+          <button onClick={generer} className="mt-2 flex w-full items-center gap-2 rounded-lg border border-dashed border-trait px-3 py-2.5 text-left text-[0.86rem] text-encre-2 hover:border-encre-3/50 hover:text-encre">
+            <span className="min-w-0 flex-1">Précédents historiques, où l’analogie casse, place dans la chronologie</span>
+            <kbd className="touche hidden lg:inline-block">h</kbd>
+          </button>
+        )
+      )}
     </section>
   );
 }

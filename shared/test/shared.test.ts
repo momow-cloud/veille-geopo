@@ -345,3 +345,46 @@ describe('traduction', () => {
     expect(lireReponseTraduction('pas de json', prompt).size).toBe(0);
   });
 });
+
+describe('profondeur historique', async () => {
+  const { correspondMots, frontsDe } = await import('../src/catalogue.ts');
+  const { dateJalonSchema, lireReponseJalons, lireReponsePropositions, promptJalons } = await import('../src/index.ts');
+
+  it('applique aux textes la règle des mots-clés de la recherche', () => {
+    expect(correspondMots('Les Ukrainiens résistent', ['ukrain'])).toBe(true);
+    expect(correspondMots('Indépendance de l’Inde', ['"inde"'])).toBe(true);
+    expect(correspondMots('Indépendance proclamée', ['"inde"'])).toBe(false);
+    expect(correspondMots('La flotte fantôme russe', ['flotte fantome'])).toBe(true);
+    expect(correspondMots('Les semi-conducteurs chinois', ['semi-conducteur'])).toBe(true);
+    expect(correspondMots('La flotte russe, fantôme', ['flotte fantome'])).toBe(false);
+    expect(frontsDe(['Frappes sur Kyiv']).map((f) => f.id)).toEqual(['f-ukraine']);
+    // Un seul extrait qui cite l'Ukraine en passant ne suffit pas.
+    expect(frontsDe(['Sommet du G20'], ['Il a aussi parlé de l’Ukraine.'])).toEqual([]);
+  });
+
+  it('dates de jalon à la précision connue', () => {
+    for (const d of ['2022', '2022-02', '2022-02-24']) expect(dateJalonSchema.safeParse(d).success).toBe(true);
+    for (const d of ['22', '2022-13', '2022-02-30x', 'février 2022']) expect(dateJalonSchema.safeParse(d).success).toBe(false);
+  });
+
+  it('lit les jalons du modèle et ignore les références inconnues', () => {
+    const prompt = promptJalons([
+      {
+        id: 'f-ukraine',
+        libelle: 'Guerre en Ukraine',
+        depuis: 'février 2022',
+        recents: [{ date: '2022-02-24', texte: 'Invasion', aVerifier: true }],
+        sujets: [{ id: 'su1', titre: 'Trêve', nbSources: 3, articles: [{ id: 'a', source: 'RFI', titre: 'Trêve signée', resume: '', publieLe: '2026-11-14T08:00:00Z' }] }],
+      },
+    ]);
+    expect(prompt.message).toContain('2022-02-24 : Invasion (non vérifié)');
+    expect(prompt.message).toContain('[S1] Trêve (3 sources)');
+    const jalons = lireReponseJalons(
+      '{"jalons":[{"dossier":"F1","sujet":"S1","date":"2026-11-14","texte":"Trêve signée","portee":"Première"},{"dossier":"F9","date":"2026-11-14","texte":"x y z"},{"dossier":"F1","date":"hier","texte":"abc"}]}',
+      prompt,
+    );
+    expect(jalons).toEqual([{ front: 'f-ukraine', sujetId: 'su1', date: '2026-11-14', texte: 'Trêve signée', portee: 'Première' }]);
+    expect(lireReponseJalons('pas de json', prompt)).toBeNull();
+    expect(lireReponsePropositions('{"jalons":[{"date":"2014","texte":"Crimée annexée"},{"date":"?","texte":"x"}]}')).toEqual([{ date: '2014', texte: 'Crimée annexée', portee: '' }]);
+  });
+});

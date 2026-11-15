@@ -1,8 +1,8 @@
 /**
  * Tous les appels réseau de l'app passent par ici. Un écran n'appelle jamais fetch.
  */
-import type { ActionAtelier, DossierEntrant, NoteEntrante, PieceEntrante } from '@veille/shared';
-import type { Article, Briefing, DetailPiece, DetailSujet, Dossier, Note, PageArticles, Piece, SortieIa, Source, Traduction } from './types';
+import type { ActionAtelier, DossierEntrant, JalonEntrant, NoteEntrante, PieceEntrante } from '@veille/shared';
+import type { Article, Briefing, DetailPiece, DetailSujet, Dossier, Jalon, Note, PageArticles, Piece, Precedents, SortieIa, Source, Traduction } from './types';
 
 export interface EtatGeneral {
   maintenant: string;
@@ -94,6 +94,17 @@ export const api = {
     ids.length ? appel<{ articles: Article[] }>(`/articles/par-ids?ids=${ids.join(',')}`) : Promise.resolve({ articles: [] }),
   favori: (id: string, favori: boolean) => appel(`/articles/${id}/favori`, envoyer('POST', { favori })),
   sujet: (id: string) => appel<DetailSujet>(`/sujets/${id}`),
+  /** « Ça rappelle… » : précédents déjà générés (null sinon), ou génération (quota Gemini). */
+  precedents: (id: string) => appel<{ precedents: Precedents | null }>(`/sujets/${id}/precedents`),
+  genererPrecedents: (id: string) => appel<{ precedents: Precedents }>(`/sujets/${id}/precedents`, envoyer('POST')),
+
+  jalons: (front: string) => appel<{ jalons: Jalon[] }>(`/fronts/${front}/jalons`),
+  comptesJalons: () => appel<{ comptes: Record<string, number> }>('/jalons/comptes'),
+  creerJalon: (front: string, j: JalonEntrant) => appel<{ jalon: Jalon }>(`/fronts/${front}/jalons`, envoyer('POST', j)),
+  modifierJalon: (id: string, j: JalonEntrant) => appel<{ jalon: Jalon }>(`/jalons/${id}`, envoyer('PUT', j)),
+  supprimerJalon: (id: string) => appel(`/jalons/${id}`, envoyer('DELETE')),
+  /** Jalons antérieurs proposés de mémoire par Gemini (tous « à vérifier »). */
+  proposerJalons: (front: string) => appel<{ ajoutes: number; jalons: Jalon[] }>(`/fronts/${front}/jalons/proposer`, envoyer('POST')),
   /** Titre et extrait traduits en français (null : déjà en français). Mis en cache côté Worker. */
   traductions: (ids: string[]) => appel<{ traductions: Record<string, Traduction | null> }>('/traductions', envoyer('POST', { ids })),
   /** Volume de chaque cible du catalogue sur 7 jours. */

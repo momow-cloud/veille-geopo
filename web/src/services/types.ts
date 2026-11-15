@@ -47,6 +47,31 @@ export interface DetailSujet {
   /** Du plus récent au plus ancien. */
   articles: Article[];
   lies: SujetLie[];
+  /** Grands dossiers dont relève le sujet (lien vers leur chronologie). */
+  fronts?: { id: string; libelle: string }[];
+}
+
+/** Un jalon de la chronologie d'un grand dossier. */
+export interface Jalon {
+  id: string;
+  front: string;
+  /** AAAA, AAAA-MM ou AAAA-MM-JJ. */
+  date: string;
+  texte: string;
+  portee: string;
+  /** veille : repéré à la collecte ; modele : proposé de mémoire par Gemini ; moh : saisi à la main. */
+  origine: 'veille' | 'modele' | 'moh';
+  aVerifier: boolean;
+  sujetId: string | null;
+  sujetDisponible: boolean;
+  creeLe: string;
+  majLe: string;
+}
+
+export interface Precedents {
+  contenu: string;
+  modele: string;
+  creeLe: string;
 }
 
 export interface PageArticles {

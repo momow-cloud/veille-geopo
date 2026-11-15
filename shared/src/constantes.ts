@@ -39,7 +39,7 @@ export const TYPES_SOURCE = ['media', 'think-tank', 'institution', 'revue'] as c
 export const STATUTS_PIECE = ['idee', 'plan', 'redaction', 'publie'] as const;
 export type StatutPiece = (typeof STATUTS_PIECE)[number];
 
-export const ACTIONS_ATELIER = ['plan', 'contradiction', 'angles', 'angles-morts'] as const;
+export const ACTIONS_ATELIER = ['plan', 'contradiction', 'angles', 'angles-morts', 'precedents'] as const;
 export type ActionAtelier = (typeof ACTIONS_ATELIER)[number];
 
 export const LIBELLES_REGIONS: Record<Region, string> = {
@@ -76,4 +76,5 @@ export const LIBELLES_ACTIONS: Record<ActionAtelier, string> = {
   contradiction: 'Avocat du diable',
   angles: 'Angles peu traités',
   'angles-morts': 'Angles morts',
+  precedents: 'Précédents historiques',
 };

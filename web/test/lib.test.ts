@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { libelleJour, joursDepuis } from '../src/lib/dates';
+import { libelleDateJalon, libelleJour, joursDepuis } from '../src/lib/dates';
 import { nomFichier, pieceEnMarkdown } from '../src/lib/exportMarkdown';
 import { accrocheBriefing, rendreMarkdown } from '../src/lib/markdown';
 import { parametres } from '../src/services/api';
@@ -79,5 +79,14 @@ describe('accrocheBriefing', () => {
     const texte = accrocheBriefing('a '.repeat(200), 20);
     expect(texte.length).toBeLessThanOrEqual(20);
     expect(texte.endsWith('…')).toBe(true);
+  });
+});
+
+describe('libelleDateJalon', () => {
+  it('écrit la date à sa précision', () => {
+    expect(libelleDateJalon('2018')).toBe('2018');
+    expect(libelleDateJalon('2022-02')).toBe('février 2022');
+    expect(libelleDateJalon('2022-02-24')).toBe('24 février 2022');
+    expect(libelleDateJalon('2023-10-01')).toBe('1er octobre 2023');
   });
 });

@@ -48,3 +48,11 @@ jobs:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           # Facultatif : variable de dépôt pour changer de modèles sans toucher au code.
           GEMINI_MODELS: ${{ vars.GEMINI_MODELS }}
+      # Chronologie des grands dossiers : un passage par jour au plus (le script le vérifie).
+      - run: npm run jalons
+        continue-on-error: true
+        env:
+          VEILLE_API_URL: ${{ secrets.VEILLE_API_URL }}
+          VEILLE_INGEST_TOKEN: ${{ secrets.VEILLE_INGEST_TOKEN }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_MODELS: ${{ vars.GEMINI_MODELS }}

@@ -6,14 +6,20 @@
 
 ## Prochaine étape
 
-**Profondeur historique et liens entre événements (15/11, pistes proposées, rien de codé)** :
-1. Chronologie vivante des grands dossiers (table `jalons`, jalons marqués à la collecte,
-   jalons antérieurs saisis ou validés par MOH) ; 2. « Ça rappelle… » : précédents historiques
-   et où l'analogie casse, à la demande (détail d'un sujet + action d'atelier) ;
-   3. croisements entre grands dossiers ; 4. courbes d'attention 30/90 j et pics ;
-   5. échéances à venir extraites au tri ; 6. lecture hebdo de fond. Reco : 1 + 2 d'abord.
-   À trancher avec MOH : d'où vient l'histoire d'avant le 14/11/2026 (ses repères, propositions
-   Gemini à valider, ou exception API Wikipédia/Wikidata à la règle « RSS seulement »).
+**Chronologies des grands dossiers + « Ça rappelle… » (15/11, nuit, très très tard)** : **codé,
+testé, PAS déployé** (attend l'accord de MOH : `npm run deployer` applique la migration 0006 en
+prod, puis pousser pour que les workflows lancent `npm run jalons`). Après déploiement :
+1. sur l'Ukraine, « Proposer les jalons antérieurs » (premier vrai appel Gemini : qualité des
+   dates ? jalons inventés ?) ; MOH valide ou corrige ;
+2. « Ça rappelle… » sur 2 ou 3 sujets réels (`h` dans le fil) : précédents pertinents ou
+   convenus ? régler `promptPrecedents` ;
+3. le lendemain, journal de la collecte : ligne « Jalons depuis… » et jalons « veille » créés
+   (critères dans `CRITERES_JALON`, `shared/src/prompts.ts`).
+Suites possibles : outil MCP `lire_chronologie` ; croisements entre grands dossiers (un sujet
+rangé sous deux dossiers) ; courbes d'attention 30/90 j ; échéances à venir ; lecture hebdo.
+Décidé sans lui demander (à confirmer) : l'avant-novembre 2026 vient de ses jalons et des
+propositions de mémoire de Gemini marquées « à vérifier », **pas** d'API Wikipédia (règle
+« RSS seulement » gardée).
 
 **Grands dossiers en cours sur l'accueil (15/11, nuit, très tard)** : **déployé** (Worker
 `aec359c3`, le bundle servi contient la rubrique ; pas poussé). Revoir avec lui la liste `FRONTS` (affaires à ajouter ou
@@ -111,6 +117,19 @@ Hors du dossier `worker`, les commandes wrangler demandent `--name veille-geopo`
 
 ## Journal
 
+> **15 novembre 2026 (nuit, très très tard) — profondeur historique.** Demande de MOH : mieux
+> comprendre l'actualité avec du temps long et des liens entre événements. Migration 0006
+> (`jalons`, `precedents`, `meta`). **Chronologie** de chaque grand dossier, page
+> `/grands-dossiers/:id` (accueil, palette, sujet) : jalons « veille » (script quotidien
+> `npm run jalons`, `collector/src/chronologie.ts`, gardé à 20 h d'écart, ajouté aux deux
+> workflows), « toi » (saisie), « de mémoire » (Gemini, à vérifier jusqu'à validation).
+> **« Ça rappelle… »** en bas du suivi d'un sujet (touche `h`) : précédents, où l'analogie
+> casse, place dans la chronologie, analogie piège ; cache en base. Action d'atelier
+> « Précédents historiques ». Rattachement sujet → grands dossiers par `frontsDe`
+> (`shared/src/catalogue.ts`, même règle que la recherche). Vérifié en local (8788, données
+> d'essai retirées ensuite) : frise, étiquettes, « Voir le sujet », `h`, téléphone clair. Pas
+> de clé Gemini en local : appels réels non essayés. 116 tests verts, typecheck propre.
+
 > **15 novembre 2026 (nuit, très tard) — grands dossiers en cours.** Demande de MOH : un accès
 > aux affaires structurantes qui durent. Nouvelle famille du catalogue `fronts` (« Grands
 > dossiers en cours », en tête) : 11 cibles `FRONTS` dans `shared/src/catalogue.ts` avec un
@@ -132,16 +151,6 @@ Hors du dossier `worker`, les commandes wrangler demandent `--name veille-geopo`
 > fil terminal en casse normale, sans police machine. Vérifié en local : grand écran sombre,
 > téléphone clair, clic sur une région → fil filtré (26 articles = compte de la tuile).
 > 107 tests verts. Déployé avec l'accord de MOH (Worker `83887ad3`).
-
-> **15 novembre 2026 (nuit, fin) — fil terminal : clic, double-clic, « Voir l'original ».**
-> Demande de MOH. Clic sur une ligne : sélection et colonne de droite dépliée si elle était
-> repliée. Double-clic (ou `Entrée`) : sujet **en grand** à la place du fil (contenu centré,
-> 48 rem), `Échap` ou le bouton réduire pour revenir ; `j`/`k` marchent toujours. `o` ouvre
-> l'original (`Entrée` ne le fait plus). Dans la chronologie d'un sujet, un lien « Voir
-> l'original » apparaît au survol de chaque article (toujours visible sur écran tactile) ; le
-> bouton « Ouvrir » du détail s'appelle « Voir l'original ». État `detailAgrandi` dans
-> `useMiseEnPage`, non mémorisé. Aide `?` et README à jour. Vérifié en local à 1440 px (clic,
-> double-clic, Échap, survol). 105 tests verts. Déployé avec l'accord de MOH (Worker `ffcf3932`).
 
 ## Décisions (et pourquoi)
 

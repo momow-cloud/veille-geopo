@@ -1,5 +1,6 @@
 /** Échanges avec le Worker (l'API privée de l'app). */
-import type { Article, BriefingEntrant, Ingestion, SujetsEntrant } from '@veille/shared';
+import type { Article, BriefingEntrant, Ingestion, JalonsEntrant, SujetsEntrant } from '@veille/shared';
+import type { ContexteJalons } from './jalons.ts';
 import type { ContexteSujets } from './sujets.ts';
 
 export interface ConfigApi {
@@ -85,4 +86,12 @@ export async function envoyerSujets(config: ConfigApi, d: SujetsEntrant): Promis
     ecritures += r.ecritures;
   }
   return { ecritures };
+}
+
+export function lireContexteJalons(config: ConfigApi): Promise<ContexteJalons> {
+  return appeler(config, '/api/ingest/jalons');
+}
+
+export function envoyerJalons(config: ConfigApi, d: JalonsEntrant): Promise<unknown> {
+  return appeler(config, '/api/ingest/jalons', { method: 'POST', body: JSON.stringify(d) });
 }

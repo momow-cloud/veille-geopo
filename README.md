@@ -38,7 +38,7 @@ Coût : **0 €**, sans carte bancaire (GitHub, Cloudflare Workers + D1, Gemini 
 |---|---|
 | `config/sources.yaml` | La liste des sources. C'est le fichier que tu modifieras le plus. |
 | `shared/` | Modèle de données (zod), classement par région/thème, consignes envoyées à l'IA, client Gemini. Partagé par tout le reste. |
-| `collector/` | Scripts Node exécutés par GitHub Actions : collecte RSS (`main.ts`), regroupement en sujets (`regroupement.ts`) et briefing (`briefing.ts`). |
+| `collector/` | Scripts Node exécutés par GitHub Actions : collecte RSS (`main.ts`), regroupement en sujets (`regroupement.ts`), briefing (`briefing.ts`) et jalons des grands dossiers (`chronologie.ts`). |
 | `worker/` | Le Worker Cloudflare : API, authentification, base D1, serveur MCP. |
 | `web/` | La PWA : React 19, Vite, Tailwind 4. |
 | `.github/workflows/` | Collecte (toutes les 2 h), briefing (chaque matin), tests (à chaque push). |
@@ -251,7 +251,7 @@ Hermes peut ensuite, par exemple, t'envoyer le briefing sur Telegram chaque mati
 
 ### L'accueil
 
-L'app s'ouvre sur un écran de blocs : **Briefing** (sa première ligne), **À chaud** (les trois affaires les plus actives), **Le fil du jour** (le volume sur 24 h), puis les **grands dossiers en cours** (guerre en Ukraine, Gaza, Iran, Chine–États-Unis, Taïwan, Soudan, RDC, Sahel…, classés par activité sur 7 jours ; un appui ouvre le catalogue sur ce dossier, toute la période conservée ; la liste se règle dans `FRONTS`, `shared/src/catalogue.ts`), puis une tuile par **région du monde** et par **thème** avec le nombre d'articles des dernières 24 h (un appui ouvre le fil déjà filtré), tes **dossiers**, et les autres écrans. Sur ordinateur : `b`, `m` et `j` ouvrent les trois premiers blocs, `g` puis `h` ramène à l'accueil. Le fil est à l'adresse `/fil`.
+L'app s'ouvre sur un écran de blocs : **Briefing** (sa première ligne), **À chaud** (les trois affaires les plus actives), **Le fil du jour** (le volume sur 24 h), puis les **grands dossiers en cours** (guerre en Ukraine, Gaza, Iran, Chine–États-Unis, Taïwan, Soudan, RDC, Sahel…, classés par activité sur 7 jours ; un appui ouvre leur **chronologie**, voir plus bas ; la liste se règle dans `FRONTS`, `shared/src/catalogue.ts`), puis une tuile par **région du monde** et par **thème** avec le nombre d'articles des dernières 24 h (un appui ouvre le fil déjà filtré), tes **dossiers**, et les autres écrans. Sur ordinateur : `b`, `m` et `j` ouvrent les trois premiers blocs, `g` puis `h` ramène à l'accueil. Le fil est à l'adresse `/fil`.
 
 ### Du jour, du moment
 
@@ -266,6 +266,15 @@ Les filtres (régions, thèmes, dossier, recherche) s'appliquent aux trois. Les 
 ### Le tri géopolitique (faits divers, sport, culture…)
 
 À chaque collecte, Gemini (modèles *flash-lite*, quota séparé de celui du briefing) lit le titre et un court extrait des nouveaux articles des **médias** et écarte ce qui n'a pas de portée géopolitique : faits divers, sport, culture, people, consommation, incidents techniques sans enjeu de souveraineté. Les revues, think tanks et institutions sont gardés d'office. Un fait divers qui devient une affaire entre États (otage, journaliste détenu, boycott) est gardé, et dans le doute aussi. Les articles écartés ne sont **pas supprimés** : ils disparaissent du fil, des sujets, des compteurs et du briefing, et restent visibles dans **Écartés** (panneau de gauche sur ordinateur, « Filtres » sur téléphone) pour vérifier le tri. Un favori reste toujours visible. Sans clé Gemini, ou si le quota est épuisé, rien n'est écarté et le tri est retenté au passage suivant (200 articles par passage, les plus récents d'abord).
+
+### La profondeur historique : chronologies et précédents
+
+Chaque **grand dossier** (Ukraine, Gaza, Iran, Soudan…) a sa **chronologie** (`/grands-dossiers/…`, depuis l'accueil, la palette `⌘K` ou un sujet). Les jalons ont trois origines, signalées par une étiquette :
+- **veille** : une fois par jour, `npm run jalons` (après la collecte) soumet à Gemini les sujets repris par au moins deux sources de chaque dossier ; il ne garde que les tournants (accord, rupture, offensive majeure, décision inédite, changement de dirigeant…), deux au plus par dossier, souvent aucun. « Voir le sujet » rouvre les articles d'origine.
+- **toi** : « Ajouter un jalon » (`n`), à la date connue, pas plus précise (`2014`, `2014-03` ou `2014-03-18`).
+- **de mémoire** : « Proposer les jalons antérieurs » demande à Gemini, sans accès au web, 12 à 20 tournants depuis l'ouverture du dossier. Ils restent **à vérifier** (pastille ambre, filtre « N à vérifier ») jusqu'à ce que tu cliques « Vérifié » ; corrige ou supprime ceux qui sont faux.
+
+**« Ça rappelle… »** : en bas du suivi d'un sujet (touche `h` dans le fil sur ordinateur), Gemini propose 2 ou 3 précédents historiques — ce qui rapproche, **où l'analogie casse**, quoi surveiller —, situe l'événement dans la chronologie des grands dossiers concernés, et signale l'analogie piège. C'est de mémoire : à vérifier. La réponse est gardée en cache ; « Refaire » en demande une autre. Dans l'atelier, l'action **Précédents historiques** fait la même chose contre ta thèse.
 
 ### Le mode terminal (ordinateur)
 
@@ -300,6 +309,7 @@ En haut, une barre d'état indique l'heure de Paris, la santé des sources, l'an
 | `v` | Onglet suivant : du jour, du moment, tout |
 | `p` | Replier / déplier la colonne de droite |
 | `t` | Traduire en français titres et extraits (Gemini, mis en cache), ou revenir à l’original |
+| `h` | Ça rappelle… : précédents historiques du sujet sélectionné |
 | `/` | Chercher · `x` effacer les filtres · `r` actualiser |
 | `g` puis `h` `f` `c` `b` `d` `a` `n` `s` | Aller à l'accueil, au fil, au catalogue, au briefing, aux dossiers, à l'atelier, au carnet, aux sources |
 | `c` | Note rapide, de n'importe où |
@@ -314,6 +324,7 @@ En haut, une barre d'état indique l'heure de Paris, la santé des sources, l'an
 - **Avocat du diable** : les objections les plus sérieuses à ta thèse
 - **Angles peu traités**
 - **Angles morts** : ce qui manque, les biais de sources
+- **Précédents historiques** : un précédent qui appuie ta thèse, un qui la contredit, un inattendu, et la place de ton sujet dans la chronologie du grand dossier
 
 L'IA ne rédige pas à ta place. L'export Markdown (copier ou télécharger) ajoute la liste des sources et se colle dans n'importe quel outil de publication.
 
@@ -330,6 +341,7 @@ L'IA ne rédige pas à ta place. L'export Markdown (copier ou télécharger) ajo
 | Ajouter ou régler une cible du catalogue | `shared/src/catalogue.ts` (familles et mots-clés, FR + EN) |
 | Régler le regroupement en sujets | `shared/src/sujets.ts` (seuil, alias FR/EN) ; plafonds Gemini dans `collector/src/sujets.ts`. Essai sans rien écrire : `npm run sujets -- --a-sec` |
 | Changer le ton ou la structure du briefing, ou les actions de l'atelier | `shared/src/prompts.ts` |
+| Régler ce qui compte comme jalon d'un grand dossier | `CRITERES_JALON` et `promptJalons`, `shared/src/prompts.ts` ; plafonds dans `collector/src/jalons.ts`. Essai sans rien écrire : `npm run jalons -- --a-sec --forcer` |
 | Changer de modèle Gemini | `GEMINI_MODELS` dans `worker/wrangler.jsonc` (atelier) et la variable GitHub (briefing) |
 | Ajouter un outil MCP | une entrée dans `OUTILS`, `worker/src/mcp.ts` (schéma zod + fonction) |
 | Modifier la base | un nouveau fichier `worker/migrations/0003_….sql`, jamais modifier les précédents ; `npm run deployer` l'applique |

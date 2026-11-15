@@ -113,3 +113,41 @@ describe('tri', () => {
     expect(verdictsTri(plan, null)).toEqual([{ articleId: 'r1', horsChamp: false }]);
   });
 });
+
+describe('jalons des grands dossiers', async () => {
+  const { debutFenetre, planifierJalons, raisonDeSauterJalons } = await import('../src/jalons.ts');
+  const vide = { dernierPassage: null, recents: {}, dejaJalonnes: [] };
+
+  it('passe une fois par jour et relit au plus 96 h', () => {
+    const maintenant = new Date('2026-11-15T12:00:00Z');
+    expect(raisonDeSauterJalons(null, maintenant)).toBeNull();
+    expect(raisonDeSauterJalons('2026-11-15T02:00:00Z', maintenant)).toMatch(/10 h/);
+    expect(raisonDeSauterJalons('2026-11-14T12:00:00Z', maintenant)).toBeNull();
+    expect(debutFenetre('2026-11-14T12:00:00Z', maintenant)).toBe('2026-11-14T12:00:00Z');
+    expect(debutFenetre('2026-11-01T00:00:00Z', maintenant)).toBe('2026-11-11T12:00:00.000Z');
+  });
+
+  it('range sous chaque grand dossier les sujets repris par deux sources, sans les déjà jalonnés', () => {
+    const ctx = {
+      articles: [
+        art('a', 'rfi', 'Kyiv : accord de cessez-le-feu partiel', 1, { sujetId: 'a' }),
+        art('b', 'bbc', 'Ukraine and Russia agree partial truce', 2, { sujetId: 'a', apport: 'Signé à Istanbul' }),
+        art('c', 'rfi', 'Mali : la junte prolonge la transition', 1, { sujetId: 'c' }),
+        art('d', 'rfi', 'Mali : manifestations à Bamako', 2, { sujetId: 'c' }),
+        art('e', 'rfi', 'Drones iraniens livrés à la Russie pour l’Ukraine', 1, { sujetId: 'e' }),
+        art('f', 'dw', 'Iranian drones for Russia', 2, { sujetId: 'e' }),
+        art('g', 'dw', 'Vieux sujet ukrainien', -60, { sujetId: 'g' }),
+        art('h', 'bbc', 'Old Ukraine story', -59, { sujetId: 'g' }),
+      ],
+      sujets: [{ id: 'a', titre: 'Trêve partielle en Ukraine' }],
+    };
+    const fronts = planifierJalons(ctx, { ...vide, dejaJalonnes: ['f-iran:e'] }, h(0));
+    const ukraine = fronts.find((f) => f.id === 'f-ukraine');
+    expect(ukraine?.sujets.map((s) => s.id).sort()).toEqual(['a', 'e']);
+    expect(ukraine?.sujets.find((s) => s.id === 'a')).toMatchObject({ titre: 'Trêve partielle en Ukraine', nbSources: 2 });
+    expect(ukraine?.sujets.find((s) => s.id === 'a')?.articles[1]?.apport).toBe('Signé à Istanbul');
+    // Un seul source pour le Mali ; l'Iran déjà jalonné pour ce sujet.
+    expect(fronts.map((f) => f.id)).not.toContain('f-sahel');
+    expect(fronts.map((f) => f.id)).not.toContain('f-iran');
+  });
+});

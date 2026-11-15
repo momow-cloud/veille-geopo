@@ -555,3 +555,83 @@ describe('sujets', () => {
     expect((await requete('/api/ingest/sujets', json('POST', {}))).status).toBe(401);
   });
 });
+
+describe('chronologie des grands dossiers et précédents', () => {
+  const auth = { authorization: `Bearer ${JETON_INGEST}` };
+  const reponseGemini = (texte: string) => Response.json({ candidates: [{ content: { parts: [{ text: texte }] } }] });
+
+  it('le collecteur lit le contexte, enregistre les jalons et le passage', async () => {
+    const vide = (await (await requete('/api/ingest/jalons', { headers: auth })).json()) as any;
+    expect(vide).toEqual({ dernierPassage: null, recents: {}, dejaJalonnes: [] });
+
+    const r = await requete(
+      '/api/ingest/jalons',
+      json(
+        'POST',
+        {
+          passage: '2026-11-15T07:00:00.000Z',
+          jalons: [
+            { front: 'f-ukraine', date: '2026-11-14', texte: 'Accord de cessez-le-feu partiel', portee: 'Première trêve', sujetId: 'sujet-1' },
+            { front: 'f-inconnu', date: '2026-11-14', texte: 'Ignoré', sujetId: null },
+          ],
+        },
+        auth,
+      ),
+    );
+    expect(((await r.json()) as any).inseres).toBe(1);
+    const ctx = (await (await requete('/api/ingest/jalons', { headers: auth })).json()) as any;
+    expect(ctx.dernierPassage).toBe('2026-11-15T07:00:00.000Z');
+    expect(ctx.recents['f-ukraine']).toEqual([{ date: '2026-11-14', texte: 'Accord de cessez-le-feu partiel', aVerifier: false }]);
+    expect(ctx.dejaJalonnes).toEqual(['f-ukraine:sujet-1']);
+    expect((await requete('/api/ingest/jalons', json('POST', { passage: 'x', jalons: [{ front: 'f-ukraine', date: '14/11', texte: 'abc' }] }, auth))).status).toBe(400);
+  });
+
+  it('ajoute, valide, modifie et supprime des jalons ; les propositions restent à vérifier', async () => {
+    expect((await api('/fronts/f-nimporte/jalons')).statut).toBe(404);
+    const cree = await api('/fronts/f-ukraine/jalons', json('POST', { date: '2014-03', texte: 'Annexion de la Crimée' }));
+    expect(cree.statut).toBe(201);
+    expect(cree.corps.jalon).toMatchObject({ origine: 'moh', aVerifier: false, date: '2014-03' });
+    expect((await api('/fronts/f-ukraine/jalons', json('POST', { date: 'mars 2014', texte: 'Annexion' }))).statut).toBe(400);
+
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async () =>
+      reponseGemini('{"jalons":[{"date":"2022-02-24","texte":"Invasion à grande échelle","portee":"Fin de la guerre limitée au Donbass"},{"date":"vers 2015","texte":"illisible"}]}'),
+    );
+    const propose = await api('/fronts/f-ukraine/jalons/proposer', json('POST', {}));
+    expect(propose.statut).toBe(200);
+    expect(propose.corps.ajoutes).toBe(1);
+    expect(propose.corps.jalons.map((j: any) => j.date)).toEqual(['2022-02-24', '2014-03']);
+    const invasion = propose.corps.jalons[0];
+    expect(invasion).toMatchObject({ origine: 'modele', aVerifier: true });
+
+    const valide = await api(`/jalons/${invasion.id}`, json('PUT', { date: '2022-02-24', texte: invasion.texte, portee: invasion.portee, aVerifier: false }));
+    expect(valide.corps.jalon.aVerifier).toBe(false);
+    expect((await api('/jalons/comptes')).corps.comptes).toEqual({ 'f-ukraine': 2 });
+    expect((await api(`/jalons/${invasion.id}`, { method: 'DELETE' })).statut).toBe(200);
+    expect((await api('/fronts/f-ukraine/jalons')).corps.jalons).toHaveLength(1);
+  });
+
+  it('rattache un sujet à ses grands dossiers et met ses précédents en cache', async () => {
+    const a = await article('https://rfi.fr/kyiv', { titre: 'Frappes massives sur Kyiv', resume: 'Le réseau électrique visé.' });
+    const b = await article('https://bbc.co.uk/kyiv', { sourceId: 'bbc', titre: 'Kyiv hit by drones', publieLe: ilYa(0.5) });
+    const donnees = await jeuDeDonnees();
+    await ingerer({ ...donnees, articles: [a, b] });
+    await requete('/api/ingest/sujets', json('POST', { sujets: [{ id: a.id, titre: 'Frappes sur Kyiv' }], attributions: [{ articleId: a.id, sujetId: a.id }, { articleId: b.id, sujetId: a.id }] }, auth));
+    await api('/fronts/f-ukraine/jalons', json('POST', { date: '2022-10', texte: 'Première campagne contre le réseau électrique' }));
+
+    expect((await api(`/sujets/${a.id}`)).corps.fronts).toEqual([{ id: 'f-ukraine', libelle: 'Guerre en Ukraine' }]);
+    expect((await api(`/sujets/${a.id}/precedents`)).corps.precedents).toBeNull();
+
+    const espion = vi.spyOn(globalThis, 'fetch').mockImplementation(async (_e, init) => {
+      const corps = JSON.parse(String(init?.body));
+      // La chronologie du dossier est fournie au modèle.
+      expect(JSON.stringify(corps)).toContain('Première campagne contre le réseau électrique');
+      return reponseGemini('## Précédents\n### Blitz (1940-1941)\n- **Ce qui rapproche** : frappes sur l’arrière [a1]');
+    });
+    const genere = await api(`/sujets/${a.id}/precedents`, json('POST', {}));
+    expect(genere.statut).toBe(200);
+    expect(genere.corps.precedents.contenu).toContain('Blitz');
+    expect(genere.corps.precedents.contenu).toContain('(https://rfi.fr/kyiv)');
+    expect((await api(`/sujets/${a.id}/precedents`)).corps.precedents.contenu).toContain('Blitz');
+    expect(espion).toHaveBeenCalledTimes(1);
+  });
+});

@@ -13,7 +13,7 @@ import { depuis } from '@/lib/dates';
 import { accrocheBriefing } from '@/lib/markdown';
 import { api, type EtatGeneral, type VueFil } from '@/services/api';
 import type { Article, Briefing } from '@/services/types';
-import { useCatalogue, useFiltres, useInterface } from '@/stores';
+import { useFiltres, useInterface } from '@/stores';
 import { titreLigne } from '@/components/Sujet';
 
 export function Accueil() {
@@ -24,21 +24,18 @@ export function Accueil() {
   const [briefing, setBriefing] = useState<Briefing | null | undefined>(undefined);
   const [chaudes, setChaudes] = useState<Article[] | null>(null);
   const [comptesFronts, setComptesFronts] = useState<Record<string, number> | null>(null);
+  const [jalons, setJalons] = useState<Record<string, number>>({});
 
   useEffect(() => {
     api.etat().then(setEtat, () => {});
     api.briefing().then((r) => setBriefing(r.briefing), () => setBriefing(null));
     api.articles({ vue: 'moment' }).then((r) => setChaudes(r.articles.slice(0, 3)), () => setChaudes([]));
     api.comptesCatalogue(FRONTS.map((c) => ({ id: c.id, mots: c.mots }))).then((r) => setComptesFronts(r.comptes), () => setComptesFronts({}));
+    api.comptesJalons().then((r) => setJalons(r.comptes), () => {});
   }, []);
 
-  /** Ouvre un grand dossier sur la page Catalogue, sur toute la période conservée. */
-  function versFront(id: string) {
-    const catalogue = useCatalogue.getState();
-    catalogue.choisir([id]);
-    catalogue.definirPeriode('tout');
-    aller('/catalogue');
-  }
+  /** Ouvre un grand dossier : sa chronologie, et de là ses articles. */
+  const versFront = (id: string) => aller(`/grands-dossiers/${id}`);
 
   // Les plus actifs cette semaine d'abord ; ordre du catalogue tant que les comptes manquent.
   const fronts = [...FRONTS].sort((a, b) => (comptesFronts?.[b.id] ?? 0) - (comptesFronts?.[a.id] ?? 0));
@@ -109,7 +106,7 @@ export function Accueil() {
         </Bloc>
       </div>
 
-      <Rubrique titre="Grands dossiers en cours" aide="ce qui dure, classé par activité sur 7 jours" icone={<Hourglass size={16} />}>
+      <Rubrique titre="Grands dossiers en cours" aide="leur chronologie, classés par activité sur 7 jours" icone={<Hourglass size={16} />}>
         <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
           {fronts.map((c) => (
             <button
@@ -120,7 +117,10 @@ export function Accueil() {
             >
               <span className="min-w-0">
                 <span className="block text-[0.92rem] leading-snug font-medium text-encre">{c.libelle}</span>
-                <span className="mt-0.5 block text-[0.78rem] text-encre-3">depuis {c.depuis}</span>
+                <span className="mt-0.5 block text-[0.78rem] text-encre-3">
+                  depuis {c.depuis}
+                  {jalons[c.id] ? ` · ${jalons[c.id]} jalon${(jalons[c.id] ?? 0) > 1 ? 's' : ''}` : ''}
+                </span>
               </span>
               {comptesFronts && (
                 <span className={`shrink-0 text-right text-[0.8rem] tabular-nums ${comptesFronts[c.id] ? 'text-encre-2' : 'text-encre-3/60'}`} title="Articles des 7 derniers jours">

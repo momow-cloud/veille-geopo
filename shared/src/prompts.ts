@@ -102,6 +102,9 @@ ${texte}`;
   return { systeme, message, refs };
 }
 
+const CONSIGNE_COMPARAISON = `Exception à la règle sur les rappels historiques : on te demande des comparaisons, pas des récits. Il connaît les précédents : nomme-les, ne les raconte pas, va droit à la comparaison.
+Tu réponds de mémoire, sans accès au web : aucun chiffre, aucune citation, aucune date au jour près pour un précédent si tu n'en es pas certain ; marque « (à vérifier) » ce qui l'est.`;
+
 const CONSIGNES_ATELIER: Record<ActionAtelier, string> = {
   plan: `Propose 2 plans possibles et contrastés (pas des variantes cosmétiques) pour l'analyse, chacun en 3 ou 4 parties avec une phrase de problématique.
 Pour chaque partie : l'idée directrice en une ligne et les références qui l'appuient. Signale la partie la plus fragile de chaque plan.`,
@@ -111,6 +114,11 @@ Pour chacune : l'argument, ce qui l'appuie dans les extraits (références) ou e
 Pour chaque angle : la question en une ligne, pourquoi il est sous-exploité, et quel type de données ou de source permettrait de le traiter.`,
   'angles-morts': `Relis la thèse, les notes et le brouillon. Liste ce qui manque : acteurs absents, hypothèses implicites, faits contradictoires dans les extraits, risques de biais (sources d'un seul camp, d'une seule langue…), chiffres à vérifier.
 Sois direct et concret, une ligne par point.`,
+  precedents: `Éprouve sa thèse par l'histoire. Propose 3 précédents : un qui l'appuie, un qui la contredit, un inattendu (autre région ou autre époque, même mécanisme).
+Pour chacun, un titre ### « Nom (année ou période) » puis : ce qui rapproche, où l'analogie casse, ce que ça implique pour sa thèse (la renforcer, la nuancer, la reformuler).
+Si une chronologie de dossier est fournie, dis en deux ou trois lignes où se place son sujet dans cette séquence.
+Termine par une ligne « Analogie piège » : celle qu'on lui opposera ou qu'il serait tenté de faire, et pourquoi elle trompe.
+${CONSIGNE_COMPARAISON}`,
 };
 
 export function promptAtelier(options: {
@@ -120,6 +128,8 @@ export function promptAtelier(options: {
   brouillon: string;
   notes: string[];
   articles: ArticleContexte[];
+  /** Chronologies des grands dossiers concernés (action « précédents »). */
+  chronologies?: ChronologieContexte[];
 }): PromptBriefing {
   const { texte, refs } = blocArticles(options.articles);
   const systeme = `${PROFIL_LECTEUR}
@@ -142,7 +152,7 @@ ${options.notes.length ? options.notes.map((n) => `- ${n.replace(/\n+/g, ' ')}`)
 ${options.brouillon.trim() ? options.brouillon.trim().slice(0, 8000) : '(vide)'}
 
 ## Articles sélectionnés
-${texte || '(aucun)'}`;
+${texte || '(aucun)'}${options.chronologies?.length ? `\n\n## Chronologie des grands dossiers concernés\n${blocChronologies(options.chronologies)}` : ''}`;
   return { systeme, message, refs };
 }
 
@@ -500,4 +510,203 @@ export function lireReponseTraduction(texte: string, prompt: PromptTraduction): 
     sortie.set(id, { titre: titre.slice(0, 400), resume: typeof t.resume === 'string' ? t.resume.trim().slice(0, 700) : '' });
   }
   return sortie;
+}
+
+// ── Profondeur historique : jalons des grands dossiers, précédents ──────
+
+export interface JalonContexte {
+  date: string;
+  texte: string;
+  /** Proposé de mémoire par le modèle, pas encore validé par le lecteur. */
+  aVerifier?: boolean;
+}
+
+/** Chronologie d'un grand dossier, envoyée au modèle comme repère. */
+export interface ChronologieContexte {
+  libelle: string;
+  depuis?: string | undefined;
+  jalons: JalonContexte[];
+}
+
+export const ligneJalon = (j: JalonContexte) => `- ${j.date} : ${j.texte}${j.aVerifier ? ' (non vérifié)' : ''}`;
+
+function blocChronologies(chronologies: ChronologieContexte[]): string {
+  return chronologies
+    .map((c) => `### ${c.libelle}${c.depuis ? ` (depuis ${c.depuis})` : ''}\n${c.jalons.length ? c.jalons.map(ligneJalon).join('\n') : '(aucun jalon enregistré)'}`)
+    .join('\n\n');
+}
+
+const CRITERES_JALON = `Un jalon est un tournant qu'on garderait dans une chronologie du dossier relue dans cinq ans : accord, cessez-le-feu ou rupture de négociation ; offensive majeure, prise ou perte d'une ville clé ; sanction, mesure ou décision inédite ; élection, chute ou changement de dirigeant ; premier recours à une arme, à un moyen ou à un acteur ; revirement d'une puissance. Ne sont PAS des jalons : déclarations sans suite, combats et frappes ordinaires, rencontres de routine, menaces, analyses, rumeurs.`;
+
+export interface SujetPourJalon {
+  id: string;
+  titre: string;
+  nbSources: number;
+  articles: (ArticleSujet & { apport?: string | null })[];
+}
+
+export interface FrontAJuger {
+  id: string;
+  libelle: string;
+  depuis?: string | undefined;
+  /** Derniers jalons connus (pour la continuité et pour éviter les doublons). */
+  recents: JalonContexte[];
+  sujets: SujetPourJalon[];
+}
+
+export interface PromptJalons {
+  systeme: string;
+  message: string;
+  /** F1 → id du grand dossier, S1 → id du sujet. */
+  refsFronts: Map<string, string>;
+  refsSujets: Map<string, string>;
+}
+
+export interface JalonPropose {
+  front: string;
+  sujetId: string | null;
+  date: string;
+  texte: string;
+  portee: string;
+}
+
+/**
+ * Un appel par jour : parmi les sujets récents de chaque grand dossier, ceux qui méritent une
+ * ligne datée dans sa chronologie. Zéro est la réponse normale.
+ */
+export function promptJalons(fronts: FrontAJuger[]): PromptJalons {
+  const refsFronts = new Map<string, string>();
+  const refsSujets = new Map<string, string>();
+  const refDeSujet = new Map<string, string>();
+  const blocs = fronts.map((f, i) => {
+    const refF = `F${i + 1}`;
+    refsFronts.set(refF, f.id);
+    const sujets = f.sujets.map((s) => {
+      let ref = refDeSujet.get(s.id);
+      if (!ref) {
+        ref = `S${refDeSujet.size + 1}`;
+        refDeSujet.set(s.id, ref);
+        refsSujets.set(ref, s.id);
+      }
+      const lignes = s.articles.map((a) => `  - (${a.source}, ${a.publieLe.slice(0, 10)}) ${a.titre}${a.apport ? ` — neuf : ${a.apport}` : ''}`);
+      return `[${ref}] ${s.titre} (${s.nbSources} sources)\n${lignes.join('\n')}`;
+    });
+    return `## [${refF}] ${f.libelle}${f.depuis ? ` (depuis ${f.depuis})` : ''}
+Derniers jalons connus :
+${f.recents.length ? f.recents.map(ligneJalon).join('\n') : '(aucun)'}
+Sujets de ces derniers jours :
+${sujets.join('\n')}`;
+  });
+
+  const systeme = `Tu tiens la chronologie de grands dossiers géopolitiques pour un analyste confirmé.
+${CRITERES_JALON}
+Pour chaque dossier, retiens parmi les sujets proposés seulement ceux qui marquent un tournant. Zéro est la réponse la plus fréquente ; deux au plus par dossier. Ne reprends pas un événement déjà présent dans les derniers jalons. Un sujet sans rapport réel avec le dossier (mot-clé trompeur) est ignoré.
+Pour chaque jalon :
+- "date" : date de l'événement lui-même au format AAAA-MM-JJ, déduite des articles ;
+- "texte" : le fait, en une phrase factuelle de 160 caractères au plus, sans adjectif de jugement ;
+- "portee" : 140 caractères au plus, ce que ça change par rapport aux jalons précédents (rupture, accélération, retour en arrière, première) ; "" si rien de sûr.
+N'invente rien qui ne soit dans les articles.
+Réponds uniquement en JSON, sans texte autour : {"jalons":[{"dossier":"F1","sujet":"S4","date":"2026-11-14","texte":"…","portee":"…"}]} — liste vide s'il n'y a aucun tournant.`;
+  return { systeme, message: blocs.join('\n\n'), refsFronts, refsSujets };
+}
+
+const DATE_JALON = /^\d{4}(-(0[1-9]|1[0-2])(-(0[1-9]|[12]\d|3[01]))?)?$/;
+
+function lireListeJson(texte: string, cle: string): Record<string, unknown>[] | null {
+  const debut = texte.search(/[[{]/);
+  const fin = Math.max(texte.lastIndexOf('}'), texte.lastIndexOf(']'));
+  if (debut < 0 || fin <= debut) return null;
+  const brut = analyserJson(texte.slice(debut, fin + 1));
+  const liste = Array.isArray(brut) ? brut : (brut as Record<string, unknown> | undefined)?.[cle];
+  return Array.isArray(liste) ? (liste.filter((x) => x && typeof x === 'object') as Record<string, unknown>[]) : null;
+}
+
+const chaine = (v: unknown, max: number) => (typeof v === 'string' ? v.trim().replace(/\s+/g, ' ').slice(0, max) : '');
+
+/** Jalons lisibles et rattachés à un dossier connu ; null si la réponse est illisible. */
+export function lireReponseJalons(texte: string, prompt: PromptJalons): JalonPropose[] | null {
+  const liste = lireListeJson(texte, 'jalons');
+  if (!liste) return null;
+  const sortie: JalonPropose[] = [];
+  for (const j of liste) {
+    const front = typeof j.dossier === 'string' ? prompt.refsFronts.get(j.dossier.trim()) : undefined;
+    const date = chaine(j.date, 10);
+    const t = chaine(j.texte, 300);
+    if (!front || !DATE_JALON.test(date) || t.length < 3) continue;
+    const sujetId = typeof j.sujet === 'string' ? (prompt.refsSujets.get(j.sujet.trim()) ?? null) : null;
+    sortie.push({ front, sujetId, date, texte: t, portee: chaine(j.portee, 300) });
+  }
+  return sortie;
+}
+
+export interface PromptPropositions {
+  systeme: string;
+  message: string;
+}
+
+/**
+ * Jalons antérieurs à la veille, proposés de mémoire (sans accès au web) : le lecteur les
+ * vérifie un par un, ils restent marqués « à vérifier » jusque-là.
+ */
+export function promptPropositionsJalons(front: { libelle: string; depuis?: string | undefined; mots?: string[] | undefined }, connus: JalonContexte[]): PromptPropositions {
+  const systeme = `Tu proposes à un analyste géopolitique confirmé les jalons de la chronologie du dossier « ${front.libelle} »${front.depuis ? `, ouvert en ${front.depuis}` : ''}, jusqu'à ta connaissance la plus récente. Il vérifiera chaque ligne : tu n'as pas accès au web, tu réponds de mémoire.
+${CRITERES_JALON}
+Règles :
+- 12 à 20 jalons, seulement des tournants. Un ou deux antécédents antérieurs à l'ouverture du dossier si, et seulement si, ils sont indispensables pour en comprendre la logique.
+- "date" à la précision dont tu es certain : AAAA-MM-JJ, sinon AAAA-MM, sinon AAAA. Ne simule jamais la précision.
+- Un fait dont tu n'es pas sûr ne figure pas. Aucun chiffre approximatif présenté comme exact.
+- "texte" : le fait, 160 caractères au plus, factuel. "portee" : 140 caractères au plus, ce que ça a changé dans la dynamique du dossier.
+- Ne reprends pas les jalons déjà enregistrés ci-dessous.
+Réponds uniquement en JSON, sans texte autour : {"jalons":[{"date":"2022-02","texte":"…","portee":"…"}]}`;
+  const message = `## Dossier
+${front.libelle}${front.mots?.length ? `\nMots-clés de suivi : ${front.mots.map((m) => m.replace(/"/g, '')).join(', ')}` : ''}
+
+## Jalons déjà enregistrés
+${connus.length ? connus.map(ligneJalon).join('\n') : '(aucun)'}`;
+  return { systeme, message };
+}
+
+export function lireReponsePropositions(texte: string): { date: string; texte: string; portee: string }[] | null {
+  const liste = lireListeJson(texte, 'jalons');
+  if (!liste) return null;
+  return liste
+    .map((j) => ({ date: chaine(j.date, 10), texte: chaine(j.texte, 300), portee: chaine(j.portee, 300) }))
+    .filter((j) => DATE_JALON.test(j.date) && j.texte.length >= 3)
+    .slice(0, 30);
+}
+
+
+/** « Ça rappelle… » : précédents d'un sujet, et sa place dans la chronologie des grands dossiers. */
+export function promptPrecedents(options: {
+  titre: string;
+  articles: (ArticleContexte & { apport?: string | null })[];
+  chronologies: ChronologieContexte[];
+}): PromptBriefing {
+  const { texte, refs } = blocArticles(options.articles.map((a) => ({ ...a, resume: a.apport ? `${a.resume} [neuf : ${a.apport}]` : a.resume })));
+  const avecChrono = options.chronologies.length > 0;
+  const systeme = `${PROFIL_LECTEUR}
+
+${CONSIGNE_COMPARAISON}
+
+Il lit un événement en cours et veut le situer dans le temps long, pour mieux l'analyser. Structure attendue, en Markdown, sans autre titre ni préambule :
+## Précédents
+2 ou 3 précédents, du plus éclairant au moins éclairant. Cherche le mécanisme commun (rapport de force, logique d'acteur, séquence), y compris dans d'autres régions ou d'autres époques. Évite l'analogie de commentateur évidente, sauf pour la démonter. Pour chacun, un titre ### « Nom (année ou période) » puis :
+- **Ce qui rapproche** : le mécanisme commun, une ou deux lignes.
+- **Où l'analogie casse** : la différence qui compte le plus.
+- **À surveiller** : l'indicateur concret que le précédent invite à suivre.
+${
+    avecChrono
+      ? `## Dans la chronologie du dossier
+Situe l'événement par rapport aux jalons fournis : continuité, rupture, accélération, retour en arrière. Cite les jalons par leur date. Trois à cinq lignes. Un jalon « non vérifié » ne peut pas porter seul un raisonnement.
+`
+      : ''
+  }## L'analogie piège
+Une ou deux lignes : l'analogie qu'on lira partout et pourquoi elle trompe. Omets la section si aucune ne s'impose.`;
+  const message = `## Événement
+${options.titre}
+
+## Articles
+${texte || '(aucun)'}
+${avecChrono ? `\n## Chronologie des grands dossiers concernés\n${blocChronologies(options.chronologies)}` : ''}`;
+  return { systeme, message, refs };
 }

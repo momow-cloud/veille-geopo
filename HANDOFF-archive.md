@@ -2,6 +2,16 @@
 
 > Notes sorties de HANDOFF.md, la plus récente en haut. Ne pas lire en entier : grep, puis sed.
 
+> **15 novembre 2026 (nuit, fin) — fil terminal : clic, double-clic, « Voir l'original ».**
+> Demande de MOH. Clic sur une ligne : sélection et colonne de droite dépliée si elle était
+> repliée. Double-clic (ou `Entrée`) : sujet **en grand** à la place du fil (contenu centré,
+> 48 rem), `Échap` ou le bouton réduire pour revenir ; `j`/`k` marchent toujours. `o` ouvre
+> l'original (`Entrée` ne le fait plus). Dans la chronologie d'un sujet, un lien « Voir
+> l'original » apparaît au survol de chaque article (toujours visible sur écran tactile) ; le
+> bouton « Ouvrir » du détail s'appelle « Voir l'original ». État `detailAgrandi` dans
+> `useMiseEnPage`, non mémorisé. Aide `?` et README à jour. Vérifié en local à 1440 px (clic,
+> double-clic, Échap, survol). 105 tests verts. Déployé avec l'accord de MOH (Worker `ffcf3932`).
+
 > **15 novembre 2026 (nuit, suite) — terminal : défilement réparé, traduction à la demande.**
 > Bug : la grille du mode terminal n'avait pas de hauteur de ligne fixée ; la ligne grandissait
 > avec le contenu, `overflow-hidden` coupait tout, donc ni le fil ni le détail ne défilaient et la

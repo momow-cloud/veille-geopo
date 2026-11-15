@@ -18,6 +18,7 @@
     "collecter": "npm run collecter -w collector --",
     "briefing": "npm run briefing -w collector --",
     "sujets": "npm run sujets -w collector --",
+    "jalons": "npm run jalons -w collector --",
     "test": "npm run test -w shared && npm run test -w collector && npm run test -w worker && npm run test -w web",
     "typecheck": "npm run typecheck -w shared && npm run typecheck -w collector && npm run typecheck -w worker && npm run typecheck -w web",
     "deployer": "npm run build -w web && npm run deployer -w worker"
