@@ -1,25 +1,27 @@
 /** Structure de l'app : barre d'onglets en bas sur téléphone, colonne latérale sur grand écran. */
-import { Activity, Crosshair, FileText, FolderKanban, Newspaper, PenLine } from 'lucide-react';
+import { Activity, Crosshair, FileText, FolderKanban, House, Newspaper, PenLine } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { Link, useLocation } from 'wouter';
 import { Palette } from './Palette';
 import { BarreEtat, RaccourcisGlobaux } from './Terminal';
 
+// `mobile` : présent dans la barre du bas du téléphone (cinq au plus ; le reste est sur l'accueil).
 const ONGLETS = [
-  { href: '/', libelle: 'Fil', icone: Newspaper, actif: (p: string) => p === '/' },
-  { href: '/catalogue', libelle: 'Catalogue', icone: Crosshair, actif: (p: string) => p.startsWith('/catalogue') },
-  { href: '/briefing', libelle: 'Briefing', icone: FileText, actif: (p: string) => p.startsWith('/briefing') },
-  { href: '/dossiers', libelle: 'Dossiers', icone: FolderKanban, actif: (p: string) => p.startsWith('/dossiers') },
-  { href: '/atelier', libelle: 'Atelier', icone: PenLine, actif: (p: string) => p.startsWith('/atelier') },
-  { href: '/sources', libelle: 'Sources', icone: Activity, actif: (p: string) => p.startsWith('/sources') },
+  { href: '/', libelle: 'Accueil', icone: House, mobile: true, actif: (p: string) => p === '/' },
+  { href: '/fil', libelle: 'Fil', icone: Newspaper, mobile: true, actif: (p: string) => p === '/fil' },
+  { href: '/briefing', libelle: 'Briefing', icone: FileText, mobile: true, actif: (p: string) => p.startsWith('/briefing') },
+  { href: '/dossiers', libelle: 'Dossiers', icone: FolderKanban, mobile: true, actif: (p: string) => p.startsWith('/dossiers') },
+  { href: '/atelier', libelle: 'Atelier', icone: PenLine, mobile: true, actif: (p: string) => p.startsWith('/atelier') },
+  { href: '/catalogue', libelle: 'Catalogue', icone: Crosshair, mobile: false, actif: (p: string) => p.startsWith('/catalogue') },
+  { href: '/sources', libelle: 'Sources', icone: Activity, mobile: false, actif: (p: string) => p.startsWith('/sources') },
 ];
 
 export function Coquille({ children }: { children: ReactNode }) {
   const [chemin] = useLocation();
-  // L'éditeur d'analyse profite de toute la largeur sur grand écran.
-  const large = /^\/atelier\/(?!carnet$)[^/]+$/.test(chemin);
+  // L'accueil et l'éditeur d'analyse profitent de toute la largeur sur grand écran.
+  const large = chemin === '/' || /^\/atelier\/(?!carnet$)[^/]+$/.test(chemin);
   // Le fil et le catalogue, en mode terminal, occupent tout l'écran.
-  const pleinEcran = chemin === '/' || chemin === '/catalogue';
+  const pleinEcran = chemin === '/fil' || chemin === '/catalogue';
   return (
     <div className="min-h-dvh lg:flex lg:pt-8">
       <a href="#contenu" className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:rounded-lg focus:bg-surface focus:p-2">
@@ -65,7 +67,7 @@ export function Coquille({ children }: { children: ReactNode }) {
         className="fixed inset-x-0 bottom-0 z-30 border-t border-trait bg-fond/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-md lg:hidden"
       >
         <ul className="mx-auto flex max-w-lg">
-          {ONGLETS.map(({ href, libelle, icone: Icone, actif }) => (
+          {ONGLETS.filter((o) => o.mobile).map(({ href, libelle, icone: Icone, actif }) => (
             <li key={href} className="flex-1">
               <Link
                 href={href}

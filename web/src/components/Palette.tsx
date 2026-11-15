@@ -48,7 +48,7 @@ function PaletteOuverte({ fermer, ouvrirAide }: { fermer: () => void; ouvrirAide
   const commandes = useMemo<Commande[]>(() => {
     const versFil = (modif: () => void) => () => {
       modif();
-      aller('/');
+      aller('/fil');
     };
     const texte = saisie.trim();
     const libres: Commande[] =
@@ -79,7 +79,8 @@ function PaletteOuverte({ fermer, ouvrirAide }: { fermer: () => void; ouvrirAide
 
     return [
       ...libres,
-      { id: 'nav-fil', groupe: 'Aller à', libelle: 'Fil', raccourci: 'g f', action: () => aller('/') },
+      { id: 'nav-accueil', groupe: 'Aller à', libelle: 'Accueil', raccourci: 'g h', action: () => aller('/') },
+      { id: 'nav-fil', groupe: 'Aller à', libelle: 'Fil', raccourci: 'g f', action: () => aller('/fil') },
       { id: 'nav-briefing', groupe: 'Aller à', libelle: 'Briefing du jour', raccourci: 'g b', action: () => aller('/briefing') },
       { id: 'nav-dossiers', groupe: 'Aller à', libelle: 'Dossiers', raccourci: 'g d', action: () => aller('/dossiers') },
       { id: 'nav-atelier', groupe: 'Aller à', libelle: 'Atelier : analyses', raccourci: 'g a', action: () => aller('/atelier') },

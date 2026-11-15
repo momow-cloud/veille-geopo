@@ -17,13 +17,14 @@ export function RaccourcisGlobaux() {
   const libre = panneau === null;
 
   function focaliserRecherche() {
-    if (chemin !== '/') aller('/');
-    setTimeout(() => window.dispatchEvent(new Event(EVENEMENT_RECHERCHE)), chemin === '/' ? 0 : 80);
+    if (chemin !== '/fil') aller('/fil');
+    setTimeout(() => window.dispatchEvent(new Event(EVENEMENT_RECHERCHE)), chemin === '/fil' ? 0 : 80);
   }
 
   useRaccourcis([
     { touches: 'mod+k', dansLesChamps: true, action: () => (panneau === 'palette' ? fermer() : ouvrir('palette')) },
-    { touches: 'g f', actif: libre, action: () => aller('/') },
+    { touches: 'g h', actif: libre, action: () => aller('/') },
+    { touches: 'g f', actif: libre, action: () => aller('/fil') },
     { touches: 'g b', actif: libre, action: () => aller('/briefing') },
     { touches: 'g d', actif: libre, action: () => aller('/dossiers') },
     { touches: 'g a', actif: libre, action: () => aller('/atelier') },
@@ -57,6 +58,7 @@ const SECTIONS: [string, [string, string][]][] = [
   [
     'Aller à',
     [
+      ['g h', 'Accueil'],
       ['g f', 'Fil'],
       ['g b', 'Briefing'],
       ['g d', 'Dossiers'],
@@ -64,6 +66,14 @@ const SECTIONS: [string, [string, string][]][] = [
       ['g n', 'Carnet de notes'],
       ['g c', 'Catalogue'],
       ['g s', 'Sources'],
+    ],
+  ],
+  [
+    'Sur l’accueil',
+    [
+      ['b', 'Briefing'],
+      ['m', 'À chaud : les affaires en cours'],
+      ['j', 'Le fil du jour'],
     ],
   ],
   [
@@ -135,26 +145,27 @@ export function BarreEtat() {
   const ancienne = etat?.derniereCollecte ? Date.now() - new Date(etat.derniereCollecte).getTime() > 4 * 3_600_000 : false;
 
   return createPortal(
-    <div className="fixed inset-x-0 top-0 z-40 hidden h-8 items-center gap-5 border-b border-trait bg-surface-2/95 px-4 font-mono text-[0.72rem] text-encre-2 backdrop-blur lg:flex">
-      <span className="font-semibold text-encre tabular-nums">{heure} PARIS</span>
+    <div className="fixed inset-x-0 top-0 z-40 hidden h-8 items-center gap-5 border-b border-trait bg-surface-2/95 px-4 text-[0.76rem] text-encre-2 backdrop-blur lg:flex">
+      <span className="font-semibold text-encre tabular-nums">{heure}</span>
       {etat && (
         <>
           <Link href="/sources" className="flex items-center gap-1.5 hover:text-encre">
             <Pastille etat={etat.sources.panne > 0 ? 'panne' : etat.sources.vide > 0 ? 'vide' : 'ok'} />
-            {etat.sources.ok} OK · {etat.sources.vide} SILENC. · {etat.sources.panne} PANNE
+            {etat.sources.ok} sources ok{etat.sources.vide > 0 && ` · ${etat.sources.vide} silencieuse${etat.sources.vide > 1 ? 's' : ''}`}
+            {etat.sources.panne > 0 && ` · ${etat.sources.panne} en panne`}
           </Link>
-          <span className={ancienne ? 'text-attention' : ''}>COLLECTE {depuis(etat.derniereCollecte).toUpperCase()}</span>
-          <span className="tabular-nums">{etat.articles24h} ART. / 24 H</span>
+          <span className={ancienne ? 'text-attention' : ''}>Collecte {depuis(etat.derniereCollecte)}</span>
+          <span className="tabular-nums">{etat.articles24h} articles en 24 h</span>
           <Link href="/briefing" className={etat.briefingDuJour ? 'text-ok hover:underline' : 'text-encre-3 hover:underline'}>
-            BRIEFING {etat.briefingDuJour ? 'PRÊT' : 'EN ATTENTE'}
+            Briefing {etat.briefingDuJour ? 'prêt' : 'en attente'}
           </Link>
         </>
       )}
       <button onClick={() => ouvrir('palette')} className="ml-auto flex items-center gap-1.5 hover:text-encre">
-        <kbd className="touche">{MOD} K</kbd> COMMANDES
+        <kbd className="touche">{MOD} K</kbd> Commandes
       </button>
       <button onClick={() => ouvrir('aide')} className="flex items-center gap-1.5 hover:text-encre">
-        <kbd className="touche">?</kbd> AIDE
+        <kbd className="touche">?</kbd> Aide
       </button>
     </div>,
     document.body,

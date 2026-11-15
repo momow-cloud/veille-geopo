@@ -70,3 +70,18 @@ export function rendreMarkdown(source: string): string {
   fermerListe();
   return html.join('\n');
 }
+
+/** Première phrase utile d'un briefing en Markdown (sans titres ni balises). */
+export function accrocheBriefing(contenu: string, max = 220): string {
+  const ligne =
+    contenu
+      .split('\n')
+      .map((l) => l.trim())
+      .find((l) => l && !l.startsWith('#') && !/^[-*_]{3,}$/.test(l)) ?? '';
+  const texte = ligne
+    .replace(/^[-*>]\s+/, '')
+    .replace(/\[([^\]]+)\]\([^)]*\)/g, '$1')
+    .replace(/[*_`]/g, '')
+    .trim();
+  return texte.length > max ? `${texte.slice(0, max - 1).trimEnd()}…` : texte;
+}

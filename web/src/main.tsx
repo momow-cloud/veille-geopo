@@ -8,6 +8,7 @@ import { Briefing } from '@/pages/Briefing';
 import { Catalogue } from '@/pages/Catalogue';
 import { Connexion } from '@/pages/Connexion';
 import { DossierPage, Dossiers } from '@/pages/Dossiers';
+import { Accueil } from '@/pages/Accueil';
 import { Fil } from '@/pages/Fil';
 import { Sources } from '@/pages/Sources';
 import { api, quandDeconnecte } from '@/services/api';
@@ -32,7 +33,8 @@ function App() {
   return (
     <Coquille>
       <Switch>
-        <Route path="/" component={Fil} />
+        <Route path="/" component={Accueil} />
+        <Route path="/fil" component={Fil} />
         <Route path="/briefing">{() => <Briefing />}</Route>
         <Route path="/briefing/:date">{(p) => <Briefing date={p.date} />}</Route>
         <Route path="/dossiers" component={Dossiers} />

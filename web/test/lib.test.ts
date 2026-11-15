@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { libelleJour, joursDepuis } from '../src/lib/dates';
 import { nomFichier, pieceEnMarkdown } from '../src/lib/exportMarkdown';
-import { rendreMarkdown } from '../src/lib/markdown';
+import { accrocheBriefing, rendreMarkdown } from '../src/lib/markdown';
 import { parametres } from '../src/services/api';
 import type { Article, Piece } from '../src/services/types';
 
@@ -68,5 +68,16 @@ describe('joursDepuis', () => {
     expect(joursDepuis('2026-11-13T11:00:00Z', t)).toBe(1);
     expect(joursDepuis('2026-11-09T12:00:00Z', t)).toBe(5);
     expect(joursDepuis('2026-11-15T12:00:00Z', t)).toBe(0);
+  });
+});
+
+describe('accrocheBriefing', () => {
+  it('prend la première ligne de texte, sans titres ni balises', () => {
+    expect(accrocheBriefing('# Briefing\n\n---\n- **Ukraine** : le [plan](https://x.fr) avance.\nSuite')).toBe('Ukraine : le plan avance.');
+  });
+  it('coupe proprement les lignes trop longues', () => {
+    const texte = accrocheBriefing('a '.repeat(200), 20);
+    expect(texte.length).toBeLessThanOrEqual(20);
+    expect(texte.endsWith('…')).toBe(true);
   });
 });

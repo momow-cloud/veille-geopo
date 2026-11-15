@@ -249,6 +249,10 @@ Hermes peut ensuite, par exemple, t'envoyer le briefing sur Telegram chaque mati
 
 ## 6. Utilisation au quotidien
 
+### L'accueil
+
+L'app s'ouvre sur un écran de blocs : **Briefing** (sa première ligne), **À chaud** (les trois affaires les plus actives), **Le fil du jour** (le volume sur 24 h), puis une tuile par **région du monde** et par **thème** avec le nombre d'articles des dernières 24 h (un appui ouvre le fil déjà filtré), tes **dossiers**, et les autres écrans. Sur ordinateur : `b`, `m` et `j` ouvrent les trois premiers blocs, `g` puis `h` ramène à l'accueil. Le fil est à l'adresse `/fil`.
+
 ### Du jour, du moment
 
 Le fil a trois onglets, sur téléphone comme sur ordinateur (touche `v` pour passer de l'un à l'autre) :
@@ -297,7 +301,7 @@ En haut, une barre d'état indique l'heure de Paris, la santé des sources, l'an
 | `p` | Replier / déplier la colonne de droite |
 | `t` | Traduire en français titres et extraits (Gemini, mis en cache), ou revenir à l’original |
 | `/` | Chercher · `x` effacer les filtres · `r` actualiser |
-| `g` puis `f` `c` `b` `d` `a` `n` `s` | Aller au fil, au catalogue, au briefing, aux dossiers, à l'atelier, au carnet, aux sources |
+| `g` puis `h` `f` `c` `b` `d` `a` `n` `s` | Aller à l'accueil, au fil, au catalogue, au briefing, aux dossiers, à l'atelier, au carnet, aux sources |
 | `c` | Note rapide, de n'importe où |
 | `?` | Liste complète des raccourcis |
 

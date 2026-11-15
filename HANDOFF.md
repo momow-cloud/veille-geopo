@@ -6,6 +6,10 @@
 
 ## Prochaine étape
 
+**Accueil en blocs + terminal adouci (15/11, nuit, tard)** : commité, **pas déployé**. À
+déployer si MOH valide ; puis recueillir son avis (blocs qui manquent, ordre, « moins
+agressif » suffisant ou à pousser sur le fil terminal lui-même : lignes, contrastes).
+
 **Fil terminal (15/11, nuit, fin) : clic = détail à droite, double-clic / `Entrée` = en grand,
 « Voir l'original » au survol** : **déployé** (Worker `ffcf3932`, le bundle servi contient
 « Voir l'original » ; pas poussé). MOH l'essaie en prod ; vérifier aussi le thème clair.
@@ -94,6 +98,19 @@ Hors du dossier `worker`, les commandes wrangler demandent `--name veille-geopo`
 
 ## Journal
 
+> **15 novembre 2026 (nuit, tard) — écran d'accueil en blocs, terminal adouci.** Demande de
+> MOH : un accueil où l'on appuie pour aller où l'on veut, et un terminal moins agressif.
+> `/` est maintenant `pages/Accueil.tsx` ; le fil passe à **`/fil`** (Coquille, palette, `/`,
+> `g f` suivis ; `g h` = accueil). Blocs : Briefing (accroche = 1re ligne, `accrocheBriefing`
+> dans `lib/markdown.ts`, testée), À chaud (3 premières affaires de la vue « moment »), Fil du
+> jour ; tuiles Régions et Thèmes (compte 24 h de `/api/etat`, un appui = fil remis à zéro puis
+> filtré, vue « du jour ») ; Mes dossiers ; Aussi (Dossiers, Catalogue, Atelier, Carnet,
+> Sources). Barre du bas du téléphone : Accueil, Fil, Briefing, Dossiers, Atelier (Catalogue et
+> Sources sur l'accueil et dans la colonne latérale). Adouci : barre d'état et intitulés du
+> fil terminal en casse normale, sans police machine. Vérifié en local : grand écran sombre,
+> téléphone clair, clic sur une région → fil filtré (26 articles = compte de la tuile).
+> 107 tests verts. Commité, **pas déployé**.
+
 > **15 novembre 2026 (nuit, fin) — fil terminal : clic, double-clic, « Voir l'original ».**
 > Demande de MOH. Clic sur une ligne : sélection et colonne de droite dépliée si elle était
 > repliée. Double-clic (ou `Entrée`) : sujet **en grand** à la place du fil (contenu centré,
@@ -117,15 +134,6 @@ Hors du dossier `worker`, les commandes wrangler demandent `--name veille-geopo`
 > avec une traduction factice (pas de clé Gemini en local) : desktop sombre, mobile clair.
 > 105 tests verts. Déployé avec l'accord de MOH (Worker `cd5764bd`, 0005 appliquée) ; pas
 > encore appelé en prod (il faut la session de MOH).
-
-> **15 novembre 2026 (nuit) — premier dossier par le MCP, outil `supprimer_dossier`.** Le
-> connecteur rafraîchi expose bien `creer_dossier` : dossier « [ESSAI] Iran–Golfe : détroits et
-> bases américaines » créé en prod (id `a2332cd3…`), 30 articles rattachés à la lecture. Bruit
-> dû aux mots-clés trop larges : « tanker » (Mississippi, flotte fantôme russe), « pétrolier »
-> (blocus de Cuba), « Gardiens de la révolution » (Lahav 433). À la demande de MOH, ajout de
-> `supprimer_dossier` (titre exact exigé en confirmation, notes gardées et détachées, annotation
-> MCP `destructiveHint`). 103 tests verts, typecheck propre. Déployé (Worker `3cb2ccd1`, `/mcp`
-> répond 401 sans jeton) et poussé avec l'accord de MOH ; pas encore appelé en prod.
 
 ## Décisions (et pourquoi)
 

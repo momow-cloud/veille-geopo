@@ -184,8 +184,8 @@ function FiltresActifs({ etat }: { etat: EtatGeneral | null }) {
         </button>
       ))}
       {puces.length > 3 && <span className="font-mono text-xs text-encre-3">+{puces.length - 3}</span>}
-      <button onClick={f.reinitialiser} className="shrink-0 font-mono text-[0.7rem] text-encre-3 hover:text-encre" title="Effacer les filtres (x)">
-        EFFACER
+      <button onClick={f.reinitialiser} className="shrink-0 text-[0.75rem] text-encre-3 hover:text-encre" title="Effacer les filtres (x)">
+        Effacer
       </button>
     </div>
   );
@@ -211,7 +211,7 @@ function ListeDense({
   let jourPrecedent = '';
 
   if (fil.erreur && fil.articles.length === 0) return <p className="p-6 text-sm text-panne">{fil.erreur}</p>;
-  if (fil.chargement && fil.articles.length === 0) return <p className="p-6 font-mono text-xs text-encre-3">CHARGEMENT…</p>;
+  if (fil.chargement && fil.articles.length === 0) return <p className="p-6 text-sm text-encre-3">Chargement…</p>;
   if (fil.articles.length === 0)
     return (
       <p className="p-6 text-sm text-encre-3">
@@ -240,12 +240,12 @@ function ListeDense({
         return (
           <Fragment key={a.id}>
             {moment && i === 0 && (
-              <div className="sticky top-0 z-10 border-b border-trait bg-surface-2/95 px-3 py-1 font-mono text-[0.68rem] font-semibold tracking-wider text-encre-3 uppercase backdrop-blur">
-                Affaires en cours · les plus actives sur 72 h
+              <div className="sticky top-0 z-10 border-b border-trait bg-surface-2/95 px-3 py-1 text-[0.75rem] font-semibold text-encre-3 backdrop-blur">
+                Affaires en cours, les plus actives sur 72 h
               </div>
             )}
             {separateur && (
-              <div className="sticky top-0 z-10 border-b border-trait bg-surface-2/95 px-3 py-1 font-mono text-[0.68rem] font-semibold tracking-wider text-encre-3 uppercase backdrop-blur">
+              <div className="sticky top-0 z-10 border-b border-trait bg-surface-2/95 px-3 py-1 text-[0.75rem] font-semibold text-encre-3 backdrop-blur">
                 {libelleJour(a.publieLe)}
               </div>
             )}
@@ -269,7 +269,7 @@ function ListeDense({
               <span className="truncate text-[0.88rem] text-encre" title={traduits.de(a.id) ? a.titre : undefined}>
                 {a.sujet ? titreLigne(a) : (traduits.de(a.id)?.titre ?? a.titre)}
               </span>
-              <span className="flex items-center gap-1.5 font-mono text-[0.68rem] text-encre-3 uppercase">
+              <span className="flex items-center gap-1.5 text-[0.74rem] text-encre-3">
                 {a.favori && <Bookmark size={11} className="text-accent" fill="currentColor" aria-label="favori" />}
                 {!moment && duree > 0 && (
                   <span className="text-accent" title={`Affaire suivie depuis ${duree} jour${duree > 1 ? 's' : ''} (voir « Du moment »)`}>
@@ -296,7 +296,7 @@ function ListeDense({
         );
       })}
       <div ref={sentinelle} className="h-px" />
-      {fil.chargement && <p className="p-3 font-mono text-xs text-encre-3">CHARGEMENT…</p>}
+      {fil.chargement && <p className="p-3 text-sm text-encre-3">Chargement…</p>}
     </div>
   );
 }
@@ -372,7 +372,7 @@ function Detail({
     <aside className="relative min-w-0 overflow-y-auto bg-surface px-7 py-6" aria-label="Sujet sélectionné">
       {boutonReplier}
       <div className={agrandi ? 'mx-auto max-w-3xl' : ''}>
-      <div className="pr-16 font-mono text-[0.7rem] tracking-wide text-encre-3 uppercase">
+      <div className="pr-16 text-[0.8rem] text-encre-3">
         {article.sujet ? (
           <>
             <span className="font-semibold text-encre-2">{article.sujet.nbSources} sources</span> · {article.sujet.nbArticles} articles · depuis {depuis(article.sujet.debut)}
@@ -417,7 +417,7 @@ function Detail({
 
       {notes.length > 0 && (
         <section className="mt-8">
-          <h3 className="font-mono text-[0.68rem] font-semibold tracking-wider text-encre-3 uppercase">Tes notes · {notes.length}</h3>
+          <h3 className="text-[0.8rem] font-semibold text-encre-3">Tes notes · {notes.length}</h3>
           <ul className="mt-2 space-y-2">
             {notes.map((n) => (
               <li key={n.id} className="border-l-2 border-accent pl-3 font-texte text-[0.95rem] leading-relaxed">
@@ -450,7 +450,7 @@ function PanneauFiltresTerminal({ etat }: { etat: EtatGeneral | null }) {
   );
 
   const titre = (t: string, aide?: string) => (
-    <h2 className="mt-4 mb-1 flex items-baseline justify-between px-2 font-mono text-[0.66rem] font-semibold tracking-wider text-encre-3 uppercase first:mt-0">
+    <h2 className="mt-4 mb-1 flex items-baseline justify-between px-2 text-[0.74rem] font-semibold text-encre-3 first:mt-0">
       {t} {aide && <span className="font-normal normal-case">{aide}</span>}
     </h2>
   );
@@ -465,7 +465,7 @@ function PanneauFiltresTerminal({ etat }: { etat: EtatGeneral | null }) {
         <button
           onClick={() => setOuverts((o) => ({ ...o, [cle]: !o[cle] }))}
           aria-expanded={ouvert}
-          className="flex w-full items-center gap-1 px-2 font-mono text-[0.66rem] font-semibold tracking-wider text-encre-3 uppercase hover:text-encre"
+          className="flex w-full items-center gap-1 px-2 text-[0.74rem] font-semibold text-encre-3 hover:text-encre"
         >
           <ChevronRight size={12} className={`transition-transform ${ouvert ? 'rotate-90' : ''}`} />
           {t}

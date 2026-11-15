@@ -2,6 +2,15 @@
 
 > Notes sorties de HANDOFF.md, la plus récente en haut. Ne pas lire en entier : grep, puis sed.
 
+> **15 novembre 2026 (nuit) — premier dossier par le MCP, outil `supprimer_dossier`.** Le
+> connecteur rafraîchi expose bien `creer_dossier` : dossier « [ESSAI] Iran–Golfe : détroits et
+> bases américaines » créé en prod (id `a2332cd3…`), 30 articles rattachés à la lecture. Bruit
+> dû aux mots-clés trop larges : « tanker » (Mississippi, flotte fantôme russe), « pétrolier »
+> (blocus de Cuba), « Gardiens de la révolution » (Lahav 433). À la demande de MOH, ajout de
+> `supprimer_dossier` (titre exact exigé en confirmation, notes gardées et détachées, annotation
+> MCP `destructiveHint`). 103 tests verts, typecheck propre. Déployé (Worker `3cb2ccd1`, `/mcp`
+> répond 401 sans jeton) et poussé avec l'accord de MOH ; pas encore appelé en prod.
+
 > **15 novembre 2026 (soir) — le MCP crée et modifie les dossiers.** « Reprends » : prod saine
 > par le MCP (54 sources ok, briefing du 15/11 fait, **0 dossier**) ; le `curl` direct au Worker
 > est refusé par le réseau du conteneur cloud, le MCP sert de vérification. Ajout dans
