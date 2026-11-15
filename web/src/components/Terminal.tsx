@@ -75,6 +75,7 @@ const SECTIONS: [string, [string, string][]][] = [
       ['f', 'Favori'],
       ['n', 'Noter une idée sur l’article'],
       ['a', 'Ajouter à une analyse'],
+      ['t', 'Traduire en français (titre et extrait), ou revenir à l’original'],
       ['v', 'Vue suivante : du jour, du moment, tout'],
       ['p', 'Replier / déplier la colonne de droite'],
       ['x', 'Effacer les filtres'],

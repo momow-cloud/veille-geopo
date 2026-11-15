@@ -3,6 +3,7 @@ import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import type { Cible } from '@veille/shared/catalogue';
 import type { FiltresFil, VueFil } from '@/services/api';
+import type { Traduction } from '@/services/types';
 
 // ── Session ───────────────────────────────────────────────────────────
 
@@ -130,6 +131,28 @@ interface EtatMiseEnPage {
 
 export const useMiseEnPage = create<EtatMiseEnPage>()(
   persist((set) => ({ detailReplie: false, basculerDetail: () => set((e) => ({ detailReplie: !e.detailReplie })) }), { name: 'veille.mise-en-page' }),
+);
+
+// ── Traduction en français (mode mémorisé sur l'appareil, traductions gardées pour la session) ──
+
+interface EtatTraductions {
+  actif: boolean;
+  /** id → traduction ; null : déjà en français. */
+  cache: Record<string, Traduction | null>;
+  basculer: () => void;
+  ajouter: (t: Record<string, Traduction | null>) => void;
+}
+
+export const useTraductions = create<EtatTraductions>()(
+  persist(
+    (set) => ({
+      actif: false,
+      cache: {},
+      basculer: () => set((e) => ({ actif: !e.actif })),
+      ajouter: (t) => set((e) => ({ cache: { ...e.cache, ...t } })),
+    }),
+    { name: 'veille.traduction', partialize: ({ actif }) => ({ actif }) },
+  ),
 );
 
 // ── Catalogue : cibles choisies et cibles personnelles (mémorisées sur l'appareil) ──

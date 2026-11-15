@@ -6,6 +6,11 @@
 
 ## Prochaine étape
 
+**Terminal (15/11, nuit) : défilement réparé et traduction à la demande, sur `main`, pas
+déployé.** MOH lance `npm run deployer` (applique la migration 0005), puis essaie `t` sur un
+article anglais en prod : vérifier la qualité de la traduction (`promptTraduction`) et que le
+quota lite tient. Suites possibles du terminal, à voir avec lui.
+
 **Outil MCP `supprimer_dossier` (15/11, nuit) : déployé et poussé** (version Worker `3cb2ccd1`).
 Reste à rafraîchir le connecteur `veille` (Réglages → Connecteurs) et ouvrir une nouvelle session.
 Ensuite, supprimer le dossier d'essai « [ESSAI] Iran–Golfe… » s'il ne sert plus (ou le garder
@@ -85,6 +90,19 @@ Hors du dossier `worker`, les commandes wrangler demandent `--name veille-geopo`
 
 ## Journal
 
+> **15 novembre 2026 (nuit, suite) — terminal : défilement réparé, traduction à la demande.**
+> Bug : la grille du mode terminal n'avait pas de hauteur de ligne fixée ; la ligne grandissait
+> avec le contenu, `overflow-hidden` coupait tout, donc ni le fil ni le détail ne défilaient et la
+> suite (pagination) ne se chargeait jamais. Correctif `grid-rows-[minmax(0,1fr)]` (fil et
+> Catalogue) + chargement de la suite au défilement en plus de la sentinelle (vérifié : 30 → 117
+> lignes en vue « Tout » ; « Du moment » reste plafonné à 60 affaires, exprès). Traduction :
+> touche `t` / bouton « Traduire » (détail du terminal, carte mobile), mode global mémorisé ;
+> traduit titre et extrait (jamais le texte intégral) des articles hors sujet, et les titres de
+> la chronologie d'un sujet. `POST /api/traductions` (40 ids max, lots groupés côté front),
+> modèles lite d'abord, cache en D1 (migration **0005**, table `traductions`). Vérifié en local
+> avec une traduction factice (pas de clé Gemini en local) : desktop sombre, mobile clair.
+> 105 tests verts. **Pas déployé** : la migration 0005 part avec `npm run deployer`.
+
 > **15 novembre 2026 (nuit) — premier dossier par le MCP, outil `supprimer_dossier`.** Le
 > connecteur rafraîchi expose bien `creer_dossier` : dossier « [ESSAI] Iran–Golfe : détroits et
 > bases américaines » créé en prod (id `a2332cd3…`), 30 articles rattachés à la lecture. Bruit
@@ -102,19 +120,6 @@ Hors du dossier `worker`, les commandes wrangler demandent `--name veille-geopo`
 > insensibles à la casse, `actif:false` pour la mise en sommeil ; validation par `dossierSchema`).
 > Pas d'outil de suppression, exprès. Correctif au passage : `heureParis` lisait NaN sous Node 22
 > (ICU écrit « 06 h ») ; passe par `formatToParts` + `hourCycle: 'h23'`. 102 tests verts.
-
-> **15 novembre 2026 (fin de matinée) — rattrapage du briefing.** « Reprends et améliore ».
-> Constat à 11 h par le MCP : aucun briefing du 15/11 ; `gh run list` : le cron Briefing de
-> 5 h 20 UTC n'avait pas démarré, et la collecte « toutes les 2 h » n'a tourné
-> qu'à 1 h 55 et 9 h 25 UTC en planifié. Correctif : `collector/src/creneau.ts`
-> (`raisonDeSauter` : déjà fait, avant 6 h Paris, ou Worker sans le champ), option
-> `briefing --si-absent`, étape ajoutée en fin de `collecte.yml` (continue-on-error), champ
-> `dernierBriefing` dans `contexteBriefing`. 101 tests verts, typecheck propre. Déployé et
-> poussé avec l'accord de MOH ; en fait le cron n'avait pas sauté mais démarré à 12 h 49 UTC
-> (briefing du 15/11 bon, `gemini-3.8-flash`), d'où `--si-absent` aussi sur le planifié.
-> Les liens Reuters du briefing pointent vers news.google.com (redirection) : acceptable. Crisis Group : la prod lit encore
-> le flux direct (« vide ») jusqu'à la prochaine collecte après le commit `2350437`, normal.
-> 0 dossier en prod : le briefing reste générique tant que l'étape « dossiers » n'est pas faite.
 
 ## Décisions (et pourquoi)
 

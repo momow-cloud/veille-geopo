@@ -2,6 +2,19 @@
 
 > Notes sorties de HANDOFF.md, la plus récente en haut. Ne pas lire en entier : grep, puis sed.
 
+> **15 novembre 2026 (fin de matinée) — rattrapage du briefing.** « Reprends et améliore ».
+> Constat à 11 h par le MCP : aucun briefing du 15/11 ; `gh run list` : le cron Briefing de
+> 5 h 20 UTC n'avait pas démarré, et la collecte « toutes les 2 h » n'a tourné
+> qu'à 1 h 55 et 9 h 25 UTC en planifié. Correctif : `collector/src/creneau.ts`
+> (`raisonDeSauter` : déjà fait, avant 6 h Paris, ou Worker sans le champ), option
+> `briefing --si-absent`, étape ajoutée en fin de `collecte.yml` (continue-on-error), champ
+> `dernierBriefing` dans `contexteBriefing`. 101 tests verts, typecheck propre. Déployé et
+> poussé avec l'accord de MOH ; en fait le cron n'avait pas sauté mais démarré à 12 h 49 UTC
+> (briefing du 15/11 bon, `gemini-3.8-flash`), d'où `--si-absent` aussi sur le planifié.
+> Les liens Reuters du briefing pointent vers news.google.com (redirection) : acceptable. Crisis Group : la prod lit encore
+> le flux direct (« vide ») jusqu'à la prochaine collecte après le commit `2350437`, normal.
+> 0 dossier en prod : le briefing reste générique tant que l'étape « dossiers » n'est pas faite.
+
 > **15 novembre 2026 (suite) — sources via Google News, inspirées de World Monitor.** MOH a
 > demandé ce qui existe déjà : World Monitor (koala73/worldmonitor, AGPL-3.0, très suivi) est le plus
 > proche (tableau de bord de crises, carte, ~700 flux). Son MCP et son API exigent une clé « pro » :

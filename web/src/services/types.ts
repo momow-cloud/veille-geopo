@@ -126,3 +126,8 @@ export interface DetailPiece {
   notes: Note[];
   ia: SortieIa[];
 }
+
+export interface Traduction {
+  titre: string;
+  resume: string;
+}

@@ -294,6 +294,7 @@ En haut, une barre d'état indique l'heure de Paris, la santé des sources, l'an
 | `1` … `9` | Filtrer par le dossier n° (même touche pour retirer) |
 | `v` | Onglet suivant : du jour, du moment, tout |
 | `p` | Replier / déplier la colonne de droite |
+| `t` | Traduire en français titres et extraits (Gemini, mis en cache), ou revenir à l’original |
 | `/` | Chercher · `x` effacer les filtres · `r` actualiser |
 | `g` puis `f` `c` `b` `d` `a` `n` `s` | Aller au fil, au catalogue, au briefing, aux dossiers, à l'atelier, au carnet, aux sources |
 | `c` | Note rapide, de n'importe où |

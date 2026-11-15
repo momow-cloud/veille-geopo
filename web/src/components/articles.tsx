@@ -1,9 +1,10 @@
 /** Carte d'article et actions associées (favori, note, ajout à une pièce). */
 import { LIBELLES_REGIONS, type Region } from '@veille/shared/constantes';
-import { Bookmark, FilePlus2, Layers, Lock, NotebookPen, Plus } from 'lucide-react';
+import { Bookmark, FilePlus2, Languages, Layers, Lock, NotebookPen, Plus } from 'lucide-react';
 import { useState } from 'react';
 import { heureDe, joursDepuis } from '@/lib/dates';
 import { useChargement } from '@/lib/hooks';
+import { basculerTraduction, useTraduits } from '@/lib/traduction';
 import { api } from '@/services/api';
 import type { Article } from '@/services/types';
 import { signaler, signalerErreur } from '@/stores';
@@ -13,6 +14,9 @@ import { Feuille } from './ui';
 export function CarteArticle({ article, surChangement, compacte = false }: { article: Article; surChangement?: (a: Article) => void; compacte?: boolean }) {
   const [favori, setFavori] = useState(article.favori);
   const [feuille, setFeuille] = useState<'note' | 'piece' | 'sujet' | null>(null);
+  // Le titre d'un sujet et son « neuf » sont déjà en français : on ne traduit que l'article seul.
+  const traduits = useTraduits([article.sujet ? undefined : article.id]);
+  const traduction = article.sujet ? undefined : traduits.de(article.id);
 
   async function basculerFavori() {
     const nouveau = !favori;
@@ -43,7 +47,7 @@ export function CarteArticle({ article, surChangement, compacte = false }: { art
         )}
       </div>
       <a href={article.url} target="_blank" rel="noopener noreferrer" className="block after:absolute after:inset-0 after:content-['']">
-        <h3 className="font-texte text-[1.06rem] leading-snug font-semibold tracking-[-0.005em] text-encre">{titreLigne(article)}</h3>
+        <h3 className="font-texte text-[1.06rem] leading-snug font-semibold tracking-[-0.005em] text-encre">{traduction?.titre ?? titreLigne(article)}</h3>
       </a>
       {article.sujet?.dernierApport ? (
         <p className="mt-1.5 line-clamp-3 text-[0.92rem] leading-relaxed text-encre-2">
@@ -51,7 +55,7 @@ export function CarteArticle({ article, surChangement, compacte = false }: { art
           {article.sujet.dernierApport}
         </p>
       ) : (
-        !compacte && article.resume && <p className="mt-1.5 line-clamp-3 text-[0.92rem] leading-relaxed text-encre-2">{article.resume}</p>
+        !compacte && article.resume && <p className="mt-1.5 line-clamp-3 text-[0.92rem] leading-relaxed text-encre-2">{traduction?.resume || article.resume}</p>
       )}
       <div className="relative z-10 mt-1 flex items-center justify-between">
         <div className="flex min-w-0 gap-1.5 overflow-hidden">
@@ -72,6 +76,15 @@ export function CarteArticle({ article, surChangement, compacte = false }: { art
           ))}
         </div>
         <div className="-mr-2 flex shrink-0">
+          <button
+            className={`bouton-icone ${traduits.actif ? 'text-accent' : ''}`}
+            onClick={basculerTraduction}
+            aria-pressed={traduits.actif}
+            aria-label={traduits.actif ? 'Revenir aux titres originaux' : 'Traduire en français'}
+            title={traduits.actif ? 'Traduction active (tout le fil)' : 'Traduire en français'}
+          >
+            <Languages size={19} />
+          </button>
           <button className="bouton-icone" onClick={() => setFeuille('note')} aria-label="Noter une idée sur cet article" title="Noter une idée">
             <NotebookPen size={19} />
           </button>

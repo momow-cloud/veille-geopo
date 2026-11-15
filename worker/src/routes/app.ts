@@ -8,9 +8,12 @@ import {
   dossierSchema,
   ErreurGemini,
   lireModeles,
+  lireReponseTraduction,
+  MODELES_TRADUCTION,
   noteSchema,
   pieceSchema,
   promptAtelier,
+  promptTraduction,
   resoudreReferences,
   type ActionAtelier,
 } from '@veille/shared';
@@ -18,6 +21,7 @@ import { connexion, deconnexion, etatSession, exigerSession } from '../auth.ts';
 import { articlesParIds, compterCibles, HEURES_JOUR, lireSujet, listerArticles, listerMoment, marquerFavori } from '../db/articles.ts';
 import * as atelier from '../db/atelier.ts';
 import { datesBriefings, etatGeneral, exporter, lireBriefing, listerSources } from '../db/lecture.ts';
+import { enregistrerTraductions, preparerTraductions } from '../db/traductions.ts';
 import type { Contexte } from '../env.ts';
 
 export const app = new Hono<Contexte>();
@@ -103,6 +107,37 @@ app.post('/articles/:id/favori', async (c) => {
   const corps = (await c.req.json().catch(() => ({}))) as { favori?: unknown };
   const ok = await marquerFavori(c.env.DB, c.req.param('id'), corps.favori === true);
   return ok ? c.json({ ok: true }) : c.json({ erreur: 'article introuvable' }, 404);
+});
+
+// Traduction en français, à la demande : titre et extrait seulement, mise en cache en base.
+// Réponse : id → { titre, resume }, ou null si l'article est déjà en français.
+app.post('/traductions', async (c) => {
+  const corps = (await c.req.json().catch(() => ({}))) as { ids?: unknown };
+  if (!Array.isArray(corps.ids)) return c.json({ erreur: 'ids attendus' }, 400);
+  const ids = [...new Set(corps.ids.filter((x): x is string => typeof x === 'string' && x.length <= 64))].slice(0, 40);
+  const db = c.env.DB;
+  const { connues, aFaire } = await preparerTraductions(db, ids);
+  if (aFaire.length === 0) return c.json({ traductions: connues });
+  if (!c.env.GEMINI_API_KEY) return c.json({ erreur: 'GEMINI_API_KEY n’est pas configurée sur le Worker.' }, 503);
+
+  const prompt = promptTraduction(aFaire);
+  try {
+    const { texte, modele } = await appelerGemini({
+      cle: c.env.GEMINI_API_KEY,
+      modeles: [...new Set([...MODELES_TRADUCTION, ...lireModeles(c.env.GEMINI_MODELS)])],
+      systeme: prompt.systeme,
+      message: prompt.message,
+      temperature: 0.1,
+      maxSortie: 4096,
+      json: true,
+    });
+    const nouvelles = lireReponseTraduction(texte, prompt);
+    await enregistrerTraductions(db, nouvelles, modele);
+    return c.json({ traductions: { ...connues, ...Object.fromEntries(nouvelles) } });
+  } catch (e) {
+    const message = e instanceof ErreurGemini ? e.message : 'Erreur inattendue pendant l’appel à Gemini.';
+    return c.json({ erreur: message }, 502);
+  }
 });
 
 // ── Sources, briefings, export ────────────────────────────────────────

@@ -2,7 +2,7 @@
  * Tous les appels réseau de l'app passent par ici. Un écran n'appelle jamais fetch.
  */
 import type { ActionAtelier, DossierEntrant, NoteEntrante, PieceEntrante } from '@veille/shared';
-import type { Article, Briefing, DetailPiece, DetailSujet, Dossier, Note, PageArticles, Piece, SortieIa, Source } from './types';
+import type { Article, Briefing, DetailPiece, DetailSujet, Dossier, Note, PageArticles, Piece, SortieIa, Source, Traduction } from './types';
 
 export interface EtatGeneral {
   maintenant: string;
@@ -94,6 +94,8 @@ export const api = {
     ids.length ? appel<{ articles: Article[] }>(`/articles/par-ids?ids=${ids.join(',')}`) : Promise.resolve({ articles: [] }),
   favori: (id: string, favori: boolean) => appel(`/articles/${id}/favori`, envoyer('POST', { favori })),
   sujet: (id: string) => appel<DetailSujet>(`/sujets/${id}`),
+  /** Titre et extrait traduits en français (null : déjà en français). Mis en cache côté Worker. */
+  traductions: (ids: string[]) => appel<{ traductions: Record<string, Traduction | null> }>('/traductions', envoyer('POST', { ids })),
   /** Volume de chaque cible du catalogue sur 7 jours. */
   comptesCatalogue: (cibles: { id: string; mots?: string[] | undefined; regions?: string[] | undefined; themes?: string[] | undefined }[]) =>
     appel<{ comptes: Record<string, number> }>('/catalogue/comptes', envoyer('POST', { cibles })),

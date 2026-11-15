@@ -114,7 +114,7 @@ export function Catalogue() {
 
   if (grand)
     return (
-      <div className="grid h-[calc(100dvh-2rem)] grid-cols-[minmax(20rem,26rem)_minmax(0,1fr)] overflow-hidden">
+      <div className="grid h-[calc(100dvh-2rem)] grid-rows-[minmax(0,1fr)] grid-cols-[minmax(20rem,26rem)_minmax(0,1fr)] overflow-hidden">
         <aside className="flex min-h-0 flex-col border-r border-trait" aria-label="Cibles">
           {panneauCibles}
         </aside>

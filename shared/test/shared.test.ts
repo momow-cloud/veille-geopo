@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
+  lireReponseTraduction,
+  promptTraduction,
   appelerGemini,
   classer,
   extrait,
@@ -325,5 +327,21 @@ describe('catalogue', () => {
     const { requeteFts } = await import('../src/texte.ts');
     expect(new Set(CATALOGUE.map((c) => c.id)).size).toBe(CATALOGUE.length);
     for (const c of CATALOGUE) for (const m of c.mots ?? []) expect(requeteFts(m.includes(' ') ? `"${m}"` : m), `${c.id} : ${m}`).not.toBeNull();
+  });
+});
+
+describe('traduction', () => {
+  it('relie les références aux articles et ignore les entrées vides ou inventées', () => {
+    const prompt = promptTraduction([
+      { id: 'x1', titre: 'NATO summit', resume: 'Leaders meet.' },
+      { id: 'x2', titre: 'Gaza truce', resume: '' },
+    ]);
+    expect(prompt.message).toContain('"ref":"a2"');
+    const r = lireReponseTraduction(
+      'Voici : {"traductions":[{"ref":"a1","titre":"Sommet de l’OTAN","resume":"Les dirigeants se réunissent."},{"ref":"a2","titre":""},{"ref":"a9","titre":"Inventé"}]}',
+      prompt,
+    );
+    expect([...r]).toEqual([['x1', { titre: 'Sommet de l’OTAN', resume: 'Les dirigeants se réunissent.' }]]);
+    expect(lireReponseTraduction('pas de json', prompt).size).toBe(0);
   });
 });

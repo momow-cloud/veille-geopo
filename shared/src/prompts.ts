@@ -444,3 +444,60 @@ export function lireReponseTri(texte: string, prompt: PromptTri): Set<string> | 
   }
   return ids;
 }
+
+// ── Traduction à la demande ─────────────────────────────────────────────
+
+/** Modèles « lite » d'abord (quota séparé), puis les autres en secours. */
+export const MODELES_TRADUCTION = ['gemini-3.5-flash-lite', 'gemini-3.1-flash-lite', 'gemini-3.6-flash'];
+
+export interface ArticleATraduire {
+  id: string;
+  titre: string;
+  /** Extrait du flux, jamais le texte intégral. */
+  resume: string;
+}
+
+export interface Traduction {
+  titre: string;
+  resume: string;
+}
+
+export interface PromptTraduction {
+  systeme: string;
+  message: string;
+  /** a1 → id de l'article. */
+  refs: Map<string, string>;
+}
+
+/** Traduit en français le titre et l'extrait (≤ 600 caractères) d'articles en langue étrangère. */
+export function promptTraduction(articles: ArticleATraduire[]): PromptTraduction {
+  const refs = new Map<string, string>();
+  const blocs = articles.map((a, i) => {
+    const ref = `a${i + 1}`;
+    refs.set(ref, a.id);
+    return JSON.stringify({ ref, titre: a.titre, resume: a.resume.slice(0, 600) });
+  });
+  const systeme = `Tu traduis en français, pour un analyste en géopolitique, le titre et le court extrait d'articles de presse étrangère.
+- Traduction fidèle et sobre, registre de presse française (Le Monde, AFP). Rien d'ajouté, rien de résumé, rien de commenté.
+- Garde les noms propres sous leur forme française usuelle (Kyiv → Kyiv, Beijing → Pékin, Gaza Strip → bande de Gaza), les sigles connus en français (NATO → OTAN, UN → ONU), les citations entre guillemets français.
+- Extrait vide : renvoie une chaîne vide.
+Réponds uniquement en JSON, sans texte autour : {"traductions":[{"ref":"a1","titre":"…","resume":"…"}]}, une entrée par article.`;
+  return { systeme, message: blocs.join('\n'), refs };
+}
+
+/** id de l'article → traduction ; les entrées illisibles ou vides sont ignorées. */
+export function lireReponseTraduction(texte: string, prompt: PromptTraduction): Map<string, Traduction> {
+  const sortie = new Map<string, Traduction>();
+  const debut = texte.indexOf('{');
+  const fin = texte.lastIndexOf('}');
+  if (debut < 0 || fin < debut) return sortie;
+  const json = analyserJson(texte.slice(debut, fin + 1)) as { traductions?: unknown } | undefined;
+  if (!json || !Array.isArray(json.traductions)) return sortie;
+  for (const t of json.traductions as Record<string, unknown>[]) {
+    const id = typeof t?.ref === 'string' ? prompt.refs.get(t.ref.trim()) : undefined;
+    const titre = typeof t?.titre === 'string' ? t.titre.trim() : '';
+    if (!id || !titre) continue;
+    sortie.set(id, { titre: titre.slice(0, 400), resume: typeof t.resume === 'string' ? t.resume.trim().slice(0, 700) : '' });
+  }
+  return sortie;
+}

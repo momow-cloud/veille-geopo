@@ -5,11 +5,12 @@
  *   droite  : le sujet sélectionné, ses articles (seul le neuf est montré), tes notes
  */
 import { LIBELLES_REGIONS, LIBELLES_THEMES, REGIONS, THEMES, type Region, type Theme } from '@veille/shared/constantes';
-import { Bookmark, ChevronRight, ExternalLink, PanelRightClose, PanelRightOpen, FilePlus2, Lock, NotebookPen, RotateCw, Search, X } from 'lucide-react';
+import { Bookmark, ChevronRight, ExternalLink, Languages, PanelRightClose, PanelRightOpen, FilePlus2, Lock, NotebookPen, RotateCw, Search, X } from 'lucide-react';
 import { Fragment, useEffect, useRef, useState } from 'react';
 import { useRaccourcis } from '@/lib/clavier';
 import { cleDuJour, depuis, heureDe, joursDepuis, libelleJour } from '@/lib/dates';
 import { useDiffere, useVisible } from '@/lib/hooks';
+import { basculerTraduction, useTraduits } from '@/lib/traduction';
 import { useFil } from '@/lib/useFil';
 import { api, type EtatGeneral } from '@/services/api';
 import type { Article, Note } from '@/services/types';
@@ -78,6 +79,7 @@ export function FilTerminal() {
     { touches: 'r', actif, action: fil.recharger },
     { touches: 'x', actif, action: filtres.reinitialiser },
     { touches: 'p', actif, action: basculerDetail },
+    { touches: 't', actif, action: basculerTraduction },
     { touches: 'v', actif, action: () => filtres.modifier({ vue: vueSuivante(filtres.vue), favoris: false, ecartes: false }) },
     ...Array.from({ length: 9 }, (_, i) => ({
       touches: String(i + 1),
@@ -91,7 +93,7 @@ export function FilTerminal() {
 
   return (
     <div
-      className={`grid h-[calc(100dvh-2rem)] overflow-hidden ${detailReplie ? 'grid-cols-[12.5rem_minmax(0,1fr)_2.75rem]' : 'grid-cols-[12.5rem_minmax(0,1fr)_minmax(24rem,34vw)]'}`}
+      className={`grid h-[calc(100dvh-2rem)] grid-rows-[minmax(0,1fr)] overflow-hidden ${detailReplie ? 'grid-cols-[12.5rem_minmax(0,1fr)_2.75rem]' : 'grid-cols-[12.5rem_minmax(0,1fr)_minmax(24rem,34vw)]'}`}
     >
       <PanneauFiltresTerminal etat={etat} />
 
@@ -192,6 +194,8 @@ function ListeDense({
   refListe: React.RefObject<HTMLDivElement | null>;
 }) {
   const sentinelle = useVisible(fil.chargerSuite, Boolean(fil.suivant) && !fil.chargement);
+  // Mode traduction : seuls les articles hors sujet (le titre d'un sujet est déjà rédigé en français).
+  const traduits = useTraduits(fil.articles.filter((a) => !a.sujet).map((a) => a.id));
   let jourPrecedent = '';
 
   if (fil.erreur && fil.articles.length === 0) return <p className="p-6 text-sm text-panne">{fil.erreur}</p>;
@@ -204,7 +208,17 @@ function ListeDense({
     );
 
   return (
-    <div ref={refListe} role="listbox" aria-label="Articles" className="min-h-0 flex-1 overflow-y-auto">
+    <div
+      ref={refListe}
+      role="listbox"
+      aria-label="Articles"
+      className="min-h-0 flex-1 overflow-y-auto"
+      // Filet de sécurité de la sentinelle : à 600 px du bas, on charge la suite.
+      onScroll={(e) => {
+        const el = e.currentTarget;
+        if (el.scrollHeight - el.scrollTop - el.clientHeight < 600) fil.chargerSuite();
+      }}
+    >
       {fil.articles.map((a, i) => {
         const jour = cleDuJour(a.publieLe);
         // Du moment : classé par activité, pas par date.
@@ -238,7 +252,9 @@ function ListeDense({
               ) : (
                 <time className="font-mono text-[0.72rem] text-encre-3 tabular-nums">{heureDe(a.publieLe)}</time>
               )}
-              <span className="truncate text-[0.88rem] text-encre">{titreLigne(a)}</span>
+              <span className="truncate text-[0.88rem] text-encre" title={traduits.de(a.id) ? a.titre : undefined}>
+                {a.sujet ? titreLigne(a) : (traduits.de(a.id)?.titre ?? a.titre)}
+              </span>
               <span className="flex items-center gap-1.5 font-mono text-[0.68rem] text-encre-3 uppercase">
                 {a.favori && <Bookmark size={11} className="text-accent" fill="currentColor" aria-label="favori" />}
                 {!moment && duree > 0 && (
@@ -285,6 +301,8 @@ function Detail({
   const id = useDiffere(article?.id, 180);
   const sujetId = useDiffere(article?.sujet?.id, 180);
   const [notes, setNotes] = useState<Note[]>([]);
+  const traduits = useTraduits([article && !article.sujet ? id : undefined]);
+  const traduction = article && !article.sujet ? traduits.de(article.id) : undefined;
 
   useEffect(() => {
     if (!id) return;
@@ -340,18 +358,26 @@ function Detail({
           </>
         )}
       </div>
-      <h2 className="mt-2.5 font-texte text-[1.4rem] leading-snug font-semibold tracking-[-0.01em]">{titreLigne(article)}</h2>
+      <h2 className="mt-2.5 font-texte text-[1.4rem] leading-snug font-semibold tracking-[-0.01em]">{traduction?.titre ?? titreLigne(article)}</h2>
       {!article.sujet &&
         (article.resume ? (
-          <p className="mt-3 font-texte text-[1rem] leading-relaxed text-encre-2">{article.resume}</p>
+          <p className="mt-3 font-texte text-[1rem] leading-relaxed text-encre-2">{traduction?.resume || article.resume}</p>
         ) : (
           <p className="mt-3 text-sm text-encre-3">Pas de chapô dans le flux.</p>
         ))}
+      {traduction && (
+        <p className="mt-2 text-[0.8rem] leading-snug text-encre-3">
+          <span className="font-mono text-[0.66rem] font-semibold tracking-wider text-accent uppercase">Traduit · original </span>
+          {article.titre}
+        </p>
+      )}
+      {!article.sujet && traduits.attente && <p className="mt-2 font-mono text-[0.68rem] text-encre-3">TRADUCTION…</p>}
       <div className="-ml-2 mt-3 flex flex-wrap gap-0.5">
         {bouton('o', 'Ouvrir', ExternalLink, () => window.open(article.url, '_blank', 'noopener,noreferrer'))}
         {bouton('f', 'Favori', Bookmark, () => void basculerFavori(article), article.favori)}
         {bouton('n', 'Note', NotebookPen, () => actionFeuille('note'))}
         {bouton('a', 'Analyse', FilePlus2, () => actionFeuille('piece'))}
+        {bouton('t', 'Traduire', Languages, basculerTraduction, traduits.actif)}
       </div>
 
       {article.sujet && (

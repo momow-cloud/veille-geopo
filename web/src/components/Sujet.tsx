@@ -5,6 +5,7 @@
 import { ArrowLeft, ChevronRight, Link2 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { depuis } from '@/lib/dates';
+import { useTraduits } from '@/lib/traduction';
 import { api } from '@/services/api';
 import type { Article, DetailSujet, SujetLie } from '@/services/types';
 
@@ -36,6 +37,8 @@ export function ChronologieSujet({ detail, courant }: { detail: DetailSujet; cou
   const fondateur = detail.articles.at(-1);
   const utiles = detail.articles.filter((a) => !a.redondant);
   const reprises = detail.articles.filter((a) => a.redondant);
+  const traduits = useTraduits(detail.articles.map((a) => a.id));
+  const titre = (a: Article) => traduits.de(a.id)?.titre ?? a.titre;
 
   return (
     <div>
@@ -50,8 +53,8 @@ export function ChronologieSujet({ detail, courant }: { detail: DetailSujet; cou
               <span className="font-semibold text-encre-2">{a.sourceNom}</span> · {depuis(a.publieLe)}
               {a.id === fondateur?.id && ' · premier article'}
             </div>
-            <a href={a.url} target="_blank" rel="noopener noreferrer" className="mt-0.5 block text-[0.9rem] leading-snug text-encre hover:underline">
-              {a.titre}
+            <a href={a.url} target="_blank" rel="noopener noreferrer" className="mt-0.5 block text-[0.9rem] leading-snug text-encre hover:underline" title={traduits.de(a.id) ? a.titre : undefined}>
+              {titre(a)}
             </a>
             {a.apport ? (
               <p className="mt-1 text-[0.86rem] leading-relaxed text-encre-2">
@@ -83,7 +86,7 @@ export function ChronologieSujet({ detail, courant }: { detail: DetailSujet; cou
                 <li key={a.id} className="text-[0.84rem] leading-snug">
                   <a href={a.url} target="_blank" rel="noopener noreferrer" className="text-encre-2 hover:underline">
                     <span className="font-mono text-[0.66rem] text-encre-3 uppercase">{a.sourceNom} · </span>
-                    {a.titre}
+                    {titre(a)}
                   </a>
                 </li>
               ))}

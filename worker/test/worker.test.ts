@@ -249,6 +249,28 @@ describe('dossiers, notes et pièces', () => {
     expect((await api(`/pieces/${piece.id}/ia`, json('POST', { action: 'inconnue' }))).statut).toBe(400);
   });
 
+  it('traduit à la demande, met en cache et laisse le français tel quel', async () => {
+    const donnees = await jeuDeDonnees();
+    const anglais = await article('https://bbc.co.uk/x1', { sourceId: 'bbc', langue: 'en', titre: 'NATO summit in Vilnius', resume: 'Leaders meet.' });
+    await ingerer({ ...donnees, articles: [...donnees.articles, anglais] });
+    const francais = donnees.articles[0]!.id;
+
+    const espion = vi.spyOn(globalThis, 'fetch').mockImplementation(async (_entree, init) => {
+      const envoye = JSON.parse(String((init as RequestInit).body));
+      expect(envoye.contents[0].parts[0].text).toContain('NATO summit');
+      expect(envoye.contents[0].parts[0].text).not.toContain('Pékin');
+      return Response.json({ candidates: [{ content: { parts: [{ text: '{"traductions":[{"ref":"a1","titre":"Sommet de l’OTAN à Vilnius","resume":"Les dirigeants se réunissent."}]}' }] } }] });
+    });
+    const premier = await api('/traductions', json('POST', { ids: [anglais.id, francais] }));
+    expect(premier.statut).toBe(200);
+    expect(premier.corps.traductions).toEqual({ [anglais.id]: { titre: 'Sommet de l’OTAN à Vilnius', resume: 'Les dirigeants se réunissent.' }, [francais]: null });
+
+    const second = await api('/traductions', json('POST', { ids: [anglais.id] }));
+    expect(second.corps.traductions[anglais.id].titre).toBe('Sommet de l’OTAN à Vilnius');
+    expect(espion).toHaveBeenCalledTimes(1);
+    expect((await api('/traductions', json('POST', {}))).statut).toBe(400);
+  });
+
   it('l’export contient tout ce que l’utilisateur a écrit', async () => {
     await api('/notes', json('POST', { texte: 'Note à sauvegarder' }));
     const { corps } = await api('/export');
