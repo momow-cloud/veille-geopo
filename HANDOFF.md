@@ -6,6 +6,10 @@
 
 ## Prochaine étape
 
+**Fil terminal (15/11, nuit, fin) : clic = détail à droite, double-clic / `Entrée` = en grand,
+« Voir l'original » au survol** (commité, **pas déployé**). À déployer (`npm run deployer`) si
+MOH valide, puis qu'il l'essaie.
+
 **Terminal (15/11, nuit) : défilement réparé et traduction à la demande, déployés** (Worker
 `cd5764bd`, migration 0005 appliquée en prod, `/api/traductions` répond 401 sans session ;
 pas poussé). MOH essaie `t` sur un article anglais en prod : vérifier la qualité de la traduction (`promptTraduction`) et que le
@@ -90,6 +94,16 @@ Hors du dossier `worker`, les commandes wrangler demandent `--name veille-geopo`
 
 ## Journal
 
+> **15 novembre 2026 (nuit, fin) — fil terminal : clic, double-clic, « Voir l'original ».**
+> Demande de MOH. Clic sur une ligne : sélection et colonne de droite dépliée si elle était
+> repliée. Double-clic (ou `Entrée`) : sujet **en grand** à la place du fil (contenu centré,
+> 48 rem), `Échap` ou le bouton réduire pour revenir ; `j`/`k` marchent toujours. `o` ouvre
+> l'original (`Entrée` ne le fait plus). Dans la chronologie d'un sujet, un lien « Voir
+> l'original » apparaît au survol de chaque article (toujours visible sur écran tactile) ; le
+> bouton « Ouvrir » du détail s'appelle « Voir l'original ». État `detailAgrandi` dans
+> `useMiseEnPage`, non mémorisé. Aide `?` et README à jour. Vérifié en local à 1440 px (clic,
+> double-clic, Échap, survol). 105 tests verts. **Pas déployé.**
+
 > **15 novembre 2026 (nuit, suite) — terminal : défilement réparé, traduction à la demande.**
 > Bug : la grille du mode terminal n'avait pas de hauteur de ligne fixée ; la ligne grandissait
 > avec le contenu, `overflow-hidden` coupait tout, donc ni le fil ni le détail ne défilaient et la
@@ -112,15 +126,6 @@ Hors du dossier `worker`, les commandes wrangler demandent `--name veille-geopo`
 > `supprimer_dossier` (titre exact exigé en confirmation, notes gardées et détachées, annotation
 > MCP `destructiveHint`). 103 tests verts, typecheck propre. Déployé (Worker `3cb2ccd1`, `/mcp`
 > répond 401 sans jeton) et poussé avec l'accord de MOH ; pas encore appelé en prod.
-
-> **15 novembre 2026 (soir) — le MCP crée et modifie les dossiers.** « Reprends » : prod saine
-> par le MCP (54 sources ok, briefing du 15/11 fait, **0 dossier**) ; le `curl` direct au Worker
-> est refusé par le réseau du conteneur cloud, le MCP sert de vérification. Ajout dans
-> `worker/src/mcp.ts` : `creer_dossier` (refuse un titre déjà pris, renvoie l'id existant) et
-> `modifier_dossier` (champs partiels, `ajouter_mots_cles` / `retirer_mots_cles` sans doublon,
-> insensibles à la casse, `actif:false` pour la mise en sommeil ; validation par `dossierSchema`).
-> Pas d'outil de suppression, exprès. Correctif au passage : `heureParis` lisait NaN sous Node 22
-> (ICU écrit « 06 h ») ; passe par `formatToParts` + `hourCycle: 'h23'`. 102 tests verts.
 
 ## Décisions (et pourquoi)
 

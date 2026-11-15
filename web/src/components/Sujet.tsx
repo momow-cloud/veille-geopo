@@ -2,7 +2,7 @@
  * Un sujet : le même événement suivi à travers plusieurs articles.
  * Chaque article ne montre que ce qu'il apporte de neuf ; les reprises sont repliées.
  */
-import { ArrowLeft, ChevronRight, Link2 } from 'lucide-react';
+import { ArrowLeft, ChevronRight, ExternalLink, Link2 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { depuis } from '@/lib/dates';
 import { useTraduits } from '@/lib/traduction';
@@ -44,14 +44,17 @@ export function ChronologieSujet({ detail, courant }: { detail: DetailSujet; cou
     <div>
       <ol className="relative space-y-4 border-l border-trait pl-4">
         {utiles.map((a) => (
-          <li key={a.id} className="relative">
+          <li key={a.id} className="group relative">
             <span
               aria-hidden
               className={`absolute top-[0.45rem] -left-[1.32rem] h-2 w-2 rounded-full ${a.apport ? 'bg-accent' : 'bg-trait'} ${a.id === courant ? 'ring-2 ring-accent/30' : ''}`}
             />
-            <div className="font-mono text-[0.68rem] tracking-wide text-encre-3 uppercase">
-              <span className="font-semibold text-encre-2">{a.sourceNom}</span> · {depuis(a.publieLe)}
-              {a.id === fondateur?.id && ' · premier article'}
+            <div className="flex items-baseline gap-2 font-mono text-[0.68rem] tracking-wide text-encre-3 uppercase">
+              <span className="min-w-0 flex-1">
+                <span className="font-semibold text-encre-2">{a.sourceNom}</span> · {depuis(a.publieLe)}
+                {a.id === fondateur?.id && ' · premier article'}
+              </span>
+              <LienOriginal url={a.url} />
             </div>
             <a href={a.url} target="_blank" rel="noopener noreferrer" className="mt-0.5 block text-[0.9rem] leading-snug text-encre hover:underline" title={traduits.de(a.id) ? a.titre : undefined}>
               {titre(a)}
@@ -83,11 +86,12 @@ export function ChronologieSujet({ detail, courant }: { detail: DetailSujet; cou
           {reprisesOuvertes && (
             <ul className="mt-2 space-y-1.5 pl-5">
               {reprises.map((a) => (
-                <li key={a.id} className="text-[0.84rem] leading-snug">
-                  <a href={a.url} target="_blank" rel="noopener noreferrer" className="text-encre-2 hover:underline">
+                <li key={a.id} className="group flex items-baseline gap-2 text-[0.84rem] leading-snug">
+                  <a href={a.url} target="_blank" rel="noopener noreferrer" className="min-w-0 flex-1 text-encre-2 hover:underline">
                     <span className="font-mono text-[0.66rem] text-encre-3 uppercase">{a.sourceNom} · </span>
                     {titre(a)}
                   </a>
+                  <LienOriginal url={a.url} />
                 </li>
               ))}
             </ul>
@@ -95,6 +99,22 @@ export function ChronologieSujet({ detail, courant }: { detail: DetailSujet; cou
         </div>
       )}
     </div>
+  );
+}
+
+/**
+ * « Voir l'original » : apparaît au survol de l'article (toujours visible sur écran tactile).
+ */
+function LienOriginal({ url }: { url: string }) {
+  return (
+    <a
+      href={url}
+      target="_blank"
+      rel="noopener noreferrer"
+      className="flex shrink-0 items-center gap-1 rounded px-1.5 py-0.5 font-mono text-[0.64rem] font-semibold tracking-wider text-accent uppercase normal-nums hover:bg-accent-doux focus-visible:opacity-100 [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:opacity-100"
+    >
+      Voir l’original <ExternalLink size={11} aria-hidden />
+    </a>
   );
 }
 

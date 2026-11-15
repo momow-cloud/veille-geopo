@@ -71,7 +71,8 @@ const SECTIONS: [string, [string, string][]][] = [
     [
       ['j  ↓', 'Article suivant'],
       ['k  ↑', 'Article précédent'],
-      ['o  ↵', 'Ouvrir l’article (nouvel onglet)'],
+      ['↵', 'Afficher le sujet en grand (ou double-clic), Échap pour revenir'],
+      ['o', 'Voir l’original (nouvel onglet)'],
       ['f', 'Favori'],
       ['n', 'Noter une idée sur l’article'],
       ['a', 'Ajouter à une analyse'],

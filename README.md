@@ -289,7 +289,8 @@ En haut, une barre d'état indique l'heure de Paris, la santé des sources, l'an
 |---|---|
 | `⌘K` / `Ctrl+K` | Palette de commandes : aller partout, filtrer, ouvrir un dossier ou une analyse. Tape du texte pour le chercher, le **noter** directement ou en faire une **nouvelle analyse**. |
 | `j` / `k` (ou ↓ / ↑) | Article suivant / précédent |
-| `o` ou `Entrée` | Ouvrir l'article dans un nouvel onglet |
+| `Entrée` | Afficher le sujet en grand (comme un double-clic sur la ligne) ; `Échap` pour revenir au fil. Un simple clic le montre à droite. |
+| `o` | Voir l'original dans un nouvel onglet (au survol d'un article du sujet, un lien « Voir l'original » apparaît aussi) |
 | `f` · `n` · `a` | Favori · noter une idée · ajouter à une analyse |
 | `1` … `9` | Filtrer par le dossier n° (même touche pour retirer) |
 | `v` | Onglet suivant : du jour, du moment, tout |

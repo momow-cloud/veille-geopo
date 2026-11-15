@@ -127,10 +127,24 @@ interface EtatMiseEnPage {
   /** Colonne de droite (détail du sujet) repliée dans le fil terminal. */
   detailReplie: boolean;
   basculerDetail: () => void;
+  /** Détail affiché en grand (à la place du fil) ; non mémorisé. */
+  detailAgrandi: boolean;
+  /** Montre le détail : déplié (clic) ou en grand (double-clic, Entrée). */
+  montrerDetail: (grand?: boolean) => void;
+  reduireDetail: () => void;
 }
 
 export const useMiseEnPage = create<EtatMiseEnPage>()(
-  persist((set) => ({ detailReplie: false, basculerDetail: () => set((e) => ({ detailReplie: !e.detailReplie })) }), { name: 'veille.mise-en-page' }),
+  persist(
+    (set) => ({
+      detailReplie: false,
+      basculerDetail: () => set((e) => ({ detailReplie: !e.detailReplie, detailAgrandi: false })),
+      detailAgrandi: false,
+      montrerDetail: (grand = false) => set((e) => ({ detailReplie: false, detailAgrandi: grand || e.detailAgrandi })),
+      reduireDetail: () => set({ detailAgrandi: false }),
+    }),
+    { name: 'veille.mise-en-page', partialize: ({ detailReplie }) => ({ detailReplie }) },
+  ),
 );
 
 // ── Traduction en français (mode mémorisé sur l'appareil, traductions gardées pour la session) ──

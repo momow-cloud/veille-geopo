@@ -2,6 +2,15 @@
 
 > Notes sorties de HANDOFF.md, la plus récente en haut. Ne pas lire en entier : grep, puis sed.
 
+> **15 novembre 2026 (soir) — le MCP crée et modifie les dossiers.** « Reprends » : prod saine
+> par le MCP (54 sources ok, briefing du 15/11 fait, **0 dossier**) ; le `curl` direct au Worker
+> est refusé par le réseau du conteneur cloud, le MCP sert de vérification. Ajout dans
+> `worker/src/mcp.ts` : `creer_dossier` (refuse un titre déjà pris, renvoie l'id existant) et
+> `modifier_dossier` (champs partiels, `ajouter_mots_cles` / `retirer_mots_cles` sans doublon,
+> insensibles à la casse, `actif:false` pour la mise en sommeil ; validation par `dossierSchema`).
+> Pas d'outil de suppression, exprès. Correctif au passage : `heureParis` lisait NaN sous Node 22
+> (ICU écrit « 06 h ») ; passe par `formatToParts` + `hourCycle: 'h23'`. 102 tests verts.
+
 > **15 novembre 2026 (fin de matinée) — rattrapage du briefing.** « Reprends et améliore ».
 > Constat à 11 h par le MCP : aucun briefing du 15/11 ; `gh run list` : le cron Briefing de
 > 5 h 20 UTC n'avait pas démarré, et la collecte « toutes les 2 h » n'a tourné

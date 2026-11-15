@@ -5,7 +5,7 @@
  *   droite  : le sujet sélectionné, ses articles (seul le neuf est montré), tes notes
  */
 import { LIBELLES_REGIONS, LIBELLES_THEMES, REGIONS, THEMES, type Region, type Theme } from '@veille/shared/constantes';
-import { Bookmark, ChevronRight, ExternalLink, Languages, PanelRightClose, PanelRightOpen, FilePlus2, Lock, NotebookPen, RotateCw, Search, X } from 'lucide-react';
+import { Bookmark, ChevronRight, ExternalLink, Languages, Maximize2, Minimize2, PanelRightClose, PanelRightOpen, FilePlus2, Lock, NotebookPen, RotateCw, Search, X } from 'lucide-react';
 import { Fragment, useEffect, useRef, useState } from 'react';
 import { useRaccourcis } from '@/lib/clavier';
 import { cleDuJour, depuis, heureDe, joursDepuis, libelleJour } from '@/lib/dates';
@@ -31,7 +31,7 @@ export function FilTerminal() {
   const liste = useRef<HTMLDivElement>(null);
   const panneauOuvert = useInterface((s) => s.panneau !== null) || feuille !== null;
   const article = fil.articles[selection];
-  const { detailReplie, basculerDetail } = useMiseEnPage();
+  const { detailReplie, basculerDetail, detailAgrandi, montrerDetail, reduireDetail } = useMiseEnPage();
 
   useEffect(() => {
     api.etat().then(setEtat, () => {});
@@ -72,7 +72,8 @@ export function FilTerminal() {
     { touches: 'k', actif, action: () => deplacer(-1) },
     { touches: 'arrowup', actif, action: () => deplacer(-1) },
     { touches: 'o', actif, action: ouvrir },
-    { touches: 'enter', actif, action: ouvrir },
+    { touches: 'enter', actif, action: () => (detailAgrandi ? reduireDetail() : montrerDetail(true)) },
+    { touches: 'escape', actif: actif && detailAgrandi, action: reduireDetail },
     { touches: 'f', actif, action: () => article && void basculerFavori(article) },
     { touches: 'n', actif, action: () => article && setFeuille('note') },
     { touches: 'a', actif, action: () => article && setFeuille('piece') },
@@ -93,11 +94,11 @@ export function FilTerminal() {
 
   return (
     <div
-      className={`grid h-[calc(100dvh-2rem)] grid-rows-[minmax(0,1fr)] overflow-hidden ${detailReplie ? 'grid-cols-[12.5rem_minmax(0,1fr)_2.75rem]' : 'grid-cols-[12.5rem_minmax(0,1fr)_minmax(24rem,34vw)]'}`}
+      className={`grid h-[calc(100dvh-2rem)] grid-rows-[minmax(0,1fr)] overflow-hidden ${detailAgrandi ? 'grid-cols-[12.5rem_minmax(0,1fr)]' : detailReplie ? 'grid-cols-[12.5rem_minmax(0,1fr)_2.75rem]' : 'grid-cols-[12.5rem_minmax(0,1fr)_minmax(24rem,34vw)]'}`}
     >
       <PanneauFiltresTerminal etat={etat} />
 
-      <section className="flex min-w-0 flex-col border-r border-trait" aria-label="Fil d’articles">
+      <section className={`min-w-0 flex-col border-r border-trait ${detailAgrandi ? 'hidden' : 'flex'}`} aria-label="Fil d’articles">
         <div className="flex items-center gap-2 border-b border-trait px-3 py-2">
           <OngletsVue dense />
           <kbd className="touche" title="Changer de vue (v)">v</kbd>
@@ -133,7 +134,10 @@ export function FilTerminal() {
           moment={filtres.vue === 'moment' && !filtres.favoris && !filtres.ecartes}
           fil={fil}
           selection={selection}
-          choisir={setSelection}
+          choisir={(i, grand) => {
+            setSelection(i);
+            montrerDetail(grand);
+          }}
           refListe={liste}
         />
       </section>
@@ -145,7 +149,14 @@ export function FilTerminal() {
           </button>
         </aside>
       ) : (
-        <Detail article={article} basculerFavori={basculerFavori} actionFeuille={setFeuille} replier={basculerDetail} />
+        <Detail
+          article={article}
+          basculerFavori={basculerFavori}
+          actionFeuille={setFeuille}
+          replier={basculerDetail}
+          agrandi={detailAgrandi}
+          basculerGrand={() => (detailAgrandi ? reduireDetail() : montrerDetail(true))}
+        />
       )}
 
       {feuille === 'note' && article && <FeuilleNote articles={[article]} fermer={() => setFeuille(null)} />}
@@ -190,7 +201,8 @@ function ListeDense({
   moment: boolean;
   fil: ReturnType<typeof useFil>;
   selection: number;
-  choisir: (i: number) => void;
+  /** Clic : montre le sujet à droite ; double-clic (grand) : l'affiche en grand. */
+  choisir: (i: number, grand?: boolean) => void;
   refListe: React.RefObject<HTMLDivElement | null>;
 }) {
   const sentinelle = useVisible(fil.chargerSuite, Boolean(fil.suivant) && !fil.chargement);
@@ -242,7 +254,9 @@ function ListeDense({
               data-index={i}
               aria-selected={i === selection}
               onClick={() => choisir(i)}
-              onDoubleClick={() => window.open(a.url, '_blank', 'noopener,noreferrer')}
+              onDoubleClick={() => choisir(i, true)}
+              title="Clic : détail à droite · double-clic : en grand"
+
               className="grid cursor-default grid-cols-[2.6rem_minmax(0,1fr)_auto] items-baseline gap-x-3 border-b border-l-2 border-b-trait/50 border-l-transparent px-3 py-[0.45rem] hover:bg-surface-2/60 aria-selected:border-l-accent aria-selected:bg-accent-doux"
             >
               {moment ? (
@@ -292,11 +306,15 @@ function Detail({
   basculerFavori,
   actionFeuille,
   replier,
+  agrandi,
+  basculerGrand,
 }: {
   article: Article | undefined;
   basculerFavori: (a: Article) => Promise<void>;
   actionFeuille: (f: 'note' | 'piece') => void;
   replier: () => void;
+  agrandi: boolean;
+  basculerGrand: () => void;
 }) {
   const id = useDiffere(article?.id, 180);
   const sujetId = useDiffere(article?.sujet?.id, 180);
@@ -314,9 +332,21 @@ function Detail({
   }, [id]);
 
   const boutonReplier = (
-    <button className="bouton-icone absolute top-2 right-2 h-8 w-8" onClick={replier} aria-label="Replier le détail (p)" title="Replier le détail (p)">
-      <PanelRightClose size={16} />
-    </button>
+    <div className="absolute top-2 right-2 flex gap-0.5">
+      <button
+        className="bouton-icone h-8 w-8"
+        onClick={basculerGrand}
+        aria-label={agrandi ? 'Revenir au fil (Échap)' : 'Afficher en grand (Entrée)'}
+        title={agrandi ? 'Revenir au fil (Échap)' : 'Afficher en grand (Entrée, ou double-clic sur la ligne)'}
+      >
+        {agrandi ? <Minimize2 size={16} /> : <Maximize2 size={16} />}
+      </button>
+      {!agrandi && (
+        <button className="bouton-icone h-8 w-8" onClick={replier} aria-label="Replier le détail (p)" title="Replier le détail (p)">
+          <PanelRightClose size={16} />
+        </button>
+      )}
+    </div>
   );
 
   if (!article)
@@ -341,7 +371,8 @@ function Detail({
   return (
     <aside className="relative min-w-0 overflow-y-auto bg-surface px-7 py-6" aria-label="Sujet sélectionné">
       {boutonReplier}
-      <div className="pr-8 font-mono text-[0.7rem] tracking-wide text-encre-3 uppercase">
+      <div className={agrandi ? 'mx-auto max-w-3xl' : ''}>
+      <div className="pr-16 font-mono text-[0.7rem] tracking-wide text-encre-3 uppercase">
         {article.sujet ? (
           <>
             <span className="font-semibold text-encre-2">{article.sujet.nbSources} sources</span> · {article.sujet.nbArticles} articles · depuis {depuis(article.sujet.debut)}
@@ -373,7 +404,7 @@ function Detail({
       )}
       {!article.sujet && traduits.attente && <p className="mt-2 font-mono text-[0.68rem] text-encre-3">TRADUCTION…</p>}
       <div className="-ml-2 mt-3 flex flex-wrap gap-0.5">
-        {bouton('o', 'Ouvrir', ExternalLink, () => window.open(article.url, '_blank', 'noopener,noreferrer'))}
+        {bouton('o', 'Voir l’original', ExternalLink, () => window.open(article.url, '_blank', 'noopener,noreferrer'))}
         {bouton('f', 'Favori', Bookmark, () => void basculerFavori(article), article.favori)}
         {bouton('n', 'Note', NotebookPen, () => actionFeuille('note'))}
         {bouton('a', 'Analyse', FilePlus2, () => actionFeuille('piece'))}
@@ -397,6 +428,7 @@ function Detail({
           </ul>
         </section>
       )}
+      </div>
     </aside>
   );
 }
