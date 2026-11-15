@@ -6,6 +6,10 @@
 
 ## Prochaine étape
 
+**Grands dossiers en cours sur l'accueil (15/11, nuit, très tard)** : commité, **pas déployé**.
+À déployer si MOH valide ; puis revoir avec lui la liste `FRONTS` (affaires à ajouter ou
+retirer, mots-clés trop larges ou trop étroits d'après les comptes 7 j).
+
 **Accueil en blocs + terminal adouci (15/11, nuit, tard)** : **déployé** (Worker `83887ad3`,
 `/fil` répond 200, le bundle servi contient l'accueil ; pas poussé). Recueillir l'avis de MOH (blocs qui manquent, ordre, « moins
 agressif » suffisant ou à pousser sur le fil terminal lui-même : lignes, contrastes).
@@ -98,6 +102,15 @@ Hors du dossier `worker`, les commandes wrangler demandent `--name veille-geopo`
 
 ## Journal
 
+> **15 novembre 2026 (nuit, très tard) — grands dossiers en cours.** Demande de MOH : un accès
+> aux affaires structurantes qui durent. Nouvelle famille du catalogue `fronts` (« Grands
+> dossiers en cours », en tête) : 11 cibles `FRONTS` dans `shared/src/catalogue.ts` avec un
+> champ `depuis` (Ukraine, Gaza, Iran, Chine–USA tech/commerce, Taïwan, Russie–OTAN, Soudan,
+> RDC, Sahel, Corée du Nord, Birmanie). Sur l'accueil, rubrique juste sous les trois blocs,
+> classée par compte 7 j (`/api/catalogue/comptes`) ; un appui ouvre le Catalogue sur la cible,
+> période « tout ». Vérifié en local (clair, grand écran) : Ukraine 92 / 7 j, clic → catalogue
+> filtré. 107 tests verts (dont la validité FTS des mots-clés). Commité, **pas déployé**.
+
 > **15 novembre 2026 (nuit, tard) — écran d'accueil en blocs, terminal adouci.** Demande de
 > MOH : un accueil où l'on appuie pour aller où l'on veut, et un terminal moins agressif.
 > `/` est maintenant `pages/Accueil.tsx` ; le fil passe à **`/fil`** (Coquille, palette, `/`,
@@ -120,20 +133,6 @@ Hors du dossier `worker`, les commandes wrangler demandent `--name veille-geopo`
 > bouton « Ouvrir » du détail s'appelle « Voir l'original ». État `detailAgrandi` dans
 > `useMiseEnPage`, non mémorisé. Aide `?` et README à jour. Vérifié en local à 1440 px (clic,
 > double-clic, Échap, survol). 105 tests verts. Déployé avec l'accord de MOH (Worker `ffcf3932`).
-
-> **15 novembre 2026 (nuit, suite) — terminal : défilement réparé, traduction à la demande.**
-> Bug : la grille du mode terminal n'avait pas de hauteur de ligne fixée ; la ligne grandissait
-> avec le contenu, `overflow-hidden` coupait tout, donc ni le fil ni le détail ne défilaient et la
-> suite (pagination) ne se chargeait jamais. Correctif `grid-rows-[minmax(0,1fr)]` (fil et
-> Catalogue) + chargement de la suite au défilement en plus de la sentinelle (vérifié : 30 → 117
-> lignes en vue « Tout » ; « Du moment » reste plafonné à 60 affaires, exprès). Traduction :
-> touche `t` / bouton « Traduire » (détail du terminal, carte mobile), mode global mémorisé ;
-> traduit titre et extrait (jamais le texte intégral) des articles hors sujet, et les titres de
-> la chronologie d'un sujet. `POST /api/traductions` (40 ids max, lots groupés côté front),
-> modèles lite d'abord, cache en D1 (migration **0005**, table `traductions`). Vérifié en local
-> avec une traduction factice (pas de clé Gemini en local) : desktop sombre, mobile clair.
-> 105 tests verts. Déployé avec l'accord de MOH (Worker `cd5764bd`, 0005 appliquée) ; pas
-> encore appelé en prod (il faut la session de MOH).
 
 ## Décisions (et pourquoi)
 

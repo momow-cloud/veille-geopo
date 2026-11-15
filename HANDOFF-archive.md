@@ -2,6 +2,20 @@
 
 > Notes sorties de HANDOFF.md, la plus récente en haut. Ne pas lire en entier : grep, puis sed.
 
+> **15 novembre 2026 (nuit, suite) — terminal : défilement réparé, traduction à la demande.**
+> Bug : la grille du mode terminal n'avait pas de hauteur de ligne fixée ; la ligne grandissait
+> avec le contenu, `overflow-hidden` coupait tout, donc ni le fil ni le détail ne défilaient et la
+> suite (pagination) ne se chargeait jamais. Correctif `grid-rows-[minmax(0,1fr)]` (fil et
+> Catalogue) + chargement de la suite au défilement en plus de la sentinelle (vérifié : 30 → 117
+> lignes en vue « Tout » ; « Du moment » reste plafonné à 60 affaires, exprès). Traduction :
+> touche `t` / bouton « Traduire » (détail du terminal, carte mobile), mode global mémorisé ;
+> traduit titre et extrait (jamais le texte intégral) des articles hors sujet, et les titres de
+> la chronologie d'un sujet. `POST /api/traductions` (40 ids max, lots groupés côté front),
+> modèles lite d'abord, cache en D1 (migration **0005**, table `traductions`). Vérifié en local
+> avec une traduction factice (pas de clé Gemini en local) : desktop sombre, mobile clair.
+> 105 tests verts. Déployé avec l'accord de MOH (Worker `cd5764bd`, 0005 appliquée) ; pas
+> encore appelé en prod (il faut la session de MOH).
+
 > **15 novembre 2026 (nuit) — premier dossier par le MCP, outil `supprimer_dossier`.** Le
 > connecteur rafraîchi expose bien `creer_dossier` : dossier « [ESSAI] Iran–Golfe : détroits et
 > bases américaines » créé en prod (id `a2332cd3…`), 30 articles rattachés à la lecture. Bruit

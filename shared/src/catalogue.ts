@@ -13,6 +13,7 @@
 import { LIBELLES_REGIONS, LIBELLES_THEMES, REGIONS, THEMES } from './constantes.ts';
 
 export const FAMILLES = [
+  { id: 'fronts', libelle: 'Grands dossiers en cours' },
   { id: 'regions', libelle: 'Régions' },
   { id: 'pays', libelle: 'Pays' },
   { id: 'organisations', libelle: 'Organisations' },
@@ -35,11 +36,34 @@ export interface Cible {
   /** Ou une région / un thème du classement. */
   region?: string;
   theme?: string;
+  /** Grands dossiers : depuis quand l'affaire dure (affiché tel quel, ex. « février 2022 »). */
+  depuis?: string;
 }
 
 const m = (famille: Famille, id: string, libelle: string, mots: string[]): Cible => ({ id, famille, libelle, mots });
 
+/**
+ * Grands dossiers en cours : les guerres et rivalités structurantes qui durent.
+ * Mots-clés précis (lieux, acteurs), pas de termes génériques seuls. À tenir à jour à la main.
+ */
+const f = (id: string, libelle: string, depuis: string, mots: string[]): Cible => ({ id, famille: 'fronts', libelle, depuis, mots });
+
+export const FRONTS: Cible[] = [
+  f('f-ukraine', 'Guerre en Ukraine', 'février 2022', ['ukrain', 'kyiv', 'kiev', 'zelensk', 'donbas', 'zaporij', 'zaporizh']),
+  f('f-gaza', 'Gaza et Proche-Orient', 'octobre 2023', ['gaza', 'hamas', 'cisjordanie', 'west bank', 'hezbollah', 'netanyahou', 'netanyahu']),
+  f('f-iran', 'Iran : nucléaire, Golfe, Houthis', '2018', ['"iran"', 'iranien', 'iranian', 'teheran', 'tehran', 'ormuz', 'hormuz', 'houthi']),
+  f('f-chine-usa', 'Chine – États-Unis : commerce et technologies', '2018', ['semi-conducteur', 'semiconductor', 'chipmaker', 'export control', 'controle des exportations', 'terres rares', 'rare earth', 'guerre commerciale', 'trade war']),
+  f('f-taiwan', 'Taïwan et mer de Chine', '2022', ['taiwan', 'taipei', 'mer de chine', 'south china sea', 'spratly', 'scarborough']),
+  f('f-russie-otan', 'Russie – OTAN : réarmement, guerre hybride', '2022', ['otan', '"nato"', 'rearmement', 'rearmament', 'flotte fantome', 'shadow fleet', 'guerre hybride', 'hybrid warfare']),
+  f('f-soudan', 'Guerre au Soudan', 'avril 2023', ['soudan', 'sudan', 'darfour', 'darfur', 'fasher', 'forces de soutien rapide', 'rapid support forces']),
+  f('f-rdc', 'Est de la RDC : M23 et Rwanda', '2021', ['"rdc"', '"drc"', 'kivu', 'goma', '"m23"', 'kinshasa']),
+  f('f-sahel', 'Sahel : juntes et djihadisme', '2012', ['sahel', '"mali"', 'malien', 'burkina', '"niger"', 'bamako', 'ouagadougou', 'niamey', 'africa corps']),
+  f('f-coree-nord', 'Corée du Nord : missiles et nucléaire', '2006', ['coree du nord', 'north korea', 'nord-coreen', 'north korean', 'pyongyang', 'kim jong']),
+  f('f-birmanie', 'Birmanie : guerre civile', 'février 2021', ['birmanie', 'myanmar', 'junte birmane', 'naypyidaw']),
+];
+
 export const CATALOGUE: Cible[] = [
+  ...FRONTS,
   ...REGIONS.map((r) => ({ id: `r-${r}`, famille: 'regions' as const, libelle: LIBELLES_REGIONS[r], region: r })),
 
   m('pays', 'etats-unis', 'États-Unis', ['etats-unis', 'americain', 'washington', 'maison blanche', 'white house', 'trump', 'pentagon', 'pentagone', 'united states']),

@@ -251,7 +251,7 @@ Hermes peut ensuite, par exemple, t'envoyer le briefing sur Telegram chaque mati
 
 ### L'accueil
 
-L'app s'ouvre sur un écran de blocs : **Briefing** (sa première ligne), **À chaud** (les trois affaires les plus actives), **Le fil du jour** (le volume sur 24 h), puis une tuile par **région du monde** et par **thème** avec le nombre d'articles des dernières 24 h (un appui ouvre le fil déjà filtré), tes **dossiers**, et les autres écrans. Sur ordinateur : `b`, `m` et `j` ouvrent les trois premiers blocs, `g` puis `h` ramène à l'accueil. Le fil est à l'adresse `/fil`.
+L'app s'ouvre sur un écran de blocs : **Briefing** (sa première ligne), **À chaud** (les trois affaires les plus actives), **Le fil du jour** (le volume sur 24 h), puis les **grands dossiers en cours** (guerre en Ukraine, Gaza, Iran, Chine–États-Unis, Taïwan, Soudan, RDC, Sahel…, classés par activité sur 7 jours ; un appui ouvre le catalogue sur ce dossier, toute la période conservée ; la liste se règle dans `FRONTS`, `shared/src/catalogue.ts`), puis une tuile par **région du monde** et par **thème** avec le nombre d'articles des dernières 24 h (un appui ouvre le fil déjà filtré), tes **dossiers**, et les autres écrans. Sur ordinateur : `b`, `m` et `j` ouvrent les trois premiers blocs, `g` puis `h` ramène à l'accueil. Le fil est à l'adresse `/fil`.
 
 ### Du jour, du moment
 

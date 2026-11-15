@@ -3,8 +3,9 @@
  * Briefing, affaires chaudes, fil du jour ; puis régions, thèmes, dossiers ; puis le reste.
  * Un bloc de région ou de thème ouvre le fil déjà filtré.
  */
+import { FRONTS } from '@veille/shared/catalogue';
 import { LIBELLES_REGIONS, LIBELLES_THEMES, REGIONS, THEMES } from '@veille/shared/constantes';
-import { Activity, ArrowRight, Crosshair, FileText, Flame, FolderKanban, Newspaper, NotebookPen, PenLine } from 'lucide-react';
+import { Activity, ArrowRight, Crosshair, Hourglass, FileText, Flame, FolderKanban, Newspaper, NotebookPen, PenLine } from 'lucide-react';
 import { useEffect, useState, type ReactNode } from 'react';
 import { Link, useLocation } from 'wouter';
 import { useRaccourcis } from '@/lib/clavier';
@@ -12,7 +13,7 @@ import { depuis } from '@/lib/dates';
 import { accrocheBriefing } from '@/lib/markdown';
 import { api, type EtatGeneral, type VueFil } from '@/services/api';
 import type { Article, Briefing } from '@/services/types';
-import { useFiltres, useInterface } from '@/stores';
+import { useCatalogue, useFiltres, useInterface } from '@/stores';
 import { titreLigne } from '@/components/Sujet';
 
 export function Accueil() {
@@ -22,12 +23,25 @@ export function Accueil() {
   const [etat, setEtat] = useState<EtatGeneral | null>(null);
   const [briefing, setBriefing] = useState<Briefing | null | undefined>(undefined);
   const [chaudes, setChaudes] = useState<Article[] | null>(null);
+  const [comptesFronts, setComptesFronts] = useState<Record<string, number> | null>(null);
 
   useEffect(() => {
     api.etat().then(setEtat, () => {});
     api.briefing().then((r) => setBriefing(r.briefing), () => setBriefing(null));
     api.articles({ vue: 'moment' }).then((r) => setChaudes(r.articles.slice(0, 3)), () => setChaudes([]));
+    api.comptesCatalogue(FRONTS.map((c) => ({ id: c.id, mots: c.mots }))).then((r) => setComptesFronts(r.comptes), () => setComptesFronts({}));
   }, []);
+
+  /** Ouvre un grand dossier sur la page Catalogue, sur toute la période conservée. */
+  function versFront(id: string) {
+    const catalogue = useCatalogue.getState();
+    catalogue.choisir([id]);
+    catalogue.definirPeriode('tout');
+    aller('/catalogue');
+  }
+
+  // Les plus actifs cette semaine d'abord ; ordre du catalogue tant que les comptes manquent.
+  const fronts = [...FRONTS].sort((a, b) => (comptesFronts?.[b.id] ?? 0) - (comptesFronts?.[a.id] ?? 0));
 
   /** Ouvre le fil sur une vue, filtres remis à zéro puis ceux demandés. */
   function versFil(vue: VueFil, f: { regions?: string[]; themes?: string[] } = {}) {
@@ -94,6 +108,30 @@ export function Accueil() {
           <p className="mt-1.5 text-sm text-encre-3">articles parus ces dernières 24 h</p>
         </Bloc>
       </div>
+
+      <Rubrique titre="Grands dossiers en cours" aide="ce qui dure, classé par activité sur 7 jours" icone={<Hourglass size={16} />}>
+        <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
+          {fronts.map((c) => (
+            <button
+              key={c.id}
+              type="button"
+              onClick={() => versFront(c.id)}
+              className="flex min-h-16 items-center justify-between gap-3 rounded-xl border border-trait/70 bg-surface px-4 py-3 text-left transition-colors hover:border-encre-3/40 hover:bg-surface-2/40 focus-visible:outline-2 focus-visible:outline-accent"
+            >
+              <span className="min-w-0">
+                <span className="block text-[0.92rem] leading-snug font-medium text-encre">{c.libelle}</span>
+                <span className="mt-0.5 block text-[0.78rem] text-encre-3">depuis {c.depuis}</span>
+              </span>
+              {comptesFronts && (
+                <span className={`shrink-0 text-right text-[0.8rem] tabular-nums ${comptesFronts[c.id] ? 'text-encre-2' : 'text-encre-3/60'}`} title="Articles des 7 derniers jours">
+                  {comptesFronts[c.id] ?? 0}
+                  <span className="block text-[0.68rem] text-encre-3">7 j</span>
+                </span>
+              )}
+            </button>
+          ))}
+        </div>
+      </Rubrique>
 
       <Rubrique titre="Régions du monde">
         <Grille>
@@ -176,10 +214,14 @@ function Bloc({
   );
 }
 
-function Rubrique({ titre, children }: { titre: string; children: ReactNode }) {
+function Rubrique({ titre, aide, icone, children }: { titre: string; aide?: string; icone?: ReactNode; children: ReactNode }) {
   return (
     <section className="mt-8 lg:mt-10">
-      <h2 className="mb-3 text-[0.95rem] font-semibold text-encre-2">{titre}</h2>
+      <h2 className="mb-3 flex flex-wrap items-center gap-x-2 text-[0.95rem] font-semibold text-encre-2">
+        {icone && <span className="text-accent">{icone}</span>}
+        {titre}
+        {aide && <span className="text-[0.8rem] font-normal text-encre-3">· {aide}</span>}
+      </h2>
       {children}
     </section>
   );
