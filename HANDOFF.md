@@ -7,8 +7,11 @@
 ## Prochaine étape
 
 **Outils MCP `creer_dossier` et `modifier_dossier` (15/11, soir) : déployés** par MOH depuis
-sa machine (version Worker `4abbd304`, dossier local `/Users/moh/agent géopo`). Pas encore
-appelés en prod : vérifier dans Claude Desktop qu'ils apparaissent après relance (⌘Q).
+sa machine, puis redéployés depuis `main` à jour (version Worker `d1f6c7b2`, 15/11 soir ; le
+bundle contient bien les deux outils). Pas encore appelés en prod : après relance de Claude
+Desktop (⌘Q), le connecteur `veille` montrait encore 7 outils, liste en cache côté claude.ai.
+Rafraîchir le connecteur (Réglages → Connecteurs) puis ouvrir une nouvelle session. Premier
+dossier à créer : « [ESSAI] Iran–Golfe : détroits et bases américaines » (texte fourni par MOH).
 Ensuite : **créer avec
 lui ses 5 à 10 premiers dossiers** par le MCP. Format demandé à MOH : titre court ; état des
 lieux (faits acquis, thèse provisoire, questions ouvertes, ce qui le ferait changer d'avis) ;
