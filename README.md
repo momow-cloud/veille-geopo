@@ -312,7 +312,7 @@ En haut, une barre d'état indique l'heure de Paris, la santé des sources, l'an
 | `j` / `k` (ou ↓ / ↑) | Article suivant / précédent |
 | `Entrée` | Afficher le sujet en grand (comme un double-clic sur la ligne) ; `Échap` pour revenir au fil. Un simple clic le montre à droite. |
 | `o` | Voir l'original dans un nouvel onglet (au survol d'un article du sujet, un lien « Voir l'original » apparaît aussi) |
-| `l` | Article payant : lire la version archivée sur archive.ph (bouton « Lire archivé ») |
+| `l` | Lire la version archivée sur archive.ph (bouton « Lire archivé », seulement pour les sources où elle est lisible) |
 | `f` · `n` · `a` | Favori · noter une idée · ajouter à une analyse |
 | `1` … `9` | Filtrer par le dossier n° (même touche pour retirer) |
 | `v` | Onglet suivant : du jour, du moment, tout |
@@ -366,7 +366,7 @@ Règles de structure côté front : les écrans n'appellent jamais `fetch` direc
 
 ## 8. Sécurité, droits d'auteur, limites
 
-- **Contenus** : on ne stocke que le titre, un extrait (600 caractères au plus, 300 pour une source payante) et le lien. Jamais le texte intégral, et pas de scraping : uniquement les flux RSS publiés par les sites. Pour un article payant, un lien ouvre sa version archivée sur archive.ph (icône d'archive sur la carte, « Archivé » dans le suivi d'un sujet, touche `l` en mode terminal, champ `archive` dans le MCP) : c'est toi qui l'ouvres, l'outil ne télécharge ni ne garde rien.
+- **Contenus** : on ne stocke que le titre, un extrait (600 caractères au plus, 300 pour une source payante) et le lien. Jamais le texte intégral, et pas de scraping : uniquement les flux RSS publiés par les sites. Pour un article payant du NYT, du FT, du Washington Post, de Foreign Policy, de Foreign Affairs, de Nikkei Asia ou du Monde diplomatique, un lien ouvre sa version archivée sur archive.ph (icône d'archive sur la carte, « Archivé » dans le suivi d'un sujet, touche `l` en mode terminal, champ `archive` dans le MCP) : c'est toi qui l'ouvres, l'outil ne télécharge ni ne garde rien. Les autres sources payantes n'ont pas de lien : archive.ph n'en a pas de copie lisible (liste dans `ARCHIVE_LISIBLE`, `shared/src/constantes.ts`).
 - **Secrets** : uniquement dans Cloudflare (`wrangler secret`), dans GitHub (Secrets) et dans `worker/.dev.vars` en local, qui est exclu du dépôt.
 - **Accès** : toutes les données passent par l'API, protégée par cookie de session (HttpOnly, SameSite=Strict, signé). Au-delà de 10 essais ratés en une heure, la connexion est bloquée pour l'IP. La coquille de l'app (HTML, JS) est publique mais ne contient aucune donnée, et la page est marquée `noindex`.
 - **Pourquoi pas Cloudflare Access ?** Son plan gratuit demande un moyen de paiement à l'inscription.

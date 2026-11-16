@@ -107,14 +107,16 @@ export const MODELE_ETAT = `## Faits acquis
 `;
 
 /**
- * Version archivée (archive.today) d'un article payant : le dernier instantané, ou la page qui
- * propose d'en faire un. C'est un simple lien que MOH ouvre lui-même : l'outil ne va jamais
- * chercher ni ne stocke le texte (règles « RSS seulement » et « jamais le texte intégral »).
+ * Version archivée (archive.today) d'un article payant : le dernier instantané. C'est un simple
+ * lien que MOH ouvre lui-même : l'outil ne va jamais chercher ni ne stocke le texte (règles
+ * « RSS seulement » et « jamais le texte intégral »). Seulement pour les sites où l'on a vu
+ * l'article entier sur archive.ph ; ailleurs, aucun lien (undefined).
  */
-export function lienArchive(url: string): string {
-  let adresse = url;
+export function lienArchive(url: string): string | undefined {
+  let adresse: string;
   try {
     const u = new URL(url);
+    if (!ARCHIVE_LISIBLE.has(u.hostname.replace(/^www\./, ''))) return undefined;
     // Les paramètres (?syn-… du FT) ne sont pas dans l'adresse archivée.
     u.search = '';
     u.hash = '';
@@ -125,10 +127,25 @@ export function lienArchive(url: string): string {
     if (AVEC_SLASH.has(hote) && !u.pathname.endsWith('/')) u.pathname += '/';
     adresse = u.toString();
   } catch {
-    // URL illisible : on la passe telle quelle.
+    return undefined;
   }
   return `https://archive.ph/newest/${adresse}`;
 }
+
+/**
+ * Sites dont archive.ph donne l'article entier (vérifié le 16/11/2026, un article chacun).
+ * Écartés : Le Monde, Libération, Courrier international, Jeune Afrique, Le Temps, SCMP
+ * (aucun instantané), Le Figaro et The Economist (instantané vide).
+ */
+const ARCHIVE_LISIBLE = new Set([
+  'nytimes.com',
+  'ft.com',
+  'washingtonpost.com',
+  'foreignpolicy.com',
+  'foreignaffairs.com',
+  'asia.nikkei.com',
+  'monde-diplomatique.fr',
+]);
 
 /** Sites payants servis sans www. */
 const SANS_WWW = new Set(['foreignpolicy.com']);

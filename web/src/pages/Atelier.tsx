@@ -314,7 +314,7 @@ function EditeurPiece({ detail, recharger }: { detail: DetailPiece; recharger: (
                       </span>
                       <span className="block font-texte text-[0.92rem] leading-snug">{a.titre}</span>
                     </a>
-                    {a.payant && (
+                    {a.payant && lienArchive(a.url) && (
                       <a href={lienArchive(a.url)} target="_blank" rel="noopener noreferrer" className="bouton-icone h-9 w-9 shrink-0 text-accent" aria-label="Lire la version archivée (archive.ph)" title="Lire la version archivée (archive.ph)">
                         <Archive size={16} />
                       </a>

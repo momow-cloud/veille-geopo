@@ -115,11 +115,12 @@ export function ChronologieSujet({ detail, courant }: { detail: DetailSujet; cou
 function LienOriginal({ url, payant }: { url: string; payant: boolean }) {
   const classe =
     'flex shrink-0 items-center gap-1 rounded px-1.5 py-0.5 font-mono text-[0.64rem] font-semibold tracking-wider text-accent uppercase normal-nums hover:bg-accent-doux';
+  const archive = payant ? lienArchive(url) : undefined;
   return (
     <span className="flex shrink-0 items-center">
       {/* Payant : la version archivée reste visible, c'est elle qu'on lit. */}
-      {payant && (
-        <a href={lienArchive(url)} target="_blank" rel="noopener noreferrer" className={classe} title="Lire la version archivée (archive.ph)">
+      {archive && (
+        <a href={archive} target="_blank" rel="noopener noreferrer" className={classe} title="Lire la version archivée (archive.ph)">
           Archivé <ExternalLink size={11} aria-hidden />
         </a>
       )}

@@ -25,6 +25,8 @@ export interface ReponseGemini {
   modele: string;
   /** finishReason de Gemini : MAX_TOKENS signale une réponse tronquée. */
   fin?: string;
+  /** Tokens comptés par Gemini (usageMetadata), pour suivre la marge sur le quota. */
+  jetons?: { entree: number; sortie: number };
 }
 
 export class ErreurGemini extends Error {
@@ -48,6 +50,7 @@ export function lireModeles(valeur: string | undefined): string[] {
 
 interface CorpsReponse {
   candidates?: { content?: { parts?: { text?: string }[] }; finishReason?: string }[];
+  usageMetadata?: { promptTokenCount?: number; candidatesTokenCount?: number };
   error?: { message?: string };
 }
 
@@ -91,7 +94,15 @@ export async function appelerGemini(options: OptionsGemini): Promise<ReponseGemi
       continue;
     }
     const fin = corps.candidates?.[0]?.finishReason;
-    return fin ? { texte, modele, fin } : { texte, modele };
+    const usage = corps.usageMetadata;
+    return {
+      texte,
+      modele,
+      ...(fin ? { fin } : {}),
+      ...(usage?.promptTokenCount != null
+        ? { jetons: { entree: usage.promptTokenCount, sortie: usage.candidatesTokenCount ?? 0 } }
+        : {}),
+    };
   }
   throw new ErreurGemini(`Aucun modèle Gemini n'a répondu. ${tentatives.join(' | ')}`, tentatives);
 }

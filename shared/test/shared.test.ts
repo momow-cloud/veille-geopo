@@ -179,6 +179,18 @@ describe('appelerGemini', () => {
       appelerGemini({ cle: 'k', modeles: ['a', 'b'], systeme: 's', message: 'm', fetch: faux }),
     ).rejects.toThrow(/a : HTTP 403/);
   });
+  it('remonte les tokens comptés par Gemini', async () => {
+    const faux: typeof fetch = async () =>
+      new Response(
+        JSON.stringify({
+          candidates: [{ content: { parts: [{ text: 'ok' }] }, finishReason: 'STOP' }],
+          usageMetadata: { promptTokenCount: 41000, candidatesTokenCount: 2100 },
+        }),
+      );
+    const r = await appelerGemini({ cle: 'k', modeles: ['a'], systeme: 's', message: 'm', fetch: faux });
+    expect(r.jetons).toEqual({ entree: 41000, sortie: 2100 });
+    expect(r.fin).toBe('STOP');
+  });
 });
 
 describe('sigles anglais', () => {
@@ -449,6 +461,14 @@ describe('lienArchive', () => {
     expect(lienArchive('https://nytimes.com/2026/11/16/world/x.html')).toBe(instantane('https://www.nytimes.com/2026/11/16/world/x.html'));
     expect(lienArchive('https://washingtonpost.com/world/2026/11/16/x')).toBe(instantane('https://www.washingtonpost.com/world/2026/11/16/x/'));
     expect(lienArchive('https://foreignpolicy.com/2026/11/16/x')).toBe(instantane('https://foreignpolicy.com/2026/11/16/x/'));
+  });
+});
+
+describe('lienArchive : sites retenus seulement', () => {
+  it('aucun lien pour un site sans instantané lisible', () => {
+    expect(lienArchive('https://www.lemonde.fr/international/article/2026/11/16/x.html')).toBeUndefined();
+    expect(lienArchive('https://economist.com/international/2026/11/12/x')).toBeUndefined();
+    expect(lienArchive('pas une url')).toBeUndefined();
   });
 });
 

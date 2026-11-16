@@ -30,6 +30,7 @@ export function CarteArticle({ article, surChangement, compacte = false }: { art
     }
   }
 
+  const archive = article.payant ? lienArchive(article.url) : undefined;
   const regions = article.regions.slice(0, 1).map((r) => LIBELLES_REGIONS[r as Region] ?? r);
 
   return (
@@ -76,9 +77,9 @@ export function CarteArticle({ article, surChangement, compacte = false }: { art
           ))}
         </div>
         <div className="-mr-2 flex shrink-0">
-          {article.payant && (
+          {archive && (
             <a
-              href={lienArchive(article.url)}
+              href={archive}
               target="_blank"
               rel="noopener noreferrer"
               className="bouton-icone text-accent"

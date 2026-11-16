@@ -353,7 +353,7 @@ function LigneLecture({ article }: { article: Article }) {
         {article.payant && <Lock size={11} aria-label="payant" />}
         <span aria-hidden>·</span>
         <span className="shrink-0">{libelleDate(article.publieLe.slice(0, 10))}</span>
-        {article.payant && (
+        {article.payant && lienArchive(article.url) && (
           <a href={lienArchive(article.url)} target="_blank" rel="noopener noreferrer" className="ml-auto shrink-0 font-semibold text-accent hover:underline" title="Lire la version archivée (archive.ph)">
             archivé
           </a>

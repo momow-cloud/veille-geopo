@@ -40,14 +40,23 @@ if (articles.length === 0) {
 const date = dateParis();
 const prompt = promptBriefing({ date, articles, dossiers: contexte.dossiers, briefingPrecedent: contexte.briefingPrecedent });
 console.log(`Briefing du ${date} : ${articles.length} articles, ${contexte.dossiers.length} dossiers.`);
+// Mesure : combien d'articles le plafond écarte, et la taille du prompt (le Worker en renvoie 600 au plus).
+const ecartes = contexte.articles.length - articles.length;
+if (ecartes > 0) {
+  const total = contexte.articles.length >= 600 ? '600 ou plus' : String(contexte.articles.length);
+  const coupure = articles.at(-1)?.publieLe ?? '?';
+  console.log(`Fenêtre de 24 h : ${total} articles, ${ecartes} écartés (gardés : publiés après ${coupure}).`);
+}
+console.log(`Prompt : ${(prompt.systeme.length + prompt.message.length).toLocaleString('fr-FR')} caractères.`);
 
-const { texte, modele } = await appelerGemini({
+const { texte, modele, jetons } = await appelerGemini({
   cle,
   modeles: lireModeles(process.env.GEMINI_MODELS),
   systeme: prompt.systeme,
   message: prompt.message,
   temperature: 0.3,
 });
+if (jetons) console.log(`Tokens Gemini : ${jetons.entree} en entrée, ${jetons.sortie} en sortie.`);
 const brut = resoudreReferences(texte, prompt.refs);
 // Garde-fou : sans dossier, le modèle a déjà inventé une section « Dossiers suivis ».
 const contenu = contexte.dossiers.length > 0 ? brut : retirerSection(brut, 'Dossiers suivis');

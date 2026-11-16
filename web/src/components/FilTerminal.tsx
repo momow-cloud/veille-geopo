@@ -64,6 +64,7 @@ export function FilTerminal() {
 
   const deplacer = (pas: number) => setSelection((i) => Math.max(0, Math.min(i + pas, fil.articles.length - 1)));
   const ouvrir = () => article && window.open(article.url, '_blank', 'noopener,noreferrer');
+  const archive = article?.payant ? lienArchive(article.url) : undefined;
   const actif = !panneauOuvert;
 
   useRaccourcis([
@@ -72,7 +73,7 @@ export function FilTerminal() {
     { touches: 'k', actif, action: () => deplacer(-1) },
     { touches: 'arrowup', actif, action: () => deplacer(-1) },
     { touches: 'o', actif, action: ouvrir },
-    { touches: 'l', actif: actif && !!article?.payant, action: () => article && window.open(lienArchive(article.url), '_blank', 'noopener,noreferrer') },
+    { touches: 'l', actif: actif && !!archive, action: () => archive && window.open(archive, '_blank', 'noopener,noreferrer') },
     { touches: 'enter', actif, action: () => (detailAgrandi ? reduireDetail() : montrerDetail(true)) },
     { touches: 'escape', actif: actif && detailAgrandi, action: reduireDetail },
     { touches: 'f', actif, action: () => article && void basculerFavori(article) },
@@ -416,7 +417,7 @@ function Detail({
       {!article.sujet && traduits.attente && <p className="mt-2 font-mono text-[0.68rem] text-encre-3">TRADUCTION…</p>}
       <div className="-ml-2 mt-3 flex flex-wrap gap-0.5">
         {bouton('o', 'Voir l’original', ExternalLink, () => window.open(article.url, '_blank', 'noopener,noreferrer'))}
-        {article.payant && bouton('l', 'Lire archivé', Archive, () => window.open(lienArchive(article.url), '_blank', 'noopener,noreferrer'))}
+        {article.payant && lienArchive(article.url) && bouton('l', 'Lire archivé', Archive, () => window.open(lienArchive(article.url), '_blank', 'noopener,noreferrer'))}
         {bouton('f', 'Favori', Bookmark, () => void basculerFavori(article), article.favori)}
         {bouton('n', 'Note', NotebookPen, () => actionFeuille('note'))}
         {bouton('a', 'Analyse', FilePlus2, () => actionFeuille('piece'))}

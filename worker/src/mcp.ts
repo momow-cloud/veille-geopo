@@ -48,7 +48,7 @@ export const OUTILS = {
   rechercher_articles: definir({
     description:
       "Cherche dans la base d'articles géopolitiques collectés (titres et chapôs, jamais le texte intégral). " +
-      'Pour une source payante, le champ archive donne la version archivée (archive.ph) à lire au besoin. ' +
+      'Pour certaines sources payantes, le champ archive donne la version archivée (archive.ph), lisible en entier. ' +
       'Recherche plein texte insensible aux accents ; "guillemets" pour une expression exacte, -mot pour exclure. ' +
       `Régions : ${REGIONS.join(', ')}. Thèmes : ${THEMES.join(', ')}.`,
     entree: z.object({

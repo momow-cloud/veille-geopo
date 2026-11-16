@@ -45,8 +45,8 @@ pour le champ `archive`.
 - traduction `t` (qualité, quota lite) ; rattrapage réel du briefing un matin où le cron traîne ;
 - consommation totale du quota Gemini (tri, sujets, briefing, traduction, jalons, précédents) ;
 - PWA installée sur le téléphone (service worker jamais testé) ;
-- archive.ph : MOH juge si le lien sert assez (marche pour les anglo-saxons, pas pour la presse
-  FR) ; sinon le retirer, ou le masquer pour les sources sans instantané ;
+- archive.ph : `ARCHIVE_LISIBLE` repose sur un article par site ; retirer un site s'il échoue
+  souvent, en ajouter un (Le Monde ?) si des instantanés lisibles apparaissent ;
 - avis de MOH sur l'accueil, le terminal adouci, la liste `FRONTS`, le catalogue (mots-clés trop
   larges : « Défense », « Commerce » ?), la vue « Écartés » (AP, cas limites), les fusions de
   sujets (Nvidia, Trump–Xi–Poutine, pape FR/EN) ;
@@ -101,6 +101,10 @@ Hors du dossier `worker`, les commandes wrangler demandent `--name veille-geopo`
 > Foreign Affairs, Monde diplo trouvés. **Pas d'instantané** pour Le Monde, Libé, Courrier,
 > Jeune Afrique, Le Temps, SCMP (personne ne les archive) ; Figaro : instantané vide.
 > Correctif déployé : Worker `34202841` ; la collecte (Actions, depuis main) garde l’URL publiée.
+> **Puis, à la demande de MOH : lien gardé seulement là où il marche** (`ARCHIVE_LISIBLE`,
+> `shared/src/constantes.ts`) : NYT, FT, WaPo, Foreign Policy, Foreign Affairs, Nikkei Asia,
+> Monde diplo (article entier vu sur archive.ph, un chacun). Ailleurs, pas de lien ni de touche
+> `l`. The Economist ajouté aux écartés (instantané vide). Commité, **pas encore déployé**.
 
 > **16 novembre 2026 (soir) — thèse, indicateurs, grille.** MOH demande comment mieux comprendre
 > les grands dossiers et ne rien oublier ; il choisit « code d'abord ». Migration **0008** (dossiers :
