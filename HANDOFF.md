@@ -35,8 +35,9 @@ Desktop doit être rafraîchi pour voir les nouveaux champs de `creer_dossier`.
 juger la fiche (trop générique ? sources bien citées ?), régler `promptEssentiel` ; « Proposer
 les jalons antérieurs » pour voir si les grands moments marqués d'office tiennent.
 
-**Lien archive.ph sur les articles payants (16/11, nuit)** : commité, **à déployer**
-(`npm run deployer`, pas de migration) ; rafraîchir le connecteur `veille` pour le champ `archive`.
+**Lien archive.ph sur les articles payants (16/11, nuit)** : déployé (Worker `45a0f70c`, page 200,
+API 401 sans session, bundle servi avec `archive.ph/newest`) ; rafraîchir le connecteur `veille`
+pour le champ `archive`.
 
 **À vérifier quand l'occasion se présente** (ne pas en faire des chantiers) :
 - premiers vrais appels Gemini : « Proposer les jalons antérieurs » (Ukraine), « Ça rappelle… »
@@ -62,7 +63,7 @@ Hors du dossier `worker`, les commandes wrangler demandent `--name veille-geopo`
 
 - **En ligne : https://veille-geopo.moh-geopo.workers.dev** (sous-domaine `moh-geopo` du compte
   Cloudflare). D1 `veille` (WEUR, id dans `worker/wrangler.jsonc`), migrations 0001 à 0006
-  appliquées. Worker `f4b38854` (16/11 soir), migrations jusqu'à 0008, `main` poussée. **0 dossier, 0 note** au 15/11 au soir.
+  appliquées. Worker `45a0f70c` (16/11 nuit), migrations jusqu'à 0008, `main` poussée. **0 dossier, 0 note** au 15/11 au soir.
 - Dépôt privé **momow-cloud/veille-geopo** (compte `gh` : momow-cloud), `main` poussée.
 - Secrets Worker : `APP_PASSPHRASE`, `SESSION_SECRET`, `INGEST_TOKEN`, `MCP_TOKEN`. `GEMINI_API_KEY`. Secrets
   GitHub : `VEILLE_API_URL`, `VEILLE_INGEST_TOKEN`, `GEMINI_API_KEY`. `SESSION_SECRET` et `INGEST_TOKEN` générés par Claude sans affichage :
@@ -89,7 +90,7 @@ Hors du dossier `worker`, les commandes wrangler demandent `--name veille-geopo`
 > sur la carte mobile, bouton « Lire archivé » et touche `l` dans le terminal, « Archivé » dans le
 > suivi d'un sujet, lien dans les lectures d'un grand dossier et les articles d'une pièce, champ
 > `archive` dans `rechercher_articles` (MCP). 121 tests verts, typecheck propre ; vérifié en
-> local (terminal sombre, mobile clair, `l` ouvre la bonne URL). **Pas encore déployé.**
+> local (terminal sombre, mobile clair, `l` ouvre la bonne URL). Déployé : Worker `45a0f70c`.
 
 > **16 novembre 2026 (soir) — thèse, indicateurs, grille.** MOH demande comment mieux comprendre
 > les grands dossiers et ne rien oublier ; il choisit « code d'abord ». Migration **0008** (dossiers :
