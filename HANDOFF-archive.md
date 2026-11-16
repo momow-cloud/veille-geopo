@@ -1,5 +1,15 @@
 # HANDOFF — archive du journal
 
+> **16 novembre 2026 (nuit, fin) — raccourcis clavier retirés.** Demande de MOH : « enlève les
+> raccourcis ». Retirés : palette ⌘K (`Palette.tsx` supprimé), aide « ? », boutons « Commandes / Aide »
+> de la barre d'état, tous les `useRaccourcis` (fil terminal, accueil, semaine, carte, catalogue, grand
+> dossier), ⌘ Entrée dans les zones de saisie, les `<kbd>` et les « (x) » dans les infobulles, le store
+> `useInterface`, la note rapide `c` (les notes restent dans le fil, le carnet, les dossiers).
+> `lib/clavier.ts` ne garde que `useGrandEcran` et `scoreFlou`. Carte : bouton « Monde entier » à la place
+> de `0` / Échap. Échap ferme toujours une fenêtre. README, CLAUDE.md et la mémoire mis à jour (ne pas en
+> rajouter). 140 tests verts (4 tests de raccourcis retirés), typecheck propre ; vérifié en local (fil,
+> carte, accueil, grand écran sombre ; ⌘K et `g d` ne font plus rien). Déployé : Worker `e95a6fbe`.
+
 > **16 novembre 2026 (nuit, suite) — création d'un dossier pas à pas.** MOH : « continue à améliorer
 > le site ». Le blocage reste 0 dossier : on allège la création dans le site, sans IA. Feuille en
 > 10 étapes : le sujet (choisir un grand dossier pré-remplit titre et mots-clés, sans écraser ce qui

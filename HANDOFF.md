@@ -6,6 +6,13 @@
 
 ## Prochaine étape
 
+**Rattrapage des chronologies fin 2024 – octobre 2026 (16/11, nuit) : committé (`d742966`), PAS
+déployé ni poussé** (attend l'accord de MOH). Ordre : `npm run deployer` (migration 0014 : colonne
+`jalons.lien`), pousser `main`, puis Actions > **Chronologies** > Run workflow (remplit tous les
+historiques puis rattrape les 11 dossiers, un par appel). Lire « Rattrapage f-… : N titres » et la
+liste des jalons dans les logs ; regarder « presse · à vérifier » et « Lire la source » sur la page
+de l'Ukraine (mobile et grand écran, clair et sombre : pas encore vu dans le navigateur).
+
 **Chronologies remplies automatiquement (16/11, nuit) : en prod** (Worker `cc584f91`, `main`
 poussée, accord de MOH). Collecte lancée à la main, vue dans les logs : passage du jour 4 jalons
 (Hormuz, 3e porte-avions, puces, OIF/RDC) ; historique Ukraine 16, Gaza 13, Iran 13 (« à vérifier »).
@@ -135,7 +142,8 @@ puis relever `MAX_ARTICLES` (et le `LIMIT 600` du Worker) si les tokens réels l
   déjà absent de la base au 15/11.
 
 Décidé sans lui demander (à confirmer) : l'avant-novembre 2026 des chronologies vient de ses
-jalons et des propositions de Gemini marquées « à vérifier », **pas** d'API Wikipédia.
+jalons, des propositions de Gemini (mémoire, jusqu'à fin 2024) et des titres Google News RSS datés
+(fin 2024 – octobre 2026), tout « à vérifier », **pas** d'API Wikipédia.
 
 **Secrets** : ne jamais lire le terminal de MOH juste après une génération (`node -e …`) : la
 valeur y est en clair. Vérifier avec `wrangler secret list` / `gh secret list` (noms seulement).
@@ -164,6 +172,16 @@ Hors du dossier `worker`, les commandes wrangler demandent `--name veille-geopo`
 
 ## Journal
 
+> **16 novembre 2026 (nuit, fin) — le trou des chronologies.** MOH : « comble le trou entre fin 2024
+> et novembre 2026 ». Recherche RSS Google News datée (`after:` / `before:`, vérifiée : elle respecte
+> les bornes), mois par mois, FR + EN, requêtes par dossier (`REQUETES`, `collector/src/rattrapage.ts`) :
+> ~380 titres sur 24 mois en 4 s (essai réel, Sahel). Un appel Gemini par dossier (`promptRattrapage`) :
+> seulement ce que les titres établissent, chaque jalon cite ses titres [tN] (sinon écarté), le lien du
+> premier est gardé. Origine `presse`, à vérifier, colonne `lien` (migration 0014), « Lire la source »
+> sur la page. 3e étape de `npm run jalons` (un dossier par collecte, budget 4 min, arrêt net à 7 min),
+> `--seulement=jour|histoire|rattrapage`, workflow manuel `chronologies.yml`. Défaut trouvé par test :
+> « Titre - Ouest-France » gardait l'éditeur (coupe au dernier « - » entouré d'espaces). 152 tests verts.
+
 > **16 novembre 2026 (nuit, fin) — chronologies qui se remplissent.** MOH : « la chronologie sert à
 > rien, tu ne la remplis pas ». Prod : 2 jalons en tout (Estonie, Iran, 15/11), aucun historique.
 > Causes : l'historique ne venait que du bouton « Proposer les jalons antérieurs » (jamais cliqué) ;
@@ -191,16 +209,6 @@ Hors du dossier `worker`, les commandes wrangler demandent `--name veille-geopo`
 > faits ; fiche de plus de 180 jours marquée ANCIENNE. 145 tests verts, typecheck propre ; vu en
 > local (instance :8789, D1 jetable dans le scratchpad, deux fiches [ESSAI]) : mobile clair, grand
 > écran sombre, fenêtre de dépôt, erreur 503 sans clé Gemini bien affichée.
-
-> **16 novembre 2026 (nuit, fin) — raccourcis clavier retirés.** Demande de MOH : « enlève les
-> raccourcis ». Retirés : palette ⌘K (`Palette.tsx` supprimé), aide « ? », boutons « Commandes / Aide »
-> de la barre d'état, tous les `useRaccourcis` (fil terminal, accueil, semaine, carte, catalogue, grand
-> dossier), ⌘ Entrée dans les zones de saisie, les `<kbd>` et les « (x) » dans les infobulles, le store
-> `useInterface`, la note rapide `c` (les notes restent dans le fil, le carnet, les dossiers).
-> `lib/clavier.ts` ne garde que `useGrandEcran` et `scoreFlou`. Carte : bouton « Monde entier » à la place
-> de `0` / Échap. Échap ferme toujours une fenêtre. README, CLAUDE.md et la mémoire mis à jour (ne pas en
-> rajouter). 140 tests verts (4 tests de raccourcis retirés), typecheck propre ; vérifié en local (fil,
-> carte, accueil, grand écran sombre ; ⌘K et `g d` ne font plus rien). Déployé : Worker `e95a6fbe`.
 
 ## Décisions (et pourquoi)
 
