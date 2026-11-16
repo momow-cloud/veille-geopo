@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { sourceSchema } from '@veille/shared';
 import { envoyerIngestion } from '../src/api.ts';
-import { analyserFlux, collecterSource, enParallele } from '../src/collecte.ts';
+import { analyserFlux, collecterSource, collecterTout, delaiRelance, enParallele } from '../src/collecte.ts';
 import { lireSources, lireSourcesTexte } from '../src/sources.ts';
 
 const fixture = (nom: string) => readFileSync(new URL(`./fixtures/${nom}`, import.meta.url), 'utf8');
@@ -80,6 +80,36 @@ describe('collecterSource', () => {
     expect(r.articles).toHaveLength(1);
   });
 
+  it('patiente puis réessaie une fois sur 429', async () => {
+    let appels = 0;
+    const pauses: number[] = [];
+    const faux: typeof fetch = async () => {
+      appels++;
+      if (appels === 1) return new Response('', { status: 429, headers: { 'retry-after': '3' } });
+      return new Response(fixture('atom.xml'));
+    };
+    const r = await collecterSource(source(), faux, maintenant, async (ms) => void pauses.push(ms));
+    expect(r.sante.ok).toBe(true);
+    expect(pauses).toEqual([3000]);
+  });
+
+  it('abandonne après deux 429', async () => {
+    let appels = 0;
+    const faux: typeof fetch = async () => {
+      appels++;
+      return new Response('', { status: 429 });
+    };
+    const r = await collecterSource(source(), faux, maintenant, async () => {});
+    expect(r.sante).toMatchObject({ ok: false, erreur: 'HTTP 429' });
+    expect(appels).toBe(2);
+  });
+
+  it('borne le délai de relance', () => {
+    expect(delaiRelance(null)).toBe(10_000);
+    expect(delaiRelance('3600')).toBe(30_000);
+    expect(delaiRelance('pas un nombre')).toBe(10_000);
+  });
+
   it('signale un flux illisible', async () => {
     const faux: typeof fetch = async () => new Response('<html><body>Pas un flux</body></html>');
     const r = await collecterSource(source(), faux, maintenant);
@@ -112,6 +142,28 @@ describe('envoi', () => {
     expect(corps.map((c) => c.articles.length)).toEqual([100, 100, 50]);
     expect(corps.map((c) => c.sources.length)).toEqual([1, 0, 0]);
     expect(r.inseres).toBe(250);
+  });
+});
+
+describe('collecterTout', () => {
+  it('appelle Google News un par un, avec une pause, et garde l’ordre', async () => {
+    let googleEnVol = 0;
+    let maxGoogle = 0;
+    const pauses: number[] = [];
+    const faux: typeof fetch = async (url) => {
+      const google = String(url).includes('news.google.com');
+      if (google) googleEnVol++;
+      maxGoogle = Math.max(maxGoogle, googleEnVol);
+      await new Promise((ok) => setTimeout(ok, 2));
+      if (google) googleEnVol--;
+      return new Response(fixture('atom.xml'));
+    };
+    const g = (id: string) => source({ id, url: `https://news.google.com/rss/search?q=site:${id}.org` });
+    const sources = [g('a'), source({ id: 'b' }), g('c'), g('d'), source({ id: 'e', url: 'https://e.fr/rss' })];
+    const r = await collecterTout(sources, faux, { pauseGoogleMs: 1500, pause: async (ms) => void pauses.push(ms), maintenant });
+    expect(r.map((x) => x.sante.sourceId)).toEqual(['a', 'b', 'c', 'd', 'e']);
+    expect(maxGoogle).toBe(1);
+    expect(pauses).toEqual([1500, 1500]);
   });
 });
 

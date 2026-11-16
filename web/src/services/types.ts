@@ -127,7 +127,7 @@ export interface Source {
   echecsConsecutifs: number;
   dernierNb: number;
   articles7j: number;
-  etat: 'ok' | 'vide' | 'panne' | 'inconnu';
+  etat: 'ok' | 'vide' | 'limite' | 'panne' | 'inconnu';
 }
 
 export interface Briefing {

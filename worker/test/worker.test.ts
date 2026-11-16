@@ -312,6 +312,16 @@ describe('ingestion', () => {
     await ingerer({ ...donnees, sante: [{ sourceId: 'bbc', ok: true, nbArticles: 0, dureeMs: 50, le: ilYa(0) }], articles: [] });
     const bbc = (await api('/sources')).corps.sources.find((s: any) => s.id === 'bbc');
     expect(bbc).toMatchObject({ echecsConsecutifs: 0, etat: 'vide', derniereErreur: 'HTTP 403' });
+
+    // Un 429 isolé : « limitée » ; au troisième d'affilée, « panne ».
+    const refus = { ...donnees, sante: [{ sourceId: 'bbc', ok: false, erreur: 'HTTP 429', nbArticles: 0, dureeMs: 50, le: ilYa(0) }], articles: [] };
+    const etatBbc = async () => (await api('/sources')).corps.sources.find((s: any) => s.id === 'bbc').etat;
+    await ingerer(refus);
+    expect(await etatBbc()).toBe('limite');
+    expect((await api('/etat')).corps.sources).toMatchObject({ limite: 1, panne: 0 });
+    await ingerer(refus);
+    await ingerer(refus);
+    expect(await etatBbc()).toBe('panne');
   });
 
   it('désactive une source retirée de la configuration', async () => {
@@ -503,7 +513,7 @@ describe('état général', () => {
     expect(corps.articles24h).toBe(3);
     expect(corps.regions24h).toMatchObject({ afrique: 1, 'asie-est': 1, europe: 1, maghreb: 0 });
     expect(corps.themes24h['economie-sanctions']).toBe(1);
-    expect(corps.sources).toEqual({ ok: 1, vide: 0, panne: 1 });
+    expect(corps.sources).toEqual({ ok: 1, vide: 0, limite: 0, panne: 1 });
     expect(corps.dossiers).toEqual([expect.objectContaining({ titre: 'Taïwan', nouveaux24h: 1 })]);
     expect(corps.briefingDuJour).toBeNull();
     expect(corps.derniereCollecte).toBeTruthy();

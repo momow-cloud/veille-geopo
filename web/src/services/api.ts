@@ -29,7 +29,7 @@ import type { Compte } from '@/stores';
 export interface EtatGeneral {
   maintenant: string;
   derniereCollecte: string | null;
-  sources: { ok: number; vide: number; panne: number };
+  sources: { ok: number; vide: number; limite: number; panne: number };
   articles24h: number;
   /** Articles écartés par le tri géopolitique ces dernières 24 h. */
   ecartes24h: number;

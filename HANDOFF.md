@@ -6,6 +6,11 @@
 
 ## Prochaine étape
 
+**Collecte Google News adoucie + état « limitée » (17/11, 0 h 30) : committé, non déployé.** Le
+collecteur part tout seul à la prochaine collecte GitHub Actions une fois `main` poussée ; l'état
+« limitée » demande `npm run deployer` (accord de MOH). Ensuite, regarder `/sources` : plus de 429, ou
+seulement « limitée » ? Rendu de `/sources` avec une source limitée pas encore vu.
+
 **Comptes (17/11, nuit) : déployés et poussés** (Worker `6a8c1fb7`, accord de MOH ; migration 0015
 en prod : `comptes` = admin seul, `briefings_publics` et `hebdos` présentes ; `/api/comptes` 401 sans
 session ; la session v1 de MOH dans le panneau de Claude est bien lue comme admin, page Comptes vue).
@@ -204,7 +209,7 @@ Hors du dossier `worker`, les commandes wrangler demandent `--name veille-geopo`
 - **MCP branché** dans Claude Desktop (connecteur `veille`, URL `/mcp/<jeton>`), appel réel OK.
   `MCP_TOKEN` régénéré par Claude sans affichage, copié dans le presse-papiers de MOH.
 - Prod : 1re collecte 854 articles (40 sources, 0 échec), 1er briefing réel OK
-  (`gemini-3.6-flash`, 350 articles, 0 dossier ; celui du 15/11 est passé en `gemini-3.8-flash`). 166 tests verts au 17/11 (nuit, comptes), typecheck propre.
+  (`gemini-3.6-flash`, 350 articles, 0 dossier ; celui du 15/11 est passé en `gemini-3.8-flash`). 170 tests verts au 17/11 (0 h 30, collecte Google News), typecheck propre.
 - **Sujets en production** (migration 0002 appliquée, Worker redéployé) : 84 sujets à plusieurs
   articles au 14/11 au soir, 60 premiers apports écrits par Gemini (18 « rien de neuf »,
   4 fusions FR/EN). Correctifs du 14/11 (nuit, suite) en prod via la collecte. 85 tests
@@ -214,6 +219,18 @@ Hors du dossier `worker`, les commandes wrangler demandent `--name veille-geopo`
   et l'API GitHub en `curl --resolve api.github.com:443:<ip>` avec `gh auth token` (gh seul échoue).
 
 ## Journal
+
+> **17 novembre 2026 (0 h 30) — sources « en panne » = 429 de Google News.** MOH : « pq des sources
+> sont en pannes ? ». Constaté par le MCP : Reuters World, Chatham House, ISW, Crisis Group, toutes en
+> `HTTP 429`, toutes des recherches Google News ; les flux directs étaient OK. Cause : 8 requêtes en
+> parallèle depuis les IP de GitHub Actions, aggravée par deux collectes manuelles rapprochées (21 h 57
+> et 22 h 09 UTC). Fait, sur son accord : `collecterTout` (collecteur) envoie les recherches Google News
+> **une par une avec 2 s de pause**, en même temps que les autres flux (8 en parallèle) ; `telecharger`
+> **réessaie une fois après un 429** (`Retry-After` borné à 30 s, sinon 10 s) — vaut aussi pour le
+> rattrapage des chronologies. Nouvel état **`limite`** (Worker `listerSources`/`etatGeneral`, front) :
+> 1 ou 2 refus 429 d'affilée, pastille ambre, « limitée » dans la barre d'état ; à 3, « panne ».
+> 170 tests verts (4 nouveaux), typecheck propre. Rendu **pas vu** : la connexion locale demande la
+> phrase de `.dev.vars`, lecture refusée à Claude. **Non déployé.**
 
 > **17 novembre 2026 (nuit, suite) — plusieurs comptes.** La phrase de passe désigne le compte
 > (pas de nom) : `APP_PASSPHRASE` = MOH (admin) ; les autres phrases sont en base (`comptes.empreinte`
@@ -246,16 +263,6 @@ Hors du dossier `worker`, les commandes wrangler demandent `--name veille-geopo`
 > risques, essentiels, fonds de prod : grand écran sombre et clair, mobile clair (les 4 onglets
 > tiennent en 375 px). Ukraine : 2 200 px sur Situation, 1 900 sur Chronologie. 160 tests verts,
 > typecheck propre. Déployé ensuite (Worker `f075afb7`).
-
-> **17 novembre 2026 (nuit) — secours de Gemini.** MOH : « on est obligé de passer par Gemini ? ».
-> Quota constaté : 20 requêtes/jour par modèle flash. GitHub Models vérifié : fermé le 30/07/2026.
-> Retenu : Cloudflare Workers AI, offre gratuite du compte existant (10 000 neurones/j, sans carte,
-> sans nouveau secret), Mistral Small 3.1 (format `messages` / `response` documenté, bon en français).
-> `appelerGemini` accepte `secours` (essayé après l'échec du 1er tour, avant la pause du 2e ; jamais
-> avec un PDF joint). Worker : `src/secours.ts`, liaison `AI`, 7 routes de `app.ts`, route
-> `POST /api/ingest/ia` pour le collecteur (`secoursParWorker`, briefing, sujets, tri, jalons).
-> 157 tests verts (4 nouveaux), typecheck propre. Groq (1 000 req/j annoncées, inscription) écarté pour
-> l'instant : demande un compte, chiffres non confirmés par une source officielle.
 
 ## Décisions (et pourquoi)
 

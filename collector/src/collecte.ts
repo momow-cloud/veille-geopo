@@ -16,7 +16,20 @@ export interface ResultatSource {
   sante: Sante;
 }
 
-export async function telecharger(url: string, faireFetch: typeof fetch = fetch, delaiMs = 20_000): Promise<string> {
+export const attendre = (ms: number) => new Promise<void>((ok) => setTimeout(ok, ms));
+
+/** Attente avant de réessayer après un 429 : `Retry-After` en secondes s'il est raisonnable, sinon 10 s. */
+export function delaiRelance(retryAfter: string | null): number {
+  const secondes = Number(retryAfter);
+  return Number.isFinite(secondes) && secondes > 0 ? Math.min(secondes, 30) * 1000 : 10_000;
+}
+
+export async function telecharger(
+  url: string,
+  faireFetch: typeof fetch = fetch,
+  delaiMs = 20_000,
+  pause: (ms: number) => Promise<void> = attendre,
+): Promise<string> {
   let derniereErreur: unknown;
   for (let essai = 0; essai < 2; essai++) {
     try {
@@ -28,6 +41,12 @@ export async function telecharger(url: string, faireFetch: typeof fetch = fetch,
         redirect: 'follow',
         signal: AbortSignal.timeout(delaiMs),
       });
+      // Trop de requêtes (Google News surtout) : on patiente, puis une seule relance.
+      if (reponse.status === 429 && essai === 0) {
+        derniereErreur = new Error('HTTP 429');
+        await pause(delaiRelance(reponse.headers.get('retry-after')));
+        continue;
+      }
       if (!reponse.ok) throw new Error(`HTTP ${reponse.status}`);
       return await reponse.text();
     } catch (e) {
@@ -108,10 +127,11 @@ export async function collecterSource(
   source: Source,
   faireFetch: typeof fetch = fetch,
   maintenant = new Date(),
+  pause: (ms: number) => Promise<void> = attendre,
 ): Promise<ResultatSource> {
   const debut = Date.now();
   try {
-    const xml = await telecharger(source.url, faireFetch);
+    const xml = await telecharger(source.url, faireFetch, undefined, pause);
     const articles = await analyserFlux(xml, source, maintenant);
     return {
       articles,
@@ -145,4 +165,30 @@ export async function enParallele<T, R>(elements: T[], parallele: number, tache:
   });
   await Promise.all(ouvriers);
   return resultats;
+}
+
+/**
+ * Collecte toutes les sources. Les flux directs partent 8 par 8 ; les recherches Google News,
+ * un par un avec une pause, en même temps : en rafale, Google répond 429 aux IP de GitHub Actions.
+ */
+export async function collecterTout(
+  sources: Source[],
+  faireFetch: typeof fetch = fetch,
+  { pauseGoogleMs = 2_000, pause = attendre, maintenant = new Date() } = {},
+): Promise<ResultatSource[]> {
+  const google = sources.filter((s) => estGoogleNews(s.url));
+  const autres = sources.filter((s) => !estGoogleNews(s.url));
+  const [resAutres, resGoogle] = await Promise.all([
+    enParallele(autres, 8, (s) => collecterSource(s, faireFetch, maintenant, pause)),
+    (async () => {
+      const res: ResultatSource[] = [];
+      for (const [i, s] of google.entries()) {
+        if (i > 0) await pause(pauseGoogleMs);
+        res.push(await collecterSource(s, faireFetch, maintenant, pause));
+      }
+      return res;
+    })(),
+  ]);
+  const parId = new Map([...resAutres, ...resGoogle].map((r) => [r.sante.sourceId, r]));
+  return sources.map((s) => parId.get(s.id) as ResultatSource);
 }

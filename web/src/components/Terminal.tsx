@@ -31,8 +31,9 @@ export function BarreEtat() {
       {etat && (
         <>
           <Link href="/sources" className="flex items-center gap-1.5 hover:text-encre">
-            <Pastille etat={etat.sources.panne > 0 ? 'panne' : etat.sources.vide > 0 ? 'vide' : 'ok'} />
+            <Pastille etat={etat.sources.panne > 0 ? 'panne' : etat.sources.limite > 0 || etat.sources.vide > 0 ? 'vide' : 'ok'} />
             {etat.sources.ok} sources ok{etat.sources.vide > 0 && ` · ${etat.sources.vide} silencieuse${etat.sources.vide > 1 ? 's' : ''}`}
+            {etat.sources.limite > 0 && ` · ${etat.sources.limite} limitée${etat.sources.limite > 1 ? 's' : ''}`}
             {etat.sources.panne > 0 && ` · ${etat.sources.panne} en panne`}
           </Link>
           <span className={ancienne ? 'text-attention' : ''}>Collecte {depuis(etat.derniereCollecte)}</span>

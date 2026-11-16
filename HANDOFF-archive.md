@@ -1,5 +1,15 @@
 # HANDOFF — archive du journal
 
+> **17 novembre 2026 (nuit) — secours de Gemini.** MOH : « on est obligé de passer par Gemini ? ».
+> Quota constaté : 20 requêtes/jour par modèle flash. GitHub Models vérifié : fermé le 30/07/2026.
+> Retenu : Cloudflare Workers AI, offre gratuite du compte existant (10 000 neurones/j, sans carte,
+> sans nouveau secret), Mistral Small 3.1 (format `messages` / `response` documenté, bon en français).
+> `appelerGemini` accepte `secours` (essayé après l'échec du 1er tour, avant la pause du 2e ; jamais
+> avec un PDF joint). Worker : `src/secours.ts`, liaison `AI`, 7 routes de `app.ts`, route
+> `POST /api/ingest/ia` pour le collecteur (`secoursParWorker`, briefing, sujets, tri, jalons).
+> 157 tests verts (4 nouveaux), typecheck propre. Groq (1 000 req/j annoncées, inscription) écarté pour
+> l'instant : demande un compte, chiffres non confirmés par une source officielle.
+
 > **16 novembre 2026 (nuit, fin) — le trou des chronologies.** MOH : « comble le trou entre fin 2024
 > et novembre 2026 ». Recherche RSS Google News datée (`after:` / `before:`, vérifiée : elle respecte
 > les bornes), mois par mois, FR + EN, requêtes par dossier (`REQUETES`, `collector/src/rattrapage.ts`) :

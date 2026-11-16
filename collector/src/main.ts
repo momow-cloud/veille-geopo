@@ -5,7 +5,7 @@
  *   npm run collecter -- --a-sec      → collecte et affiche, sans rien envoyer
  */
 import { configDepuisEnv, envoyerIngestion } from './api.ts';
-import { collecterSource, enParallele } from './collecte.ts';
+import { collecterTout } from './collecte.ts';
 import { lireSources } from './sources.ts';
 
 const aSec = process.argv.includes('--a-sec');
@@ -17,7 +17,7 @@ if (!aSec && !config) {
 
 const sources = (await lireSources()).filter((s) => s.actif);
 console.log(`Collecte de ${sources.length} sources…`);
-const resultats = await enParallele(sources, 8, (s) => collecterSource(s));
+const resultats = await collecterTout(sources);
 
 for (const { sante } of resultats) {
   const nom = sante.sourceId.padEnd(26);

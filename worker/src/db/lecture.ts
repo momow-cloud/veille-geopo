@@ -19,8 +19,12 @@ export interface SourceVue {
   echecsConsecutifs: number;
   dernierNb: number;
   articles7j: number;
-  /** ok : dernier essai réussi avec des articles ; vide : réussi mais rien de récent ; panne : dernier essai en échec ; inconnu : jamais collectée. */
-  etat: 'ok' | 'vide' | 'panne' | 'inconnu';
+  /**
+   * ok : dernier essai réussi avec des articles ; vide : réussi mais rien de récent ;
+   * limite : 1 ou 2 refus « HTTP 429 » d'affilée (Google News freine, ça passe d'habitude au tour suivant) ;
+   * panne : dernier essai en échec pour une autre raison, ou 429 depuis 3 collectes ; inconnu : jamais collectée.
+   */
+  etat: 'ok' | 'vide' | 'limite' | 'panne' | 'inconnu';
 }
 
 interface LigneSource {
@@ -41,6 +45,11 @@ interface LigneSource {
   articles_7j: number;
 }
 
+/** Échecs d'affilée au-delà desquels un 429 compte comme une vraie panne. */
+const SEUIL_LIMITE = 3;
+const estLimite = (echecs: number, erreur: string | null) => echecs > 0 && echecs < SEUIL_LIMITE && (erreur ?? '').startsWith('HTTP 429');
+const SQL_LIMITE = `(h.echecs_consecutifs > 0 AND h.echecs_consecutifs < ${SEUIL_LIMITE} AND COALESCE(h.derniere_erreur, '') LIKE 'HTTP 429%')`;
+
 export async function listerSources(db: D1Database): Promise<SourceVue[]> {
   const depuis = new Date(Date.now() - 7 * 86_400_000).toISOString();
   const { results } = await db
@@ -55,7 +64,15 @@ export async function listerSources(db: D1Database): Promise<SourceVue[]> {
     .all<LigneSource>();
   return results.map((l) => {
     const echecs = l.echecs_consecutifs ?? 0;
-    const etat: SourceVue['etat'] = !l.derniere_tentative ? 'inconnu' : echecs > 0 ? 'panne' : l.articles_7j === 0 ? 'vide' : 'ok';
+    const etat: SourceVue['etat'] = !l.derniere_tentative
+      ? 'inconnu'
+      : estLimite(echecs, l.derniere_erreur)
+        ? 'limite'
+        : echecs > 0
+          ? 'panne'
+          : l.articles_7j === 0
+            ? 'vide'
+            : 'ok';
     return {
       id: l.id,
       nom: l.nom,
@@ -103,7 +120,7 @@ export async function datesBriefings(db: D1Database, publique = false): Promise<
 export interface EtatGeneral {
   maintenant: string;
   derniereCollecte: string | null;
-  sources: { ok: number; vide: number; panne: number };
+  sources: { ok: number; vide: number; limite: number; panne: number };
   articles24h: number;
   /** Articles écartés par le tri géopolitique ces dernières 24 h. */
   ecartes24h: number;
@@ -122,7 +139,8 @@ export async function etatGeneral(db: D1Database, aujourdhui: string, compte: st
   const [sante, compteurs, briefing, dossiers] = await db.batch([
     db.prepare(
       `SELECT MAX(h.derniere_tentative) AS derniere,
-         SUM(CASE WHEN h.echecs_consecutifs > 0 THEN 1 ELSE 0 END) AS panne,
+         SUM(CASE WHEN h.echecs_consecutifs > 0 AND NOT ${SQL_LIMITE} THEN 1 ELSE 0 END) AS panne,
+         SUM(CASE WHEN ${SQL_LIMITE} THEN 1 ELSE 0 END) AS limite,
          COUNT(h.source_id) AS total
        FROM sources s JOIN sante_sources h ON h.source_id = s.id WHERE s.actif = 1`,
     ),
@@ -139,6 +157,7 @@ export async function etatGeneral(db: D1Database, aujourdhui: string, compte: st
   const s = (sante?.results[0] ?? {}) as {
     derniere?: string | null;
     panne?: number | null;
+    limite?: number | null;
     total?: number;
   };
   const c = (compteurs?.results[0] ?? {}) as Record<string, number | null>;
@@ -179,12 +198,14 @@ export async function etatGeneral(db: D1Database, aujourdhui: string, compte: st
   const parDossier = new Map(requetes.filter((r) => r.q).map((r, i) => [r.d.id, Number((comptes[i]?.results[0] as { n?: number })?.n ?? 0)]));
 
   const panne = Number(s.panne ?? 0);
+  const limite = Number(s.limite ?? 0);
   return {
     maintenant: new Date().toISOString(),
     derniereCollecte: s.derniere ?? null,
     sources: {
-      ok: Number(s.total ?? 0) - panne - Number(vides ?? 0),
+      ok: Number(s.total ?? 0) - panne - limite - Number(vides ?? 0),
       vide: Number(vides ?? 0),
+      limite,
       panne,
     },
     articles24h: Number(c.total ?? 0),

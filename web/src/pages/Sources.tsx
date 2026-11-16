@@ -13,6 +13,7 @@ import { signalerErreur, useSession, useTheme, type Theme } from '@/stores';
 const LIBELLE_ETAT: Record<Source['etat'], string> = {
   ok: 'OK',
   vide: 'Rien depuis 7 jours',
+  limite: 'Limitée par Google News, réessai à la prochaine collecte',
   panne: 'En panne',
   inconnu: 'Jamais collectée',
 };
@@ -20,7 +21,7 @@ const LIBELLE_ETAT: Record<Source['etat'], string> = {
 export function Sources() {
   const { donnees, chargement, erreur, recharger } = useChargement(() => api.sources(), []);
   const sources = (donnees?.sources ?? []).filter((s) => s.actif);
-  const compte = (etat: Source['etat']) => sources.filter((s) => s.etat === etat).length;
+  const compte = (...etats: Source['etat'][]) => sources.filter((s) => etats.includes(s.etat)).length;
   const derniere = sources.map((s) => s.derniereTentative).filter(Boolean).sort().at(-1);
 
   return (
@@ -36,15 +37,15 @@ export function Sources() {
           <div className="mb-5 grid grid-cols-3 gap-2">
             {(
               [
-                ['ok', 'en forme'],
-                ['vide', 'silencieuses'],
-                ['panne', 'en panne'],
+                ['ok', 'en forme', ['ok']],
+                ['vide', 'silencieuses ou limitées', ['vide', 'limite']],
+                ['panne', 'en panne', ['panne']],
               ] as const
-            ).map(([etat, libelle]) => (
+            ).map(([etat, libelle, etats]) => (
               <div key={etat} className="rounded-2xl border border-trait/70 bg-surface p-3">
                 <div className="flex items-center gap-2">
                   <Pastille etat={etat} />
-                  <span className="font-texte text-2xl font-semibold tabular-nums">{compte(etat)}</span>
+                  <span className="font-texte text-2xl font-semibold tabular-nums">{compte(...etats)}</span>
                 </div>
                 <div className="mt-0.5 text-xs text-encre-3">{libelle}</div>
               </div>
@@ -65,8 +66,8 @@ export function Sources() {
                   {LIBELLE_ETAT[s.etat]} · dernier succès {depuis(s.dernierSucces)}
                   {s.payant && ' · payant (extraits)'}
                 </div>
-                {s.etat === 'panne' && s.derniereErreur && (
-                  <div className="mt-1 pl-5 text-xs text-panne">
+                {(s.etat === 'panne' || s.etat === 'limite') && s.derniereErreur && (
+                  <div className={`mt-1 pl-5 text-xs ${s.etat === 'panne' ? 'text-panne' : 'text-attention'}`}>
                     {s.derniereErreur} — {s.echecsConsecutifs} échec(s) d’affilée
                   </div>
                 )}

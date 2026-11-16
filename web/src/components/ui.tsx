@@ -146,8 +146,8 @@ export function Messages() {
   );
 }
 
-export function Pastille({ etat }: { etat: 'ok' | 'vide' | 'panne' | 'inconnu' }) {
-  const couleur = { ok: 'bg-ok', vide: 'bg-attention', panne: 'bg-panne', inconnu: 'bg-encre-3' }[etat];
+export function Pastille({ etat }: { etat: 'ok' | 'vide' | 'limite' | 'panne' | 'inconnu' }) {
+  const couleur = { ok: 'bg-ok', vide: 'bg-attention', limite: 'bg-attention', panne: 'bg-panne', inconnu: 'bg-encre-3' }[etat];
   return <span className={`inline-block h-2.5 w-2.5 shrink-0 rounded-full ${couleur}`} aria-hidden />;
 }
 
