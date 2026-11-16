@@ -519,6 +519,8 @@ export interface JalonContexte {
   texte: string;
   /** Proposé de mémoire par le modèle, pas encore validé par le lecteur. */
   aVerifier?: boolean;
+  /** Grand moment du dossier. */
+  majeur?: boolean | undefined;
 }
 
 /** Chronologie d'un grand dossier, envoyée au modèle comme repère. */
@@ -528,7 +530,7 @@ export interface ChronologieContexte {
   jalons: JalonContexte[];
 }
 
-export const ligneJalon = (j: JalonContexte) => `- ${j.date} : ${j.texte}${j.aVerifier ? ' (non vérifié)' : ''}`;
+export const ligneJalon = (j: JalonContexte) => `- ${j.date} : ${j.texte}${j.majeur ? ' (grand moment)' : ''}${j.aVerifier ? ' (non vérifié)' : ''}`;
 
 function blocChronologies(chronologies: ChronologieContexte[]): string {
   return chronologies
@@ -657,7 +659,8 @@ Règles :
 - Un fait dont tu n'es pas sûr ne figure pas. Aucun chiffre approximatif présenté comme exact.
 - "texte" : le fait, 160 caractères au plus, factuel. "portee" : 140 caractères au plus, ce que ça a changé dans la dynamique du dossier.
 - Ne reprends pas les jalons déjà enregistrés ci-dessous.
-Réponds uniquement en JSON, sans texte autour : {"jalons":[{"date":"2022-02","texte":"…","portee":"…"}]}`;
+- "majeur" : true pour les 5 à 8 grands moments sans lesquels on ne comprend pas le dossier (les ruptures, pas les étapes) ; false pour les autres.
+Réponds uniquement en JSON, sans texte autour : {"jalons":[{"date":"2022-02","texte":"…","portee":"…","majeur":true}]}`;
   const message = `## Dossier
 ${front.libelle}${front.mots?.length ? `\nMots-clés de suivi : ${front.mots.map((m) => m.replace(/"/g, '')).join(', ')}` : ''}
 
@@ -666,11 +669,11 @@ ${connus.length ? connus.map(ligneJalon).join('\n') : '(aucun)'}`;
   return { systeme, message };
 }
 
-export function lireReponsePropositions(texte: string): { date: string; texte: string; portee: string }[] | null {
+export function lireReponsePropositions(texte: string): { date: string; texte: string; portee: string; majeur: boolean }[] | null {
   const liste = lireListeJson(texte, 'jalons');
   if (!liste) return null;
   return liste
-    .map((j) => ({ date: chaine(j.date, 10), texte: chaine(j.texte, 300), portee: chaine(j.portee, 300) }))
+    .map((j) => ({ date: chaine(j.date, 10), texte: chaine(j.texte, 300), portee: chaine(j.portee, 300), majeur: j.majeur === true }))
     .filter((j) => DATE_JALON.test(j.date) && j.texte.length >= 3)
     .slice(0, 30);
 }
@@ -708,5 +711,58 @@ ${options.titre}
 ## Articles
 ${texte || '(aucun)'}
 ${avecChrono ? `\n## Chronologie des grands dossiers concernés\n${blocChronologies(options.chronologies)}` : ''}`;
+  return { systeme, message, refs };
+}
+
+// ── Grand dossier : « L'essentiel » ────────────────────────────────────
+
+export interface AffaireContexte {
+  titre: string;
+  nbSources: number;
+  /** Dernier « neuf » connu du sujet. */
+  apport: string | null;
+  article: ArticleContexte;
+}
+
+/**
+ * Fiche de situation d'un grand dossier : où il en est, ce qu'il faut avoir en tête pour lire
+ * l'actualité qui arrive, ce qui vient. Faite à partir des affaires récentes, des analyses de
+ * fond et de la chronologie ; jamais un cours sur le dossier.
+ */
+export function promptEssentiel(options: {
+  front: { libelle: string; depuis?: string | undefined };
+  affaires: AffaireContexte[];
+  analyses: ArticleContexte[];
+  chronologie: JalonContexte[];
+  aujourdhui: string;
+}): PromptBriefing {
+  const affaires = options.affaires.map((a) => ({
+    ...a.article,
+    resume: `${a.article.resume}${a.apport ? ` [neuf : ${a.apport}]` : ''} [sujet : ${a.titre}, ${a.nbSources} sources]`,
+  }));
+  const { texte, refs } = blocArticles([...affaires, ...options.analyses]);
+  const nbAffaires = affaires.length;
+  const lignes = texte.split('\n');
+  const systeme = `${PROFIL_LECTEUR}
+
+Il ouvre la page du grand dossier « ${options.front.libelle} »${options.front.depuis ? ` (ouvert en ${options.front.depuis})` : ''} et veut, en deux minutes, savoir où il en est aujourd'hui (${options.aujourdhui}). Ce n'est pas un cours : il connaît l'histoire du dossier. Ce qu'il lui faut, c'est l'état du rapport de force et ce qui a bougé.
+Structure attendue, en Markdown, sans autre titre ni préambule :
+## Où on en est
+3 à 5 puces. La situation actuelle, chacune avec ses sources. Ce qui a changé ces dernières semaines d'abord.
+## Ce qu'il faut avoir en tête
+3 à 5 puces : les ressorts qui commandent la suite (positions et lignes rouges des acteurs, contraintes, leviers, rapports de force). Seulement ce que les articles ou la chronologie étayent ; une puce sans source dit d'où elle vient (chronologie) ou n'existe pas.
+## Les désaccords
+1 à 3 puces : où les sources divergent sur les faits ou sur la lecture. Omets la section s'il n'y en a pas.
+## À surveiller
+2 à 4 puces : échéances datées et signaux concrets qui feraient basculer la lecture. Une échéance sans date sûre est dite « annoncée », pas datée.
+Une chronologie « non vérifiée » ne porte jamais seule une affirmation.`;
+  const message = `## Affaires des dernières semaines (une ligne par sujet, la plus récente)
+${lignes.slice(0, nbAffaires).join('\n') || '(aucune)'}
+
+## Analyses de fond (revues, think tanks, institutions)
+${lignes.slice(nbAffaires).join('\n') || '(aucune)'}
+
+## Chronologie du dossier
+${options.chronologie.length ? options.chronologie.map(ligneJalon).join('\n') : '(aucun jalon enregistré)'}`;
   return { systeme, message, refs };
 }

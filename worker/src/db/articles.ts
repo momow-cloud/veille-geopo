@@ -95,6 +95,8 @@ export interface FiltresArticles {
   dossier?: string | undefined;
   /** Seulement les articles écartés par le tri géopolitique (faits divers, sport…), pour vérifier le tri. */
   ecartes?: boolean | undefined;
+  /** Types de sources (revue, think-tank, institution…). */
+  typesSources?: string[] | undefined;
   /** Ne garde que les articles publiés depuis cette date ISO. */
   depuis?: string | undefined;
   /** Curseur renvoyé par la page précédente. */
@@ -162,6 +164,10 @@ async function conditionsFiltres(db: D1Database, f: FiltresArticles): Promise<{ 
   if (f.sources?.length) {
     conditions.push(`a.source_id IN (${f.sources.map(() => '?').join(',')})`);
     params.push(...f.sources);
+  }
+  if (f.typesSources?.length) {
+    conditions.push(`a.source_id IN (SELECT id FROM sources WHERE type IN (${f.typesSources.map(() => '?').join(',')}))`);
+    params.push(...f.typesSources);
   }
   if (f.favoris) conditions.push('a.favori = 1');
   // Les favoris restent visibles même écartés : c'est un choix explicite.

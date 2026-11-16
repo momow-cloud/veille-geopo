@@ -120,6 +120,8 @@ export const jalonSchema = z.object({
   texte: z.string().trim().min(3).max(300),
   portee: z.string().trim().max(300).default(''),
   aVerifier: z.boolean().default(false),
+  /** Grand moment du dossier, montré en tête de sa page. */
+  majeur: z.boolean().default(false),
 });
 export type JalonEntrant = z.infer<typeof jalonSchema>;
 

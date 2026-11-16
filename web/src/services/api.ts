@@ -2,7 +2,7 @@
  * Tous les appels réseau de l'app passent par ici. Un écran n'appelle jamais fetch.
  */
 import type { ActionAtelier, DossierEntrant, JalonEntrant, NoteEntrante, PieceEntrante } from '@veille/shared';
-import type { Article, Briefing, DetailPiece, DetailSujet, Dossier, Jalon, Note, PageArticles, Piece, Precedents, SortieIa, Source, Traduction } from './types';
+import type { Article, Briefing, DetailPiece, DetailSujet, Dossier, Essentiel, Jalon, Note, PageGrandDossier, PageArticles, Piece, Precedents, SortieIa, Source, Traduction } from './types';
 
 export interface EtatGeneral {
   maintenant: string;
@@ -98,6 +98,9 @@ export const api = {
   precedents: (id: string) => appel<{ precedents: Precedents | null }>(`/sujets/${id}/precedents`),
   genererPrecedents: (id: string) => appel<{ precedents: Precedents }>(`/sujets/${id}/precedents`, envoyer('POST')),
 
+  pageGrandDossier: (front: string) => appel<PageGrandDossier>(`/fronts/${front}/page`),
+  /** Fiche « L'essentiel » écrite par Gemini (remplace la précédente). */
+  genererEssentiel: (front: string) => appel<{ essentiel: Essentiel }>(`/fronts/${front}/essentiel`, envoyer('POST')),
   jalons: (front: string) => appel<{ jalons: Jalon[] }>(`/fronts/${front}/jalons`),
   comptesJalons: () => appel<{ comptes: Record<string, number> }>('/jalons/comptes'),
   creerJalon: (front: string, j: JalonEntrant) => appel<{ jalon: Jalon }>(`/fronts/${front}/jalons`, envoyer('POST', j)),

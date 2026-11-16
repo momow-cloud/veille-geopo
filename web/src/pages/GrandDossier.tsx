@@ -1,5 +1,9 @@
 /**
- * Un grand dossier en cours (Ukraine, Soudan…) et sa chronologie vivante.
+ * Un grand dossier en cours (Ukraine, Soudan…) : sa page de référence.
+ *
+ * Dans l'ordre : « L'essentiel » (fiche de situation écrite par Gemini, en cache), les grands
+ * moments (jalons marqués majeurs), les affaires de la semaine, les analyses de fond, ses
+ * favoris, puis la chronologie complète. Sur grand écran, les articles passent à droite.
  *
  * Trois origines de jalons : repérés chaque jour par la veille (rattachés à un sujet), saisis
  * à la main, ou proposés de mémoire par Gemini, sans accès au web : ceux-là restent « à
@@ -7,26 +11,33 @@
  */
 import type { JalonEntrant } from '@veille/shared';
 import { frontParId } from '@veille/shared/catalogue';
-import { Check, Crosshair, History, Pencil, Plus, Sparkles, Trash2 } from 'lucide-react';
-import { useMemo, useState } from 'react';
+import { Bookmark, Check, Compass, Crosshair, Flame, History, Library, Lock, Pencil, Plus, RotateCw, Sparkles, Star, Trash2 } from 'lucide-react';
+import { useMemo, useState, type ReactNode } from 'react';
 import { useLocation } from 'wouter';
-import { SuiviSujet } from '@/components/Sujet';
-import { EnTete, Erreur, EtatVide, Feuille, Squelettes } from '@/components/ui';
+import { SuiviSujet, titreLigne } from '@/components/Sujet';
+import { EnTete, Erreur, EtatVide, Feuille, Markdown, Squelettes } from '@/components/ui';
 import { useRaccourcis } from '@/lib/clavier';
-import { libelleDateJalon } from '@/lib/dates';
+import { depuis, joursDepuis, libelleDate, libelleDateJalon } from '@/lib/dates';
 import { useChargement } from '@/lib/hooks';
 import { api } from '@/services/api';
-import type { Jalon } from '@/services/types';
+import type { Article, Essentiel, Jalon } from '@/services/types';
 import { signaler, signalerErreur, useCatalogue, useInterface } from '@/stores';
 
-const VIDE: JalonEntrant = { date: '', texte: '', portee: '', aVerifier: false };
+const VIDE: JalonEntrant = { date: '', texte: '', portee: '', aVerifier: false, majeur: false };
+const versEntrant = (j: Jalon): JalonEntrant => ({ date: j.date, texte: j.texte, portee: j.portee, aVerifier: j.aVerifier, majeur: j.majeur });
+/** Au-delà, la fiche « L'essentiel » est signalée comme à refaire. */
+const JOURS_FRAICHEUR = 3;
 
 export function GrandDossier({ id }: { id: string }) {
   const front = frontParId(id);
   const [, aller] = useLocation();
   const { donnees, chargement, erreur, recharger } = useChargement(() => api.jalons(id), [id]);
+  const page = useChargement(() => api.pageGrandDossier(id), [id]);
   const [jalons, setJalons] = useState<Jalon[] | null>(null);
   const liste = jalons ?? donnees?.jalons ?? null;
+  const [essentiel, setEssentiel] = useState<Essentiel | null>(null);
+  const fiche = essentiel ?? page.donnees?.essentiel ?? null;
+  const [redaction, setRedaction] = useState(false);
   const [ajout, setAjout] = useState(false);
   const [proposition, setProposition] = useState(false);
   const [sujet, setSujet] = useState<string | null>(null);
@@ -53,15 +64,30 @@ export function GrandDossier({ id }: { id: string }) {
     }
   }
 
+  async function faireLePoint() {
+    if (redaction) return;
+    setRedaction(true);
+    try {
+      setEssentiel((await api.genererEssentiel(id)).essentiel);
+    } catch (e) {
+      signalerErreur(e);
+    } finally {
+      setRedaction(false);
+    }
+  }
+
   const remplacer = (j: Jalon) => setJalons((liste ?? []).map((x) => (x.id === j.id ? j : x)));
   const retirer = (jid: string) => setJalons((liste ?? []).filter((x) => x.id !== jid));
 
   useRaccourcis([
     { touches: 'n', actif: libre, action: () => setAjout(true) },
     { touches: 'c', actif: libre, action: versArticles },
+    { touches: 'e', actif: libre, action: () => void faireLePoint() },
   ]);
 
   const aVerifier = liste?.filter((j) => j.aVerifier).length ?? 0;
+  // Les grands moments se lisent dans l'ordre du temps, du plus ancien au plus récent.
+  const grandsMoments = useMemo(() => (liste ?? []).filter((j) => j.majeur).reverse(), [liste]);
   const parAnnee = useMemo(() => {
     const groupes = new Map<string, Jalon[]>();
     for (const j of liste ?? []) {
@@ -74,60 +100,172 @@ export function GrandDossier({ id }: { id: string }) {
 
   if (!front) return <Erreur message="Grand dossier inconnu." />;
 
+  const affaires = page.donnees?.affaires ?? [];
+  const analyses = page.donnees?.analyses ?? [];
+  const favoris = page.donnees?.favoris ?? [];
+
   return (
-    <div className="mx-auto max-w-3xl pb-10">
+    <div className="mx-auto max-w-3xl pb-10 lg:max-w-6xl">
       <EnTete
         titre={front.libelle}
         retour="/"
         sousTitre={`depuis ${front.depuis}${liste ? ` · ${liste.length} jalon${liste.length > 1 ? 's' : ''}` : ''}`}
         actions={
-          <button className="bouton bouton-discret h-9 px-3 text-sm" onClick={versArticles} title="Articles du dossier (c)">
+          <button className="bouton bouton-discret h-9 px-3 text-sm" onClick={versArticles} title="Tous les articles du dossier (c)">
             <Crosshair size={16} /> Articles
           </button>
         }
       />
 
-      <div className="mb-5 flex flex-wrap items-center gap-2">
-        <button className="bouton bouton-plein h-9 px-3 text-sm" onClick={() => setAjout(true)} title="Ajouter un jalon (n)">
-          <Plus size={16} /> Ajouter un jalon
-        </button>
-        <button className="bouton bouton-discret h-9 px-3 text-sm" onClick={proposer} disabled={proposition}>
-          <Sparkles size={16} /> {proposition ? 'Gemini cherche… (jusqu’à une minute)' : 'Proposer les jalons antérieurs'}
-        </button>
-        {aVerifier > 0 && (
-          <button
-            className={`puce ml-auto ${seulementAVerifier ? 'border-attention text-encre' : ''}`}
-            aria-pressed={seulementAVerifier}
-            onClick={() => setSeulementAVerifier((v) => !v)}
-          >
-            {aVerifier} à vérifier
-          </button>
-        )}
-      </div>
+      <div className="space-y-9 lg:grid lg:grid-cols-[minmax(0,1.55fr)_minmax(0,1fr)] lg:grid-rows-[auto_auto_1fr] lg:items-start lg:gap-x-10 lg:gap-y-9 lg:space-y-0">
+        {/* L'essentiel */}
+        <Rubrique icone={<Compass size={13} />} titre="L’essentiel" className="lg:col-start-1 lg:row-start-1">
+          {redaction ? (
+            <p className="animate-pulse text-[0.9rem] text-encre-3">Gemini fait le point sur les trois dernières semaines (jusqu’à une minute)…</p>
+          ) : fiche ? (
+            <>
+              <Markdown source={fiche.contenu} className="text-[0.94rem]" />
+              <p className="mt-3 flex flex-wrap items-center gap-x-2 gap-y-1 text-[0.72rem] text-encre-3">
+                <span>
+                  D’après {fiche.nbArticles} articles · {fiche.modele} · {depuis(fiche.creeLe)}
+                </span>
+                {joursDepuis(fiche.creeLe) >= JOURS_FRAICHEUR && <span className="font-semibold text-attention">à refaire</span>}
+                <button className="flex items-center gap-1 hover:text-encre" onClick={faireLePoint} title="Refaire le point (e)">
+                  <RotateCw size={11} /> Refaire
+                </button>
+              </p>
+            </>
+          ) : page.chargement ? (
+            <Squelettes nombre={1} />
+          ) : (
+            <button
+              onClick={faireLePoint}
+              className="flex w-full items-center gap-2 rounded-lg border border-dashed border-trait px-3 py-3 text-left text-[0.9rem] text-encre-2 hover:border-encre-3/50 hover:text-encre"
+            >
+              <Sparkles size={16} className="shrink-0 text-accent" />
+              <span className="min-w-0 flex-1">Faire le point : où on en est, ce qu’il faut avoir en tête, les désaccords, ce qui vient</span>
+              <kbd className="touche hidden lg:inline-block">e</kbd>
+            </button>
+          )}
+        </Rubrique>
 
-      {chargement && !liste ? (
-        <Squelettes nombre={3} />
-      ) : erreur && !liste ? (
-        <Erreur message={erreur} reessayer={recharger} />
-      ) : !liste?.length ? (
-        <EtatVide icone={<History size={36} strokeWidth={1.5} />} titre="Pas encore de jalon">
-          Chaque jour, la veille repère les tournants du dossier et les ajoute ici. Pour l’avant, ajoute tes propres repères ou demande à Gemini de
-          proposer les jalons antérieurs : de mémoire, sans accès au web, ils restent « à vérifier » jusqu’à ce que tu les valides.
-        </EtatVide>
-      ) : (
-        <div className="space-y-7">
-          {parAnnee.map(([annee, jalonsAnnee]) => (
-            <section key={annee}>
-              <h2 className="mb-3 font-mono text-[0.78rem] font-semibold tracking-wider text-encre-3">{annee}</h2>
-              <ol className="relative space-y-5 border-l border-trait pl-5">
-                {jalonsAnnee.map((j) => (
-                  <LigneJalon key={j.id} jalon={j} remplacer={remplacer} retirer={retirer} voirSujet={setSujet} />
-                ))}
-              </ol>
-            </section>
-          ))}
+        {/* Grands moments */}
+        <Rubrique icone={<Star size={13} />} titre="Les grands moments" className="lg:col-start-1 lg:row-start-2">
+          {chargement && !liste ? (
+            <Squelettes nombre={2} />
+          ) : grandsMoments.length ? (
+            <ol className="relative space-y-3.5 border-l-2 border-accent/40 pl-5">
+              {grandsMoments.map((j) => (
+                <li key={j.id} className="relative">
+                  <span aria-hidden className={`absolute top-[0.35rem] -left-[1.68rem] h-3 w-3 rounded-full border-2 border-fond ${j.aVerifier ? 'bg-attention' : 'bg-accent'}`} />
+                  <span className="font-mono text-[0.72rem] font-semibold text-encre-2">{libelleDateJalon(j.date)}</span>
+                  {j.aVerifier && <span className="ml-2 text-[0.68rem] font-semibold text-attention">à vérifier</span>}
+                  <p className="font-texte text-[1rem] leading-snug text-encre">{j.texte}</p>
+                  {j.portee && <p className="mt-0.5 text-[0.84rem] leading-relaxed text-encre-3">{j.portee}</p>}
+                </li>
+              ))}
+            </ol>
+          ) : (
+            <p className="text-[0.88rem] leading-relaxed text-encre-3">
+              {liste?.length
+                ? 'Marque les tournants décisifs d’une étoile dans la chronologie : ils s’affichent ici, dans l’ordre du temps.'
+                : 'Pas encore de jalon. « Proposer les jalons antérieurs », plus bas, en marque d’office les grands moments (à vérifier).'}
+            </p>
+          )}
+        </Rubrique>
+
+        {/* Articles : à droite sur grand écran */}
+        <div className="space-y-9 lg:col-start-2 lg:row-span-3 lg:row-start-1">
+          {page.erreur && !page.donnees ? (
+            <Erreur message={page.erreur} reessayer={page.recharger} />
+          ) : (
+            <>
+              <Rubrique icone={<Flame size={13} />} titre="À chaud · 7 jours">
+                {page.chargement && !page.donnees ? (
+                  <Squelettes nombre={3} />
+                ) : affaires.length ? (
+                  <ul className="divide-y divide-trait/70">
+                    {affaires.map((a) => (
+                      <LigneAffaire key={a.id} article={a} ouvrir={() => a.sujet && setSujet(a.sujet.id)} />
+                    ))}
+                  </ul>
+                ) : (
+                  <p className="text-[0.88rem] text-encre-3">Aucune affaire suivie par plusieurs sources cette semaine.</p>
+                )}
+              </Rubrique>
+
+              <Rubrique icone={<Library size={13} />} titre="Analyses de fond · 90 jours">
+                {page.chargement && !page.donnees ? (
+                  <Squelettes nombre={2} />
+                ) : analyses.length ? (
+                  <ul className="space-y-3.5">
+                    {analyses.map((a) => (
+                      <LigneLecture key={a.id} article={a} />
+                    ))}
+                  </ul>
+                ) : (
+                  <p className="text-[0.88rem] text-encre-3">Rien des revues, think tanks et institutions suivis sur ce dossier depuis trois mois.</p>
+                )}
+              </Rubrique>
+
+              {favoris.length > 0 && (
+                <Rubrique icone={<Bookmark size={13} />} titre="Tes favoris">
+                  <ul className="space-y-3.5">
+                    {favoris.map((a) => (
+                      <LigneLecture key={a.id} article={a} />
+                    ))}
+                  </ul>
+                </Rubrique>
+              )}
+            </>
+          )}
         </div>
-      )}
+
+        {/* Chronologie complète */}
+        <Rubrique icone={<History size={13} />} titre="Toute la chronologie" className="lg:col-start-1 lg:row-start-3">
+          <div className="mb-5 flex flex-wrap items-center gap-2">
+            <button className="bouton bouton-plein h-9 px-3 text-sm" onClick={() => setAjout(true)} title="Ajouter un jalon (n)">
+              <Plus size={16} /> Ajouter un jalon
+            </button>
+            <button className="bouton bouton-discret h-9 px-3 text-sm" onClick={proposer} disabled={proposition}>
+              <Sparkles size={16} /> {proposition ? 'Gemini cherche… (jusqu’à une minute)' : 'Proposer les jalons antérieurs'}
+            </button>
+            {aVerifier > 0 && (
+              <button
+                className={`puce ml-auto ${seulementAVerifier ? 'border-attention text-encre' : ''}`}
+                aria-pressed={seulementAVerifier}
+                onClick={() => setSeulementAVerifier((v) => !v)}
+              >
+                {aVerifier} à vérifier
+              </button>
+            )}
+          </div>
+
+          {chargement && !liste ? (
+            <Squelettes nombre={3} />
+          ) : erreur && !liste ? (
+            <Erreur message={erreur} reessayer={recharger} />
+          ) : !liste?.length ? (
+            <EtatVide icone={<History size={36} strokeWidth={1.5} />} titre="Pas encore de jalon">
+              Chaque jour, la veille repère les tournants du dossier et les ajoute ici. Pour l’avant, ajoute tes propres repères ou demande à Gemini de
+              proposer les jalons antérieurs : de mémoire, sans accès au web, ils restent « à vérifier » jusqu’à ce que tu les valides.
+            </EtatVide>
+          ) : (
+            <div className="space-y-7">
+              {parAnnee.map(([annee, jalonsAnnee]) => (
+                <section key={annee}>
+                  <h3 className="mb-3 font-mono text-[0.78rem] font-semibold tracking-wider text-encre-3">{annee}</h3>
+                  <ol className="relative space-y-5 border-l border-trait pl-5">
+                    {jalonsAnnee.map((j) => (
+                      <LigneJalon key={j.id} jalon={j} remplacer={remplacer} retirer={retirer} voirSujet={setSujet} />
+                    ))}
+                  </ol>
+                </section>
+              ))}
+            </div>
+          )}
+        </Rubrique>
+      </div>
 
       {ajout && (
         <FeuilleJalon
@@ -140,10 +278,56 @@ export function GrandDossier({ id }: { id: string }) {
           }}
         />
       )}
-      <Feuille ouverte={sujet !== null} fermer={() => setSujet(null)} titre="Le sujet à l’origine du jalon">
+      <Feuille ouverte={sujet !== null} fermer={() => setSujet(null)} titre="Suivi du sujet">
         {sujet && <SuiviSujet id={sujet} />}
       </Feuille>
     </div>
+  );
+}
+
+function Rubrique({ icone, titre, className = '', children }: { icone: ReactNode; titre: string; className?: string; children: ReactNode }) {
+  return (
+    <section className={className}>
+      <h2 className="mb-3 flex items-center gap-1.5 font-mono text-[0.7rem] font-semibold tracking-wider text-encre-3 uppercase">
+        <span aria-hidden>{icone}</span> {titre}
+      </h2>
+      {children}
+    </section>
+  );
+}
+
+/** Une affaire de la semaine : un appui ouvre le suivi du sujet. */
+function LigneAffaire({ article, ouvrir }: { article: Article; ouvrir: () => void }) {
+  const s = article.sujet;
+  return (
+    <li>
+      <button onClick={ouvrir} className="block w-full py-2.5 text-left hover:bg-surface-2/60 focus-visible:bg-surface-2/60">
+        <span className="block font-texte text-[0.96rem] leading-snug text-encre">{titreLigne(article)}</span>
+        {s?.dernierApport && <span className="mt-0.5 line-clamp-2 block text-[0.82rem] leading-relaxed text-encre-2">{s.dernierApport}</span>}
+        <span className="mt-1 block text-[0.72rem] text-encre-3 tabular-nums">
+          {s ? `${s.nbSources} sources · ${s.nbArticles} articles` : article.sourceNom}
+          {s?.recents ? ` · ${s.recents} en 72 h` : ''} · {depuis(s?.fin ?? article.publieLe)}
+        </span>
+      </button>
+    </li>
+  );
+}
+
+/** Une lecture (analyse, favori) : lien vers l'original. */
+function LigneLecture({ article }: { article: Article }) {
+  return (
+    <li>
+      <div className="flex items-center gap-1.5 text-[0.72rem] text-encre-3">
+        <span className="truncate font-semibold text-encre-2">{article.sourceNom}</span>
+        {article.payant && <Lock size={11} aria-label="payant" />}
+        <span aria-hidden>·</span>
+        <span className="shrink-0">{libelleDate(article.publieLe.slice(0, 10))}</span>
+      </div>
+      <a href={article.url} target="_blank" rel="noreferrer noopener" className="mt-0.5 block font-texte text-[0.96rem] leading-snug text-encre hover:underline">
+        {article.titre}
+      </a>
+      {article.resume && <p className="mt-0.5 line-clamp-2 text-[0.82rem] leading-relaxed text-encre-3">{article.resume}</p>}
+    </li>
   );
 }
 
@@ -164,7 +348,15 @@ function LigneJalon({ jalon, remplacer, retirer, voirSujet }: { jalon: Jalon; re
 
   async function valider() {
     try {
-      remplacer((await api.modifierJalon(jalon.id, { date: jalon.date, texte: jalon.texte, portee: jalon.portee, aVerifier: false })).jalon);
+      remplacer((await api.modifierJalon(jalon.id, { ...versEntrant(jalon), aVerifier: false })).jalon);
+    } catch (e) {
+      signalerErreur(e);
+    }
+  }
+
+  async function basculerMajeur() {
+    try {
+      remplacer((await api.modifierJalon(jalon.id, { ...versEntrant(jalon), majeur: !jalon.majeur })).jalon);
     } catch (e) {
       signalerErreur(e);
     }
@@ -189,6 +381,14 @@ function LigneJalon({ jalon, remplacer, retirer, voirSujet }: { jalon: Jalon; re
       <div className="flex flex-wrap items-center gap-2">
         <span className="font-mono text-[0.72rem] font-semibold text-encre-2">{libelleDateJalon(jalon.date)}</span>
         <Origine jalon={jalon} />
+        <button
+          className={`ml-auto rounded p-0.5 ${jalon.majeur ? 'text-accent' : 'text-encre-3/60 hover:text-encre-2'}`}
+          aria-pressed={jalon.majeur}
+          title={jalon.majeur ? 'Grand moment : retirer' : 'Marquer comme grand moment'}
+          onClick={basculerMajeur}
+        >
+          <Star size={15} fill={jalon.majeur ? 'currentColor' : 'none'} />
+        </button>
       </div>
       <p className={`mt-1 font-texte text-[1rem] leading-snug ${jalon.aVerifier ? 'text-encre-2' : 'text-encre'}`}>{jalon.texte}</p>
       {jalon.portee && <p className="mt-1 text-[0.86rem] leading-relaxed text-encre-3">{jalon.portee}</p>}
@@ -213,7 +413,7 @@ function LigneJalon({ jalon, remplacer, retirer, voirSujet }: { jalon: Jalon; re
       {edition && (
         <FeuilleJalon
           titre="Modifier le jalon"
-          initial={{ date: jalon.date, texte: jalon.texte, portee: jalon.portee, aVerifier: jalon.aVerifier }}
+          initial={versEntrant(jalon)}
           fermer={() => setEdition(false)}
           enregistrer={async (j) => remplacer((await api.modifierJalon(jalon.id, j)).jalon)}
         />
@@ -278,6 +478,10 @@ function FeuilleJalon({ titre, initial, fermer, enregistrer }: { titre: string; 
         <label className="block">
           <span className="etiquette">Ce que ça a changé (facultatif)</span>
           <input className="champ mt-1" maxLength={300} value={valeur.portee} onChange={(e) => setValeur({ ...valeur, portee: e.target.value })} />
+        </label>
+        <label className="flex items-center gap-3 py-1">
+          <input type="checkbox" className="h-5 w-5 accent-[var(--accent)]" checked={valeur.majeur} onChange={(e) => setValeur({ ...valeur, majeur: e.target.checked })} />
+          <span className="text-[0.95rem]">Grand moment du dossier</span>
         </label>
         {initial.aVerifier && (
           <label className="flex items-center gap-3 py-1">

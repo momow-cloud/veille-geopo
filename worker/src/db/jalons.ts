@@ -13,6 +13,8 @@ export interface Jalon {
   portee: string;
   origine: OrigineJalon;
   aVerifier: boolean;
+  /** Grand moment du dossier, montré en tête de sa page. */
+  majeur: boolean;
   sujetId: string | null;
   /** Le sujet existe encore (les articles sont purgés au bout d'un an). */
   sujetDisponible: boolean;
@@ -28,6 +30,7 @@ interface LigneJalon {
   portee: string;
   origine: OrigineJalon;
   a_verifier: number;
+  majeur: number;
   sujet_id: string | null;
   sujet_dispo: number | null;
   cree_le: string;
@@ -42,6 +45,7 @@ const versJalon = (l: LigneJalon): Jalon => ({
   portee: l.portee,
   origine: l.origine,
   aVerifier: l.a_verifier === 1,
+  majeur: l.majeur === 1,
   sujetId: l.sujet_id,
   sujetDisponible: Boolean(l.sujet_dispo),
   creeLe: l.cree_le,
@@ -66,16 +70,16 @@ export async function creerJalon(db: D1Database, front: string, d: JalonEntrant,
   const id = nouvelId();
   const maintenant = maintenantIso();
   await db
-    .prepare('INSERT INTO jalons (id, front, date, texte, portee, origine, a_verifier, sujet_id, cree_le, maj_le) VALUES (?, ?, ?, ?, ?, ?, ?, NULL, ?, ?)')
-    .bind(id, front, d.date, d.texte, d.portee, origine, d.aVerifier ? 1 : 0, maintenant, maintenant)
+    .prepare('INSERT INTO jalons (id, front, date, texte, portee, origine, a_verifier, majeur, sujet_id, cree_le, maj_le) VALUES (?, ?, ?, ?, ?, ?, ?, ?, NULL, ?, ?)')
+    .bind(id, front, d.date, d.texte, d.portee, origine, d.aVerifier ? 1 : 0, d.majeur ? 1 : 0, maintenant, maintenant)
     .run();
   return (await lireJalon(db, id)) as Jalon;
 }
 
 export async function modifierJalon(db: D1Database, id: string, d: JalonEntrant): Promise<Jalon | null> {
   const r = await db
-    .prepare('UPDATE jalons SET date = ?, texte = ?, portee = ?, a_verifier = ?, maj_le = ? WHERE id = ?')
-    .bind(d.date, d.texte, d.portee, d.aVerifier ? 1 : 0, maintenantIso(), id)
+    .prepare('UPDATE jalons SET date = ?, texte = ?, portee = ?, a_verifier = ?, majeur = ?, maj_le = ? WHERE id = ?')
+    .bind(d.date, d.texte, d.portee, d.aVerifier ? 1 : 0, d.majeur ? 1 : 0, maintenantIso(), id)
     .run();
   return r.meta.changes ? lireJalon(db, id) : null;
 }
@@ -86,14 +90,14 @@ export async function supprimerJalon(db: D1Database, id: string): Promise<boolea
 }
 
 /** Propositions de mémoire du modèle : « à vérifier » jusqu'à validation. */
-export async function ajouterPropositions(db: D1Database, front: string, propositions: { date: string; texte: string; portee: string }[]): Promise<number> {
+export async function ajouterPropositions(db: D1Database, front: string, propositions: { date: string; texte: string; portee: string; majeur?: boolean }[]): Promise<number> {
   if (propositions.length === 0) return 0;
   const maintenant = maintenantIso();
   await db.batch(
     propositions.map((p) =>
       db
-        .prepare("INSERT INTO jalons (id, front, date, texte, portee, origine, a_verifier, sujet_id, cree_le, maj_le) VALUES (?, ?, ?, ?, ?, 'modele', 1, NULL, ?, ?)")
-        .bind(nouvelId(), front, p.date, p.texte, p.portee, maintenant, maintenant),
+        .prepare("INSERT INTO jalons (id, front, date, texte, portee, origine, a_verifier, majeur, sujet_id, cree_le, maj_le) VALUES (?, ?, ?, ?, ?, 'modele', 1, ?, NULL, ?, ?)")
+        .bind(nouvelId(), front, p.date, p.texte, p.portee, p.majeur ? 1 : 0, maintenant, maintenant),
     ),
   );
   return propositions.length;
@@ -109,14 +113,14 @@ export async function compterJalons(db: D1Database): Promise<Record<string, numb
 export async function chronologies(db: D1Database, fronts: Cible[], max = 30): Promise<ChronologieContexte[]> {
   if (fronts.length === 0) return [];
   const resultats = await db.batch(
-    fronts.map((f) => db.prepare('SELECT date, texte, a_verifier FROM jalons WHERE front = ? ORDER BY date DESC, cree_le DESC LIMIT ?').bind(f.id, max)),
+    fronts.map((f) => db.prepare('SELECT date, texte, a_verifier, majeur FROM jalons WHERE front = ? ORDER BY date DESC, cree_le DESC LIMIT ?').bind(f.id, max)),
   );
   return fronts.map((f, i) => ({
     libelle: f.libelle,
     depuis: f.depuis,
-    jalons: ((resultats[i]?.results ?? []) as { date: string; texte: string; a_verifier: number }[])
+    jalons: ((resultats[i]?.results ?? []) as { date: string; texte: string; a_verifier: number; majeur: number }[])
       .reverse()
-      .map((l): JalonContexte => ({ date: l.date, texte: l.texte, aVerifier: l.a_verifier === 1 })),
+      .map((l): JalonContexte => ({ date: l.date, texte: l.texte, aVerifier: l.a_verifier === 1, majeur: l.majeur === 1 })),
   }));
 }
 
@@ -179,4 +183,33 @@ export async function enregistrerPrecedents(db: D1Database, sujetId: string, con
     .bind(sujetId, contenu, modele, creeLe)
     .run();
   return { contenu, modele, creeLe };
+}
+
+// ── « L'essentiel » d'un grand dossier (cache) ─────────────────────────
+
+export interface Essentiel {
+  contenu: string;
+  modele: string;
+  nbArticles: number;
+  creeLe: string;
+}
+
+export async function lireEssentiel(db: D1Database, front: string): Promise<Essentiel | null> {
+  const l = await db
+    .prepare('SELECT contenu, modele, nb_articles, cree_le FROM essentiels WHERE front = ?')
+    .bind(front)
+    .first<{ contenu: string; modele: string; nb_articles: number; cree_le: string }>();
+  return l ? { contenu: l.contenu, modele: l.modele, nbArticles: l.nb_articles, creeLe: l.cree_le } : null;
+}
+
+export async function enregistrerEssentiel(db: D1Database, front: string, contenu: string, modele: string, nbArticles: number): Promise<Essentiel> {
+  const creeLe = maintenantIso();
+  await db
+    .prepare(
+      `INSERT INTO essentiels (front, contenu, modele, nb_articles, cree_le) VALUES (?1, ?2, ?3, ?4, ?5)
+       ON CONFLICT (front) DO UPDATE SET contenu = ?2, modele = ?3, nb_articles = ?4, cree_le = ?5`,
+    )
+    .bind(front, contenu, modele, nbArticles, creeLe)
+    .run();
+  return { contenu, modele, nbArticles, creeLe };
 }

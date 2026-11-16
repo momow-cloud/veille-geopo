@@ -16,10 +16,16 @@ de fonctions en trois jours sans retour d'usage. Priorité : **s'en servir avant
    Candidats : Ukraine négociations ; Chine–USA semi-conducteurs ; mer de Chine du Sud et ASEAN ;
    RDC–Rwanda ; Russie sanctions, flotte fantôme, mer Noire ; triangle Trump–Xi–Poutine ;
    Iran–Golfe (Ormuz, Bab el-Mandeb).
+   *Reportée par MOH le 16/11 (« plus tard »).*
 2. **Relire avec lui le premier briefing fait avec dossiers** et régler `shared/src/prompts.ts`.
 3. **Boucle de publication** (le but du produit, absent de l'outil) : lecture hebdo qui relie la
    semaine, ses dossiers et un angle à écrire ; suivi idée → brouillon → publié et rythme. Plus
    tard : utile / inutile sur les sorties IA pour régler les prompts sur des preuves.
+
+**Page d'un grand dossier enrichie (16/11) : pas encore déployée** (migration 0007 à appliquer
+en prod avec `npm run deployer`). Une fois en ligne : sur l'Ukraine, « Faire le point » (`e`) et
+juger la fiche (trop générique ? sources bien citées ?), régler `promptEssentiel` ; « Proposer
+les jalons antérieurs » pour voir si les grands moments marqués d'office tiennent.
 
 **À vérifier quand l'occasion se présente** (ne pas en faire des chantiers) :
 - premiers vrais appels Gemini : « Proposer les jalons antérieurs » (Ukraine), « Ça rappelle… »
@@ -63,6 +69,20 @@ Hors du dossier `worker`, les commandes wrangler demandent `--name veille-geopo`
 
 ## Journal
 
+> **16 novembre 2026 — page d'un grand dossier enrichie.** Demande de MOH : les grands moments,
+> ce qu'il faut savoir absolument, les articles importants. `/grands-dossiers/:id` montre
+> maintenant, dans l'ordre : **L'essentiel** (fiche Gemini « où on en est / ce qu'il faut avoir
+> en tête / désaccords / à surveiller », d'après les affaires de 21 j, les analyses de 90 j et
+> la chronologie ; cache en table `essentiels`, `e` ou « Refaire », signalée « à refaire » après
+> 3 j ; `promptEssentiel`), **Les grands moments** (jalons `majeur`, étoile dans la chronologie,
+> case dans la feuille ; « Proposer les jalons antérieurs » en marque 5 à 8 d'office), **À chaud**
+> (vue « du moment » filtrée, un appui ouvre le sujet), **Analyses de fond** (sources revue,
+> think-tank, institution, 90 j), **Tes favoris**, puis toute la chronologie. Sur grand écran,
+> les articles passent dans une colonne à droite. Migration 0007, routes `GET /fronts/:id/page`
+> et `POST /fronts/:id/essentiel`. Vérifié en local (8788, données d'essai retirées) : grand
+> écran sombre, téléphone clair, étoile, ouverture d'un sujet. Pas de clé Gemini en local : la
+> fiche réelle n'a pas été générée. 117 tests verts, typecheck propre. **Pas déployé.**
+
 > **15 novembre 2026 (soir) — bilan et HANDOFF remis au court.** MOH demande ce qui peut être
 > mieux. Constat vérifié par le MCP : 0 dossier, 0 note ; briefing du 15/11 correct mais
 > générique faute de dossiers. Conclusion : arrêter d'ajouter des fonctions, créer les dossiers,
@@ -83,14 +103,6 @@ Hors du dossier `worker`, les commandes wrangler demandent `--name veille-geopo`
 > de clé Gemini en local : appels réels non essayés. 116 tests verts, typecheck propre.
 > Déployé et poussé avec l'accord de MOH (Worker `e3a95c63`).
 
-> **15 novembre 2026 (nuit, très tard) — grands dossiers en cours.** Demande de MOH : un accès
-> aux affaires structurantes qui durent. Nouvelle famille du catalogue `fronts` (« Grands
-> dossiers en cours », en tête) : 11 cibles `FRONTS` dans `shared/src/catalogue.ts` avec un
-> champ `depuis` (Ukraine, Gaza, Iran, Chine–USA tech/commerce, Taïwan, Russie–OTAN, Soudan,
-> RDC, Sahel, Corée du Nord, Birmanie). Sur l'accueil, rubrique juste sous les trois blocs,
-> classée par compte 7 j (`/api/catalogue/comptes`) ; un appui ouvre le Catalogue sur la cible,
-> période « tout ». Vérifié en local (clair, grand écran) : Ukraine 92 / 7 j, clic → catalogue
-> filtré. 107 tests verts (dont la validité FTS des mots-clés). Déployé (Worker `aec359c3`).
 
 ## Décisions (et pourquoi)
 

@@ -62,10 +62,30 @@ export interface Jalon {
   /** veille : repéré à la collecte ; modele : proposé de mémoire par Gemini ; moh : saisi à la main. */
   origine: 'veille' | 'modele' | 'moh';
   aVerifier: boolean;
+  /** Grand moment du dossier, montré en tête de sa page. */
+  majeur: boolean;
   sujetId: string | null;
   sujetDisponible: boolean;
   creeLe: string;
   majLe: string;
+}
+
+/** « L'essentiel » d'un grand dossier : fiche de situation écrite par Gemini. */
+export interface Essentiel {
+  contenu: string;
+  modele: string;
+  nbArticles: number;
+  creeLe: string;
+}
+
+/** Page d'un grand dossier, hors chronologie. */
+export interface PageGrandDossier {
+  essentiel: Essentiel | null;
+  /** Affaires des 7 derniers jours, une par sujet (vue « du moment »). */
+  affaires: Article[];
+  /** Revues, think tanks et institutions, 90 jours. */
+  analyses: Article[];
+  favoris: Article[];
 }
 
 export interface Precedents {

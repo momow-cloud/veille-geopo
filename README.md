@@ -269,7 +269,15 @@ Les filtres (régions, thèmes, dossier, recherche) s'appliquent aux trois. Les 
 
 ### La profondeur historique : chronologies et précédents
 
-Chaque **grand dossier** (Ukraine, Gaza, Iran, Soudan…) a sa **chronologie** (`/grands-dossiers/…`, depuis l'accueil, la palette `⌘K` ou un sujet). Les jalons ont trois origines, signalées par une étiquette :
+Chaque **grand dossier** (Ukraine, Gaza, Iran, Soudan…) a sa page (`/grands-dossiers/…`, depuis l'accueil, la palette `⌘K` ou un sujet). Dans l'ordre :
+- **L'essentiel** : « Faire le point » (`e`) demande à Gemini une fiche de situation — où on en est, ce qu'il faut avoir en tête, les désaccords entre sources, ce qui vient — tirée des affaires des 3 dernières semaines, des analyses de fond et de la chronologie, chaque fait lié à sa source. Elle est gardée en cache et signalée « à refaire » au bout de 3 jours ; « Refaire » en demande une nouvelle.
+- **Les grands moments** : les jalons marqués d'une étoile, dans l'ordre du temps. L'étoile se met ou s'enlève dans la chronologie (ou dans la fiche d'un jalon) ; les propositions de Gemini en marquent 5 à 8 d'office, à vérifier comme le reste.
+- **À chaud** (7 jours) : les affaires du dossier suivies par plusieurs sources ; un appui ouvre leur suivi.
+- **Analyses de fond** (90 jours) : ce qu'ont publié les revues, think tanks et institutions suivis.
+- **Tes favoris** sur ce dossier.
+- **Toute la chronologie**. Sur ordinateur, les articles passent dans une colonne à droite.
+
+Les jalons ont trois origines, signalées par une étiquette :
 - **veille** : une fois par jour, `npm run jalons` (après la collecte) soumet à Gemini les sujets repris par au moins deux sources de chaque dossier ; il ne garde que les tournants (accord, rupture, offensive majeure, décision inédite, changement de dirigeant…), deux au plus par dossier, souvent aucun. « Voir le sujet » rouvre les articles d'origine.
 - **toi** : « Ajouter un jalon » (`n`), à la date connue, pas plus précise (`2014`, `2014-03` ou `2014-03-18`).
 - **de mémoire** : « Proposer les jalons antérieurs » demande à Gemini, sans accès au web, 12 à 20 tournants depuis l'ouverture du dossier. Ils restent **à vérifier** (pastille ambre, filtre « N à vérifier ») jusqu'à ce que tu cliques « Vérifié » ; corrige ou supprime ceux qui sont faux.

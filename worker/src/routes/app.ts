@@ -15,15 +15,17 @@ import {
   noteSchema,
   pieceSchema,
   promptAtelier,
+  promptEssentiel,
   promptPrecedents,
   promptPropositionsJalons,
   promptTraduction,
   resoudreReferences,
   type ActionAtelier,
+  type ArticleContexte,
 } from '@veille/shared';
 import { frontParId, frontsDe } from '@veille/shared/catalogue';
 import { connexion, deconnexion, etatSession, exigerSession } from '../auth.ts';
-import { articlesParIds, compterCibles, HEURES_JOUR, lireSujet, listerArticles, listerMoment, marquerFavori } from '../db/articles.ts';
+import { articlesParIds, compterCibles, HEURES_JOUR, lireSujet, listerArticles, listerMoment, marquerFavori, type ArticleVue } from '../db/articles.ts';
 import * as atelier from '../db/atelier.ts';
 import { datesBriefings, etatGeneral, exporter, lireBriefing, listerSources } from '../db/lecture.ts';
 import * as jalons from '../db/jalons.ts';
@@ -177,6 +179,76 @@ app.post('/fronts/:id/jalons/proposer', async (c) => {
     if (!propositions) return c.json({ erreur: 'Réponse de Gemini illisible : réessaie.' }, 502);
     const ajoutes = await jalons.ajouterPropositions(db, front.id, propositions);
     return c.json({ ajoutes, jalons: await jalons.listerJalons(db, front.id) });
+  } catch (e) {
+    const message = e instanceof ErreurGemini ? e.message : 'Erreur inattendue pendant l’appel à Gemini.';
+    return c.json({ erreur: message }, 502);
+  }
+});
+
+// ── Grands dossiers : page (l'essentiel, affaires, analyses, favoris) ──
+
+/** Sources d'analyse de fond, par opposition à la presse quotidienne. */
+const TYPES_ANALYSE = ['revue', 'think-tank', 'institution'];
+const ilYaJours = (jours: number) => new Date(Date.now() - jours * 86_400_000).toISOString();
+const versContexte = (a: ArticleVue): ArticleContexte => ({ id: a.id, source: a.sourceNom, url: a.url, titre: a.titre, resume: a.resume, publieLe: a.publieLe });
+
+app.get('/fronts/:id/page', async (c) => {
+  const front = frontParId(c.req.param('id'));
+  if (!front?.mots) return c.json({ erreur: 'grand dossier inconnu' }, 404);
+  const db = c.env.DB;
+  const mots = [front.mots];
+  const [essentiel, affaires, analyses, favoris] = await Promise.all([
+    jalons.lireEssentiel(db, front.id),
+    listerMoment(db, { mots }, 8),
+    listerArticles(db, { mots, typesSources: TYPES_ANALYSE, depuis: ilYaJours(90), limite: 8 }),
+    listerArticles(db, { mots, favoris: true, limite: 12 }),
+  ]);
+  return c.json({ essentiel, affaires: affaires.articles, analyses: analyses.articles, favoris: favoris.articles });
+});
+
+// « L'essentiel » : fiche de situation écrite par Gemini (mise en cache ; refaire = nouvel appel).
+app.post('/fronts/:id/essentiel', async (c) => {
+  const front = frontParId(c.req.param('id'));
+  if (!front?.mots) return c.json({ erreur: 'grand dossier inconnu' }, 404);
+  if (!c.env.GEMINI_API_KEY) return c.json({ erreur: 'GEMINI_API_KEY n’est pas configurée sur le Worker.' }, 503);
+  const db = c.env.DB;
+  const mots = [front.mots];
+  const [recents, analyses, [chrono]] = await Promise.all([
+    listerArticles(db, { mots, depuis: ilYaJours(21), grouper: true, limite: 80 }),
+    listerArticles(db, { mots, typesSources: TYPES_ANALYSE, depuis: ilYaJours(90), limite: 10 }),
+    jalons.chronologies(db, [front], 60),
+  ]);
+  // Les affaires les plus couvertes d'abord, puis remises dans l'ordre du temps.
+  const affaires = [...recents.articles]
+    .sort((a, b) => (b.sujet?.nbSources ?? 1) - (a.sujet?.nbSources ?? 1))
+    .slice(0, 35)
+    .sort((a, b) => a.publieLe.localeCompare(b.publieLe));
+  const vus = new Set(affaires.map((a) => a.id));
+  const fond = analyses.articles.filter((a) => !vus.has(a.id));
+  if (affaires.length + fond.length === 0) return c.json({ erreur: 'Aucun article récent sur ce dossier : rien à résumer.' }, 409);
+  const prompt = promptEssentiel({
+    front,
+    affaires: affaires.map((a) => ({
+      titre: a.sujet?.titre ?? a.titre,
+      nbSources: a.sujet?.nbSources ?? 1,
+      apport: a.sujet?.dernierApport ?? a.apport,
+      article: versContexte(a),
+    })),
+    analyses: fond.map(versContexte),
+    chronologie: chrono?.jalons ?? [],
+    aujourdhui: dateParis(),
+  });
+  try {
+    const { texte, modele } = await appelerGemini({
+      cle: c.env.GEMINI_API_KEY,
+      modeles: lireModeles(c.env.GEMINI_MODELS),
+      systeme: prompt.systeme,
+      message: prompt.message,
+      temperature: 0.3,
+      maxSortie: 4096,
+    });
+    const essentiel = await jalons.enregistrerEssentiel(db, front.id, resoudreReferences(texte, prompt.refs), modele, affaires.length + fond.length);
+    return c.json({ essentiel });
   } catch (e) {
     const message = e instanceof ErreurGemini ? e.message : 'Erreur inattendue pendant l’appel à Gemini.';
     return c.json({ erreur: message }, 502);

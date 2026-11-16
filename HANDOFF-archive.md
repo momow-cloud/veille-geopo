@@ -2,6 +2,15 @@
 
 > Notes sorties de HANDOFF.md, la plus récente en haut. Ne pas lire en entier : grep, puis sed.
 
+> **15 novembre 2026 (nuit, très tard) — grands dossiers en cours.** Demande de MOH : un accès
+> aux affaires structurantes qui durent. Nouvelle famille du catalogue `fronts` (« Grands
+> dossiers en cours », en tête) : 11 cibles `FRONTS` dans `shared/src/catalogue.ts` avec un
+> champ `depuis` (Ukraine, Gaza, Iran, Chine–USA tech/commerce, Taïwan, Russie–OTAN, Soudan,
+> RDC, Sahel, Corée du Nord, Birmanie). Sur l'accueil, rubrique juste sous les trois blocs,
+> classée par compte 7 j (`/api/catalogue/comptes`) ; un appui ouvre le Catalogue sur la cible,
+> période « tout ». Vérifié en local (clair, grand écran) : Ukraine 92 / 7 j, clic → catalogue
+> filtré. 107 tests verts (dont la validité FTS des mots-clés). Déployé (Worker `aec359c3`).
+
 > **15 novembre 2026 (nuit, tard) — écran d'accueil en blocs, terminal adouci.** Demande de
 > MOH : un accueil où l'on appuie pour aller où l'on veut, et un terminal moins agressif.
 > `/` est maintenant `pages/Accueil.tsx` ; le fil passe à **`/fil`** (Coquille, palette, `/`,

@@ -594,20 +594,62 @@ describe('chronologie des grands dossiers et précédents', () => {
     expect((await api('/fronts/f-ukraine/jalons', json('POST', { date: 'mars 2014', texte: 'Annexion' }))).statut).toBe(400);
 
     vi.spyOn(globalThis, 'fetch').mockImplementation(async () =>
-      reponseGemini('{"jalons":[{"date":"2022-02-24","texte":"Invasion à grande échelle","portee":"Fin de la guerre limitée au Donbass"},{"date":"vers 2015","texte":"illisible"}]}'),
+      reponseGemini('{"jalons":[{"date":"2022-02-24","texte":"Invasion à grande échelle","portee":"Fin de la guerre limitée au Donbass","majeur":true},{"date":"vers 2015","texte":"illisible"}]}'),
     );
     const propose = await api('/fronts/f-ukraine/jalons/proposer', json('POST', {}));
     expect(propose.statut).toBe(200);
     expect(propose.corps.ajoutes).toBe(1);
     expect(propose.corps.jalons.map((j: any) => j.date)).toEqual(['2022-02-24', '2014-03']);
     const invasion = propose.corps.jalons[0];
-    expect(invasion).toMatchObject({ origine: 'modele', aVerifier: true });
+    expect(invasion).toMatchObject({ origine: 'modele', aVerifier: true, majeur: true });
+    expect(propose.corps.jalons[1].majeur).toBe(false);
 
-    const valide = await api(`/jalons/${invasion.id}`, json('PUT', { date: '2022-02-24', texte: invasion.texte, portee: invasion.portee, aVerifier: false }));
-    expect(valide.corps.jalon.aVerifier).toBe(false);
+    const valide = await api(`/jalons/${invasion.id}`, json('PUT', { date: '2022-02-24', texte: invasion.texte, portee: invasion.portee, aVerifier: false, majeur: true }));
+    expect(valide.corps.jalon).toMatchObject({ aVerifier: false, majeur: true });
+    const retire = await api(`/jalons/${invasion.id}`, json('PUT', { date: '2022-02-24', texte: invasion.texte, portee: invasion.portee }));
+    expect(retire.corps.jalon.majeur).toBe(false);
     expect((await api('/jalons/comptes')).corps.comptes).toEqual({ 'f-ukraine': 2 });
     expect((await api(`/jalons/${invasion.id}`, { method: 'DELETE' })).statut).toBe(200);
     expect((await api('/fronts/f-ukraine/jalons')).corps.jalons).toHaveLength(1);
+  });
+
+  it('page d’un grand dossier : affaires, analyses de fond, favoris, et « L’essentiel » en cache', async () => {
+    expect((await api('/fronts/f-nimporte/page')).statut).toBe(404);
+    const donnees = await jeuDeDonnees();
+    donnees.sources.push({ id: 'ifri', nom: 'IFRI', url: 'https://ifri.org/rss', langue: 'fr', type: 'think-tank', payant: false, regions: [], actif: true });
+    const a = await article('https://rfi.fr/zelensky', { titre: 'Zelensky reçoit l’émissaire américain', resume: 'Négociations à Kyiv.' });
+    const b = await article('https://bbc.co.uk/zelensky', { sourceId: 'bbc', titre: 'Zelensky meets US envoy', publieLe: ilYa(0.5) });
+    const c = await article('https://rfi.fr/kyiv-2', { titre: 'Kyiv : le plan en 20 points', publieLe: ilYa(1) });
+    const fond = await article('https://ifri.org/ukraine', { sourceId: 'ifri', titre: 'Ukraine : la négociation impossible ?', publieLe: ilYa(24 * 20) });
+    const horsSujet = await article('https://rfi.fr/peru', { titre: 'Élections au Pérou' });
+    await ingerer({ ...donnees, articles: [a, b, c, fond, horsSujet] });
+    await requete(
+      '/api/ingest/sujets',
+      json('POST', { sujets: [{ id: a.id, titre: 'Pourparlers à Kyiv' }], attributions: [a, b, c].map((x) => ({ articleId: x.id, sujetId: a.id })) }, auth),
+    );
+    await api(`/articles/${c.id}/favori`, json('POST', { favori: true }));
+
+    const page = await api('/fronts/f-ukraine/page');
+    expect(page.statut).toBe(200);
+    expect(page.corps.essentiel).toBeNull();
+    expect(page.corps.affaires.map((x: any) => x.sujet.titre)).toEqual(['Pourparlers à Kyiv']);
+    expect(page.corps.analyses.map((x: any) => x.id)).toEqual([fond.id]);
+    expect(page.corps.favoris.map((x: any) => x.id)).toEqual([c.id]);
+
+    const espion = vi.spyOn(globalThis, 'fetch').mockImplementation(async (_e, init) => {
+      const corps = JSON.stringify(JSON.parse(String(init?.body)));
+      expect(corps).toContain('Pourparlers à Kyiv');
+      expect(corps).toContain('la négociation impossible');
+      expect(corps).not.toContain('Pérou');
+      return reponseGemini('## Où on en est\n- Pourparlers relancés [a1]');
+    });
+    const genere = await api('/fronts/f-ukraine/essentiel', json('POST', {}));
+    expect(genere.statut).toBe(200);
+    expect(genere.corps.essentiel.contenu).toContain('Pourparlers relancés');
+    expect(genere.corps.essentiel.contenu).toMatch(/\]\(https:\/\//);
+    expect((await api('/fronts/f-ukraine/page')).corps.essentiel.contenu).toContain('Pourparlers relancés');
+    expect(espion).toHaveBeenCalledTimes(1);
+    expect((await api('/fronts/f-soudan/essentiel', json('POST', {}))).statut).toBe(409);
   });
 
   it('rattache un sujet à ses grands dossiers et met ses précédents en cache', async () => {
