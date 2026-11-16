@@ -2,7 +2,7 @@
  * Consignes envoyées au modèle. C'est ici que se règle le ton des briefings
  * et de l'atelier : un lecteur expert, qui veut le delta, pas un cours.
  */
-import type { ActionAtelier } from './constantes.ts';
+import { GRILLE_ANALYSE, type ActionAtelier } from './constantes.ts';
 
 export { LIBELLES_ACTIONS } from './constantes.ts';
 
@@ -20,6 +20,10 @@ export interface DossierContexte {
   titre: string;
   etat: string;
   motsCles: string[];
+  /** Sa thèse provisoire. */
+  these?: string | undefined;
+  /** Signaux qui le feraient changer d'avis. */
+  indicateurs?: string[] | undefined;
 }
 
 const PROFIL_LECTEUR = `Ton lecteur est un analyste géopolitique confirmé (plusieurs années de travail sur les grands dossiers). Il publie ses propres analyses.
@@ -43,10 +47,16 @@ function blocArticles(articles: ArticleContexte[]): { texte: string; refs: Map<s
 
 function blocDossiers(dossiers: DossierContexte[]): string {
   return dossiers
-    .map(
-      (d) =>
-        `### ${d.titre}\nMots-clés : ${d.motsCles.join(', ') || '—'}\nCe que le lecteur sait déjà :\n${d.etat.trim() || '(état des lieux non rédigé : considère qu’il connaît le dossier dans ses grandes lignes)'}`,
-    )
+    .map((d) => {
+      const lignes = [
+        `### ${d.titre}`,
+        `Mots-clés : ${d.motsCles.join(', ') || '—'}`,
+        `Ce que le lecteur sait déjà :\n${d.etat.trim() || '(état des lieux non rédigé : considère qu’il connaît le dossier dans ses grandes lignes)'}`,
+      ];
+      if (d.these?.trim()) lignes.push(`Sa thèse :\n${d.these.trim()}`);
+      if (d.indicateurs?.length) lignes.push(`Ses indicateurs (ce qui le ferait changer d'avis) :\n${d.indicateurs.map((i, n) => `I${n + 1}. ${i}`).join('\n')}`);
+      return lignes.join('\n');
+    })
     .join('\n\n');
 }
 
@@ -69,7 +79,8 @@ export function promptBriefing(options: {
     ? `## Dossiers suivis
 Pour chaque dossier où il se passe quelque chose de NOUVEAU : un titre ### avec son nom, puis des puces courtes :
 - **Ce qui bouge** : faits nouveaux, chiffres, déclarations, décisions.
-- **Ce qui contredit ou nuance** son état des lieux, s'il y a lieu.
+- **Ce qui contredit ou nuance** son état des lieux ou sa thèse, s'il y a lieu.
+- **⚑ Indicateur « … »** : seulement quand un fait du jour touche un de ses indicateurs (I1, I2…). Recopie l'indicateur entre les guillemets, puis dis dans quel sens il bouge et avec quelle certitude. Sans fait sourcé, pas de ligne.
 Les dossiers sans nouveauté : une seule ligne finale « Rien de neuf : X, Y. »
 `
     : '';
@@ -114,12 +125,39 @@ Pour chacune : l'argument, ce qui l'appuie dans les extraits (références) ou e
 Pour chaque angle : la question en une ligne, pourquoi il est sous-exploité, et quel type de données ou de source permettrait de le traiter.`,
   'angles-morts': `Relis la thèse, les notes et le brouillon. Liste ce qui manque : acteurs absents, hypothèses implicites, faits contradictoires dans les extraits, risques de biais (sources d'un seul camp, d'une seule langue…), chiffres à vérifier.
 Sois direct et concret, une ligne par point.`,
+  oublis: `Vérifie que son analyse ne laisse rien de côté. Passe-la au crible de cette grille, dimension par dimension :
+${GRILLE_ANALYSE.map((g) => `- ${g.libelle} : ${g.question}`).join('\n')}
+Structure attendue :
+## La grille
+Une puce par dimension, dans l'ordre : le nom en gras, puis « traité », « effleuré » ou « absent », puis en une ligne ce qui manque précisément (l'acteur, le levier, l'échéance…), avec une référence d'article s'il y en a une qui le montre. Une dimension sans portée réelle pour ce sujet : dis-le en trois mots, ne force pas.
+## Ses sources
+Lis la couverture fournie (langues, types, noms de sources). Dis quels points de vue sa sélection ne voit pas (pays, camps, langues, types d'analyse) et quel type de source les donnerait. Ne cite que des sources que tu connais.
+## À combler d'abord
+Les 3 trous qui fragilisent le plus sa thèse, du plus grave au moins grave, une ligne chacun.
+Si sa lecture d'un dossier rattaché est fournie, ne lui signale pas comme manquant ce qu'il sait déjà.`,
   precedents: `Éprouve sa thèse par l'histoire. Propose 3 précédents : un qui l'appuie, un qui la contredit, un inattendu (autre région ou autre époque, même mécanisme).
 Pour chacun, un titre ### « Nom (année ou période) » puis : ce qui rapproche, où l'analogie casse, ce que ça implique pour sa thèse (la renforcer, la nuancer, la reformuler).
 Si une chronologie de dossier est fournie, dis en deux ou trois lignes où se place son sujet dans cette séquence.
 Termine par une ligne « Analogie piège » : celle qu'on lui opposera ou qu'il serait tenté de faire, et pourquoi elle trompe.
 ${CONSIGNE_COMPARAISON}`,
 };
+
+/** Langues, types et noms des sources d'une sélection d'articles : de quoi juger ses angles morts. */
+export function decrireCouverture(articles: { source: string; langue: string; type: string }[]): string {
+  if (articles.length === 0) return 'Aucun article sélectionné.';
+  const compter = (cle: (a: (typeof articles)[number]) => string) => {
+    const n = new Map<string, number>();
+    for (const a of articles) n.set(cle(a), (n.get(cle(a)) ?? 0) + 1);
+    return [...n].sort((x, y) => y[1] - x[1]).map(([k, v]) => `${k} ${v}`).join(', ');
+  };
+  const absents = ['media', 'revue', 'think-tank', 'institution'].filter((t) => !articles.some((a) => a.type === t));
+  return [
+    `${articles.length} article(s), ${new Set(articles.map((a) => a.source)).size} source(s).`,
+    `Langues : ${compter((a) => a.langue)}.`,
+    `Types : ${compter((a) => a.type)}${absents.length ? ` ; aucun : ${absents.join(', ')}` : ''}.`,
+    `Sources : ${compter((a) => a.source)}.`,
+  ].join('\n');
+}
 
 export function promptAtelier(options: {
   action: ActionAtelier;
@@ -130,6 +168,10 @@ export function promptAtelier(options: {
   articles: ArticleContexte[];
   /** Chronologies des grands dossiers concernés (action « précédents »). */
   chronologies?: ChronologieContexte[];
+  /** Couverture de sa sélection d'articles (action « oublis »). */
+  couverture?: string | undefined;
+  /** Ses dossiers rattachés aux grands dossiers dont parle la pièce (action « oublis »). */
+  dossiers?: DossierContexte[] | undefined;
 }): PromptBriefing {
   const { texte, refs } = blocArticles(options.articles);
   const systeme = `${PROFIL_LECTEUR}
@@ -152,7 +194,9 @@ ${options.notes.length ? options.notes.map((n) => `- ${n.replace(/\n+/g, ' ')}`)
 ${options.brouillon.trim() ? options.brouillon.trim().slice(0, 8000) : '(vide)'}
 
 ## Articles sélectionnés
-${texte || '(aucun)'}${options.chronologies?.length ? `\n\n## Chronologie des grands dossiers concernés\n${blocChronologies(options.chronologies)}` : ''}`;
+${texte || '(aucun)'}${options.couverture ? `\n\n## Couverture de sa sélection\n${options.couverture}` : ''}${
+    options.dossiers?.length ? `\n\n## Sa lecture (dossiers rattachés)\n${blocDossiers(options.dossiers)}` : ''
+  }${options.chronologies?.length ? `\n\n## Chronologie des grands dossiers concernés\n${blocChronologies(options.chronologies)}` : ''}`;
   return { systeme, message, refs };
 }
 
@@ -735,7 +779,12 @@ export function promptEssentiel(options: {
   analyses: ArticleContexte[];
   chronologie: JalonContexte[];
   aujourdhui: string;
+  /** Ses dossiers rattachés à ce grand dossier : sa lecture, sa thèse, ses indicateurs. */
+  dossiers?: DossierContexte[] | undefined;
 }): PromptBriefing {
+  const dossiers = options.dossiers ?? [];
+  const avecLecture = dossiers.length > 0;
+  const avecIndicateurs = dossiers.some((d) => d.indicateurs?.length);
   const affaires = options.affaires.map((a) => ({
     ...a.article,
     resume: `${a.article.resume}${a.apport ? ` [neuf : ${a.apport}]` : ''} [sujet : ${a.titre}, ${a.nbSources} sources]`,
@@ -755,7 +804,24 @@ Structure attendue, en Markdown, sans autre titre ni préambule :
 1 à 3 puces : où les sources divergent sur les faits ou sur la lecture. Omets la section s'il n'y en a pas.
 ## À surveiller
 2 à 4 puces : échéances datées et signaux concrets qui feraient basculer la lecture. Une échéance sans date sûre est dite « annoncée », pas datée.
-Une chronologie « non vérifiée » ne porte jamais seule une affirmation.`;
+${
+    avecLecture
+      ? `## Face à ta lecture
+Confronte les articles à SA lecture (état des lieux et thèse, fournis plus bas). 2 à 5 puces, chacune commençant par l'une de ces étiquettes en gras :
+- **Conforte** : un fait récent qui appuie sa thèse.
+- **Contredit** : un fait récent qui la contredit ou l'affaiblit. Commence par ceux-là.
+- **A vieilli** : une phrase de son état des lieux que l'actualité a dépassée ; cite-la courte entre guillemets et dis ce qui a changé.
+- **Absent** : un acteur ou une dimension qui pèse dans les articles et que sa lecture ignore.
+Ne reformule pas sa thèse, ne lui en propose pas une autre.
+${
+          avecIndicateurs
+            ? `## Ses indicateurs
+Une puce par indicateur, dans l'ordre : l'indicateur recopié en italique, puis « bouge », « immobile » ou « rien dans les sources », et le fait qui le montre avec sa référence. N'invente aucun mouvement.
+`
+            : ''
+        }`
+      : ''
+  }Une chronologie « non vérifiée » ne porte jamais seule une affirmation.`;
   const message = `## Affaires des dernières semaines (une ligne par sujet, la plus récente)
 ${lignes.slice(0, nbAffaires).join('\n') || '(aucune)'}
 
@@ -763,6 +829,8 @@ ${lignes.slice(0, nbAffaires).join('\n') || '(aucune)'}
 ${lignes.slice(nbAffaires).join('\n') || '(aucune)'}
 
 ## Chronologie du dossier
-${options.chronologie.length ? options.chronologie.map(ligneJalon).join('\n') : '(aucun jalon enregistré)'}`;
+${options.chronologie.length ? options.chronologie.map(ligneJalon).join('\n') : '(aucun jalon enregistré)'}${
+    avecLecture ? `\n\n## Sa lecture (ses dossiers rattachés)\n${blocDossiers(dossiers)}` : ''
+  }`;
   return { systeme, message, refs };
 }

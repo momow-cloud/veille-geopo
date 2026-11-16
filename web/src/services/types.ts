@@ -86,6 +86,8 @@ export interface PageGrandDossier {
   /** Revues, think tanks et institutions, 90 jours. */
   analyses: Article[];
   favoris: Article[];
+  /** Ses dossiers rattachés à ce grand dossier : sa thèse, ses indicateurs. */
+  lecture: Dossier[];
 }
 
 export interface Precedents {
@@ -132,6 +134,9 @@ export interface Dossier {
   etat: string;
   motsCles: string[];
   actif: boolean;
+  these: string;
+  indicateurs: string[];
+  frontId: string | null;
   majLe: string;
 }
 

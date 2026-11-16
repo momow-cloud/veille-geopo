@@ -10,7 +10,8 @@
  */
 import { Hono } from 'hono';
 import { z } from 'zod';
-import { dossierSchema, LIBELLES_REGIONS, LIBELLES_THEMES, REGIONS, THEMES } from '@veille/shared';
+import { dossierSchema, GRILLE_ANALYSE, LIBELLES_REGIONS, LIBELLES_THEMES, REGIONS, THEMES } from '@veille/shared';
+import { FRONTS } from '@veille/shared/catalogue';
 import { bearerValide } from './auth.ts';
 import { listerArticles, type ArticleVue } from './db/articles.ts';
 import { creerDossier, creerNote, listerDossiers, listerNotes, lireDossier, modifierDossier, supprimerDossier } from './db/atelier.ts';
@@ -114,18 +115,38 @@ export const OUTILS = {
     description:
       "Crée un dossier suivi. L'état des lieux est le texte de l'utilisateur (ce qu'il sait, sa thèse, ses questions ouvertes) : " +
       "reprends ses mots, ne le rédige pas à sa place. Le briefing ne lui signale que le delta par rapport à cet état. " +
-      'Mots-clés en français ET en anglais : ils rattachent les articles au dossier. Vérifie avec lister_dossiers qu’il n’existe pas déjà.',
+      'Mots-clés en français ET en anglais : ils rattachent les articles au dossier. Vérifie avec lister_dossiers qu’il n’existe pas déjà. ' +
+      `Pour l'état des lieux, pose-lui les questions de la grille, une dimension à la fois : ${GRILLE_ANALYSE.map((g) => g.libelle).join(', ')}. ` +
+      'Demande-lui aussi sa thèse (2 à 5 lignes) et 3 à 5 indicateurs concrets et observables qui le feraient changer d’avis : ' +
+      'le briefing signale chaque jour quand l’un bouge, et la fiche « L’essentiel » du grand dossier rattaché confronte l’actualité à sa thèse.',
     entree: z.object({
       titre: dossierSchema.shape.titre,
       etat: dossierSchema.shape.etat.describe('État des lieux, en Markdown'),
       mots_cles: dossierSchema.shape.motsCles,
       actif: dossierSchema.shape.actif,
+      these: dossierSchema.shape.these.describe('Sa thèse provisoire, ses mots'),
+      indicateurs: dossierSchema.shape.indicateurs.describe("Signaux observables qui le feraient changer d'avis (8 au plus)"),
+      front_id: z
+        .string()
+        .nullable()
+        .optional()
+        .describe(`Grand dossier du catalogue que ce dossier éclaire : ${FRONTS.map((f) => `${f.id} (${f.libelle})`).join(', ')}`),
     }),
     lectureSeule: false,
     async executer(env, a) {
       const doublon = (await listerDossiers(env.DB)).find((d) => d.titre.trim().toLowerCase() === a.titre.trim().toLowerCase());
       if (doublon) throw new Error(`Un dossier porte déjà ce titre (id ${doublon.id}) : utilise modifier_dossier.`);
-      return { dossier: await creerDossier(env.DB, { titre: a.titre, etat: a.etat, motsCles: a.mots_cles, actif: a.actif }) };
+      const verifie = dossierSchema.safeParse({
+        titre: a.titre,
+        etat: a.etat,
+        motsCles: a.mots_cles,
+        actif: a.actif,
+        these: a.these,
+        indicateurs: a.indicateurs,
+        frontId: a.front_id ?? null,
+      });
+      if (!verifie.success) throw new Error(`Dossier invalide : ${verifie.error.issues.map((i) => `${i.path.join('.')} ${i.message}`).join(' ; ')}`);
+      return { dossier: await creerDossier(env.DB, verifie.data) };
     },
   }),
 
@@ -142,6 +163,9 @@ export const OUTILS = {
       ajouter_mots_cles: z.array(z.string().min(2).max(60)).max(30).optional(),
       retirer_mots_cles: z.array(z.string()).max(30).optional(),
       actif: z.boolean().optional(),
+      these: z.string().max(2000).optional().describe('Nouvelle thèse complète'),
+      indicateurs: z.array(z.string().min(3).max(200)).max(8).optional().describe('Remplace la liste des indicateurs'),
+      front_id: z.string().nullable().optional().describe('Grand dossier rattaché (null pour détacher)'),
     }),
     lectureSeule: false,
     async executer(env, a) {
@@ -157,6 +181,9 @@ export const OUTILS = {
         etat: a.etat ?? actuel.etat,
         motsCles: mots,
         actif: a.actif ?? actuel.actif,
+        these: a.these ?? actuel.these,
+        indicateurs: a.indicateurs ?? actuel.indicateurs,
+        frontId: a.front_id === undefined ? actuel.frontId : a.front_id,
       });
       if (!verifie.success) throw new Error(`Dossier invalide : ${verifie.error.issues.map((i) => `${i.path.join('.')} ${i.message}`).join(' ; ')}`);
       return { dossier: await modifierDossier(env.DB, a.id, verifie.data) };

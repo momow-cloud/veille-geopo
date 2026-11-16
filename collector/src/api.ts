@@ -45,7 +45,7 @@ export async function envoyerIngestion(config: ConfigApi, donnees: Ingestion): P
 export interface ContexteBriefing {
   date: string;
   articles: { id: string; source: string; url: string; titre: string; resume: string; publieLe: string }[];
-  dossiers: { id: string; titre: string; etat: string; motsCles: string[] }[];
+  dossiers: { id: string; titre: string; etat: string; motsCles: string[]; these?: string; indicateurs?: string[] }[];
   briefingPrecedent: string | null;
   /** Date (AAAA-MM-JJ) du briefing le plus récent ; absente d'un Worker antérieur au 15/11/2026. */
   dernierBriefing?: string | null;

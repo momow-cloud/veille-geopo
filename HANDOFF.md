@@ -6,17 +6,22 @@
 
 ## Prochaine étape
 
-**Constat du 15/11 (soir)** : la prod tourne mais **0 dossier, 0 note** en base, et ~47 commits
-de fonctions en trois jours sans retour d'usage. Priorité : **s'en servir avant d'ajouter**.
+**0. Déployer** (avec l'accord de MOH) : `npm run deployer` applique la migration 0008 et met en
+ligne thèse, indicateurs, grille et « Qu'est-ce que j'oublie ? » (16/11 soir, commité, non déployé).
 
-1. **Créer avec MOH ses 5 à 8 premiers dossiers** par le MCP (`creer_dossier`). Format : titre
-   court ; état des lieux (faits acquis, thèse provisoire, questions ouvertes, ce qui le ferait
-   changer d'avis) ; 5 à 15 mots-clés FR + EN, jamais génériques seuls (« tanker »). L'état des
+**Constat du 15/11 (soir)** : la prod tourne mais **0 dossier, 0 note** en base (toujours vrai le
+16/11 au soir). Tout ce qui précède ne sert à rien sans dossiers : **s'en servir avant d'ajouter**.
+
+1. **Créer avec MOH ses 5 à 8 premiers dossiers** par le MCP (`creer_dossier`), en commençant
+   par l'Ukraine. Format : titre court ; état des lieux passé à la grille (`GRILLE_ANALYSE`, une
+   dimension à la fois) ; **thèse** ; **3 à 5 indicateurs** observables ; `front_id` ; 5 à 15
+   mots-clés FR + EN, jamais génériques seuls (« tanker »). L'état des
    lieux est **son** texte : Claude pose les questions et met en forme, ne rédige pas.
    Candidats : Ukraine négociations ; Chine–USA semi-conducteurs ; mer de Chine du Sud et ASEAN ;
    RDC–Rwanda ; Russie sanctions, flotte fantôme, mer Noire ; triangle Trump–Xi–Poutine ;
    Iran–Golfe (Ormuz, Bab el-Mandeb).
-   *Reportée par MOH le 16/11 (« plus tard »).*
+   *Reportée par MOH le 16/11 (« plus tard », puis « code d'abord »).* Ensuite : « Faire le point »
+   sur l'Ukraine et juger « Face à ta lecture » ; essayer « Qu'est-ce que j'oublie ? » sur une pièce.
 2. **Relire avec lui le premier briefing fait avec dossiers** et régler `shared/src/prompts.ts`.
 3. **Boucle de publication** (le but du produit, absent de l'outil) : lecture hebdo qui relie la
    semaine, ses dossiers et un angle à écrire ; suivi idée → brouillon → publié et rythme. Plus
@@ -51,7 +56,7 @@ Hors du dossier `worker`, les commandes wrangler demandent `--name veille-geopo`
 
 - **En ligne : https://veille-geopo.moh-geopo.workers.dev** (sous-domaine `moh-geopo` du compte
   Cloudflare). D1 `veille` (WEUR, id dans `worker/wrangler.jsonc`), migrations 0001 à 0006
-  appliquées. Worker `6aa1ae9a` (16/11), migrations jusqu'à 0007, `main` poussée. **0 dossier, 0 note** au 15/11 au soir.
+  appliquées. Worker `6aa1ae9a` (16/11), migrations jusqu'à 0007 en prod (0008 en local seulement), `main` poussée jusqu'à `b4974e3`. **0 dossier, 0 note** au 15/11 au soir.
 - Dépôt privé **momow-cloud/veille-geopo** (compte `gh` : momow-cloud), `main` poussée.
 - Secrets Worker : `APP_PASSPHRASE`, `SESSION_SECRET`, `INGEST_TOKEN`, `MCP_TOKEN`. `GEMINI_API_KEY`. Secrets
   GitHub : `VEILLE_API_URL`, `VEILLE_INGEST_TOKEN`, `GEMINI_API_KEY`. `SESSION_SECRET` et `INGEST_TOKEN` générés par Claude sans affichage :
@@ -59,7 +64,7 @@ Hors du dossier `worker`, les commandes wrangler demandent `--name veille-geopo`
 - **MCP branché** dans Claude Desktop (connecteur `veille`, URL `/mcp/<jeton>`), appel réel OK.
   `MCP_TOKEN` régénéré par Claude sans affichage, copié dans le presse-papiers de MOH.
 - Prod : 1re collecte 854 articles (40 sources, 0 échec), 1er briefing réel OK
-  (`gemini-3.6-flash`, 350 articles, 0 dossier ; celui du 15/11 est passé en `gemini-3.8-flash`). 116 tests verts au 15/11, typecheck propre.
+  (`gemini-3.6-flash`, 350 articles, 0 dossier ; celui du 15/11 est passé en `gemini-3.8-flash`). 120 tests verts au 16/11, typecheck propre.
 - **Sujets en production** (migration 0002 appliquée, Worker redéployé) : 84 sujets à plusieurs
   articles au 14/11 au soir, 60 premiers apports écrits par Gemini (18 « rien de neuf »,
   4 fusions FR/EN). Correctifs du 14/11 (nuit, suite) en prod via la collecte. 85 tests
@@ -69,6 +74,23 @@ Hors du dossier `worker`, les commandes wrangler demandent `--name veille-geopo`
   et l'API GitHub en `curl --resolve api.github.com:443:<ip>` avec `gh auth token` (gh seul échoue).
 
 ## Journal
+
+> **16 novembre 2026 (soir) — thèse, indicateurs, grille.** MOH demande comment mieux comprendre
+> les grands dossiers et ne rien oublier ; il choisit « code d'abord ». Migration **0008** (dossiers :
+> `these`, `indicateurs` JSON, `front_id`). Un dossier se **rattache à un grand dossier** (select
+> « Grand dossier éclairé », d'office depuis le catalogue si un seul front choisi ; validé contre
+> `FRONTS`). **L'essentiel** reçoit la lecture des dossiers actifs rattachés : sections « Face à ta
+> lecture » (Conforte / Contredit / A vieilli / Absent) et « Ses indicateurs » ; bandeau sous la fiche
+> (« Confrontée à ta lecture… », « ta lecture a changé depuis : à refaire »). **Briefing** : thèse
+> et indicateurs numérotés I1…, ligne « ⚑ Indicateur » quand un fait les touche. **Grille**
+> `GRILLE_ANALYSE` + `MODELE_ETAT` (constantes) : aide-mémoire dépliable sous l'état des lieux,
+> consignes du MCP `creer_dossier`. **Atelier** : action `oublis` « Qu'est-ce que j'oublie ? »
+> (grille dimension par dimension, couverture de la sélection par langue / type / source via
+> `decrireCouverture`, 3 trous à combler). MCP : `these`, `indicateurs`, `front_id` sur
+> créer / modifier. Vérifié en local (instance d'essai :8789 avec phrase générée, sans lire celle
+> de MOH ; dossier d'essai supprimé) : dossier sur téléphone clair, grand dossier en sombre.
+> Pas d'appel Gemini réel. 120 tests verts, typecheck propre. **Non déployé** (migration 0008 à
+> appliquer en prod).
 
 > **16 novembre 2026 — page d'un grand dossier enrichie.** Demande de MOH : les grands moments,
 > ce qu'il faut savoir absolument, les articles importants. `/grands-dossiers/:id` montre
@@ -89,20 +111,6 @@ Hors du dossier `worker`, les commandes wrangler demandent `--name veille-geopo`
 > générique faute de dossiers. Conclusion : arrêter d'ajouter des fonctions, créer les dossiers,
 > puis construire la boucle de publication. « Prochaine étape » réduite à 3 actions + une liste
 > « à vérifier » ; l'ancienne version est en tête de `HANDOFF-archive.md`. Aucun code modifié.
-
-> **15 novembre 2026 (nuit, très très tard) — profondeur historique.** Demande de MOH : mieux
-> comprendre l'actualité avec du temps long et des liens entre événements. Migration 0006
-> (`jalons`, `precedents`, `meta`). **Chronologie** de chaque grand dossier, page
-> `/grands-dossiers/:id` (accueil, palette, sujet) : jalons « veille » (script quotidien
-> `npm run jalons`, `collector/src/chronologie.ts`, gardé à 20 h d'écart, ajouté aux deux
-> workflows), « toi » (saisie), « de mémoire » (Gemini, à vérifier jusqu'à validation).
-> **« Ça rappelle… »** en bas du suivi d'un sujet (touche `h`) : précédents, où l'analogie
-> casse, place dans la chronologie, analogie piège ; cache en base. Action d'atelier
-> « Précédents historiques ». Rattachement sujet → grands dossiers par `frontsDe`
-> (`shared/src/catalogue.ts`, même règle que la recherche). Vérifié en local (8788, données
-> d'essai retirées ensuite) : frise, étiquettes, « Voir le sujet », `h`, téléphone clair. Pas
-> de clé Gemini en local : appels réels non essayés. 116 tests verts, typecheck propre.
-> Déployé et poussé avec l'accord de MOH (Worker `e3a95c63`).
 
 
 ## Décisions (et pourquoi)

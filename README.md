@@ -270,7 +270,7 @@ Les filtres (régions, thèmes, dossier, recherche) s'appliquent aux trois. Les 
 ### La profondeur historique : chronologies et précédents
 
 Chaque **grand dossier** (Ukraine, Gaza, Iran, Soudan…) a sa page (`/grands-dossiers/…`, depuis l'accueil, la palette `⌘K` ou un sujet). Dans l'ordre :
-- **L'essentiel** : « Faire le point » (`e`) demande à Gemini une fiche de situation — où on en est, ce qu'il faut avoir en tête, les désaccords entre sources, ce qui vient — tirée des affaires des 3 dernières semaines, des analyses de fond et de la chronologie, chaque fait lié à sa source. Elle est gardée en cache et signalée « à refaire » au bout de 3 jours ; « Refaire » en demande une nouvelle.
+- **L'essentiel** : « Faire le point » (`e`) demande à Gemini une fiche de situation — où on en est, ce qu'il faut avoir en tête, les désaccords entre sources, ce qui vient — tirée des affaires des 3 dernières semaines, des analyses de fond et de la chronologie, chaque fait lié à sa source. Elle est gardée en cache et signalée « à refaire » au bout de 3 jours ; « Refaire » en demande une nouvelle. Si un de tes dossiers est **rattaché** à ce grand dossier (champ « Grand dossier éclairé »), la fiche ajoute **Face à ta lecture** (ce qui conforte, contredit, a vieilli dans ton état des lieux, ce qui manque) et l'état de **tes indicateurs** ; elle se signale « à refaire » quand tu modifies ta lecture.
 - **Les grands moments** : les jalons marqués d'une étoile, dans l'ordre du temps. L'étoile se met ou s'enlève dans la chronologie (ou dans la fiche d'un jalon) ; les propositions de Gemini en marquent 5 à 8 d'office, à vérifier comme le reste.
 - **À chaud** (7 jours) : les affaires du dossier suivies par plusieurs sources ; un appui ouvre leur suivi.
 - **Analyses de fond** (90 jours) : ce qu'ont publié les revues, think tanks et institutions suivis.
@@ -325,6 +325,8 @@ En haut, une barre d'état indique l'heure de Paris, la santé des sources, l'an
 
 **Commence par les dossiers.** Un dossier, c'est un sujet suivi, des mots-clés et un **état des lieux** : ce que tu sais déjà, en quelques lignes. Le briefing compare les nouveaux articles à cet état et ne te sort que le delta : faits nouveaux, ce qui contredit ta lecture, signaux faibles, désaccords entre sources, angles possibles. Sans état des lieux, il retombe dans le résumé générique. Mets-le à jour quand ta lecture change.
 
+Chaque dossier porte aussi **ta thèse** (2 à 5 lignes) et **ce qui te ferait changer d'avis** : 3 à 5 indicateurs observables, un par ligne. Le briefing marque d'un ⚑ le jour où un fait touche l'un d'eux. La **grille** (« La grille : ne rien oublier », sous l'état des lieux) rappelle les dimensions à couvrir : acteurs, militaire, économie et sanctions, droit, politique intérieure, alliances, échelles, temporalités. Un dossier créé depuis le catalogue sur un seul grand dossier lui est rattaché d'office.
+
 **Mots-clés et recherche** : insensibles aux accents et à la casse, comparés en début de mot (`sanction` trouve « sanctions »). Les sources sont en français **et** en anglais : mets les deux langues dans les mots-clés d'un dossier (`Soudan, Sudan, RSF, Hemedti`). Dans la recherche du fil, `"mer Rouge"` cherche l'expression exacte et `-Houthis` exclut un mot.
 
 **Atelier** : depuis le fil, l'icône ⊕ ajoute un article à une analyse, et l'icône carnet note une idée. Dans une analyse, tu écris ta thèse et ton brouillon (enregistrement automatique), puis tu la mets à l'épreuve :
@@ -332,6 +334,7 @@ En haut, une barre d'état indique l'heure de Paris, la santé des sources, l'an
 - **Avocat du diable** : les objections les plus sérieuses à ta thèse
 - **Angles peu traités**
 - **Angles morts** : ce qui manque, les biais de sources
+- **Qu'est-ce que j'oublie ?** : ton analyse passée à la grille, dimension par dimension (traité, effleuré, absent), les points de vue que ta sélection d'articles ne voit pas (langues, types et noms de sources), et les 3 trous à combler d'abord
 - **Précédents historiques** : un précédent qui appuie ta thèse, un qui la contredit, un inattendu, et la place de ton sujet dans la chronologie du grand dossier
 
 L'IA ne rédige pas à ta place. L'export Markdown (copier ou télécharger) ajoute la liste des sources et se colle dans n'importe quel outil de publication.

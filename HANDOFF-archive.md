@@ -2,6 +2,20 @@
 
 > Notes sorties de HANDOFF.md, la plus récente en haut. Ne pas lire en entier : grep, puis sed.
 
+> **15 novembre 2026 (nuit, très très tard) — profondeur historique.** Demande de MOH : mieux
+> comprendre l'actualité avec du temps long et des liens entre événements. Migration 0006
+> (`jalons`, `precedents`, `meta`). **Chronologie** de chaque grand dossier, page
+> `/grands-dossiers/:id` (accueil, palette, sujet) : jalons « veille » (script quotidien
+> `npm run jalons`, `collector/src/chronologie.ts`, gardé à 20 h d'écart, ajouté aux deux
+> workflows), « toi » (saisie), « de mémoire » (Gemini, à vérifier jusqu'à validation).
+> **« Ça rappelle… »** en bas du suivi d'un sujet (touche `h`) : précédents, où l'analogie
+> casse, place dans la chronologie, analogie piège ; cache en base. Action d'atelier
+> « Précédents historiques ». Rattachement sujet → grands dossiers par `frontsDe`
+> (`shared/src/catalogue.ts`, même règle que la recherche). Vérifié en local (8788, données
+> d'essai retirées ensuite) : frise, étiquettes, « Voir le sujet », `h`, téléphone clair. Pas
+> de clé Gemini en local : appels réels non essayés. 116 tests verts, typecheck propre.
+> Déployé et poussé avec l'accord de MOH (Worker `e3a95c63`).
+
 > **15 novembre 2026 (nuit, très tard) — grands dossiers en cours.** Demande de MOH : un accès
 > aux affaires structurantes qui durent. Nouvelle famille du catalogue `fronts` (« Grands
 > dossiers en cours », en tête) : 11 cibles `FRONTS` dans `shared/src/catalogue.ts` avec un

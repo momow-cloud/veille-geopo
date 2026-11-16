@@ -39,7 +39,7 @@ export const TYPES_SOURCE = ['media', 'think-tank', 'institution', 'revue'] as c
 export const STATUTS_PIECE = ['idee', 'plan', 'redaction', 'publie'] as const;
 export type StatutPiece = (typeof STATUTS_PIECE)[number];
 
-export const ACTIONS_ATELIER = ['plan', 'contradiction', 'angles', 'angles-morts', 'precedents'] as const;
+export const ACTIONS_ATELIER = ['plan', 'contradiction', 'angles', 'angles-morts', 'oublis', 'precedents'] as const;
 export type ActionAtelier = (typeof ACTIONS_ATELIER)[number];
 
 export const LIBELLES_REGIONS: Record<Region, string> = {
@@ -76,5 +76,32 @@ export const LIBELLES_ACTIONS: Record<ActionAtelier, string> = {
   contradiction: 'Avocat du diable',
   angles: 'Angles peu traités',
   'angles-morts': 'Angles morts',
+  oublis: 'Qu’est-ce que j’oublie ?',
   precedents: 'Précédents historiques',
 };
+
+/**
+ * Grille d'analyse d'un dossier : les dimensions qu'une analyse complète ne doit pas oublier.
+ * Sert au modèle d'état des lieux (écran Dossiers, MCP) et à l'action « Qu'est-ce que j'oublie ? ».
+ */
+export const GRILLE_ANALYSE = [
+  { id: 'acteurs', libelle: 'Acteurs', question: 'Pour chacun (États, groupes armés, entreprises, tiers extérieurs) : ce qu’il veut, sa ligne rouge, ses leviers, ses contraintes internes.' },
+  { id: 'militaire', libelle: 'Militaire et sécurité', question: 'Rapport de force sur le terrain, capacités, soutiens en armes, usure.' },
+  { id: 'economie', libelle: 'Économie, énergie, sanctions', question: 'Flux, dépendances, sanctions et contournements, coût pour chacun.' },
+  { id: 'droit', libelle: 'Droit et institutions', question: 'ONU, cours, traités, organisations régionales : ce qui contraint ou légitime.' },
+  { id: 'interieur', libelle: 'Politique intérieure et opinions', question: 'Élections, coalitions, opinion, élites : ce qui limite les dirigeants.' },
+  { id: 'alliances', libelle: 'Alliances et tiers', question: 'Parrains, médiateurs, Sud global, opportunistes : qui gagne à la durée.' },
+  { id: 'echelles', libelle: 'Échelles et liens', question: 'Local, régional, mondial ; liens avec tes autres dossiers.' },
+  { id: 'temps', libelle: 'Temporalités', question: 'Échéances datées, tendances lourdes, ce qui est réversible ou non.' },
+] as const;
+
+/** Modèle proposé quand l'état des lieux d'un dossier est vide. */
+export const MODELE_ETAT = `## Faits acquis
+-
+
+## Acteurs (ce qu'il veut · ligne rouge · leviers)
+-
+
+## Questions ouvertes
+-
+`;

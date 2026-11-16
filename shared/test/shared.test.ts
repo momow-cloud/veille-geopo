@@ -8,6 +8,9 @@ import {
   idArticle,
   normaliserUrl,
   promptBriefing,
+  promptAtelier,
+  promptEssentiel,
+  decrireCouverture,
   retirerSection,
   requeteFts,
   resoudreReferences,
@@ -109,6 +112,50 @@ describe('briefing sans dossier', () => {
     const texte = '## L\'essentiel\n* a\n\n---\n\n## Dossiers suivis\n### Inventé\n- x\n\n---\n\n## Signaux faibles\n* b';
     expect(retirerSection(texte, 'Dossiers suivis')).toBe('## L\'essentiel\n* a\n\n---\n\n## Signaux faibles\n* b');
     expect(retirerSection('## A\nx', 'Dossiers suivis')).toBe('## A\nx');
+  });
+});
+
+describe('thèse et indicateurs', () => {
+  const articles = [{ id: '1', source: 'RFI', url: 'https://rfi.fr/1', titre: 'T1', resume: '', publieLe: '2026-11-14T08:00:00Z' }];
+  const dossier = { id: 'd1', titre: 'Ukraine', motsCles: ['kyiv'], etat: 'Front figé.', these: 'Gel sans accord.', indicateurs: ['Force européenne acceptée', 'Aide US suspendue'] };
+
+  it('le briefing reçoit la thèse et les indicateurs numérotés, et sait les signaler', () => {
+    const p = promptBriefing({ date: '2026-11-14', articles, dossiers: [dossier] });
+    expect(p.message).toContain('Sa thèse :\nGel sans accord.');
+    expect(p.message).toContain('I2. Aide US suspendue');
+    expect(p.systeme).toContain('⚑ Indicateur');
+  });
+
+  it('« L’essentiel » ne confronte à sa lecture que si un dossier est rattaché', () => {
+    const base = { front: { libelle: 'Guerre en Ukraine' }, affaires: [], analyses: articles, chronologie: [], aujourdhui: '2026-11-16' };
+    const sans = promptEssentiel(base);
+    expect(sans.systeme).not.toContain('Face à ta lecture');
+    expect(sans.message).not.toContain('Sa lecture');
+    const avec = promptEssentiel({ ...base, dossiers: [dossier] });
+    expect(avec.systeme).toContain('## Face à ta lecture');
+    expect(avec.systeme).toContain('**A vieilli**');
+    expect(avec.systeme).toContain('## Ses indicateurs');
+    expect(avec.message).toContain('Gel sans accord.');
+    const sansIndicateurs = promptEssentiel({ ...base, dossiers: [{ ...dossier, indicateurs: [] }] });
+    expect(sansIndicateurs.systeme).not.toContain('## Ses indicateurs');
+  });
+
+  it('« Qu’est-ce que j’oublie ? » passe la grille et la couverture des sources', () => {
+    const couverture = decrireCouverture([
+      { source: 'BBC', langue: 'en', type: 'media' },
+      { source: 'BBC', langue: 'en', type: 'media' },
+      { source: 'RFI', langue: 'fr', type: 'media' },
+    ]);
+    expect(couverture).toContain('3 article(s), 2 source(s).');
+    expect(couverture).toContain('Langues : en 2, fr 1.');
+    expect(couverture).toContain('aucun : revue, think-tank, institution');
+    expect(decrireCouverture([])).toBe('Aucun article sélectionné.');
+    const p = promptAtelier({ action: 'oublis', titre: 'Kyiv', these: 'x', brouillon: '', notes: [], articles, couverture, dossiers: [dossier] });
+    expect(p.systeme).toContain('Politique intérieure et opinions');
+    expect(p.systeme).toContain("## À combler d'abord");
+    expect(p.message).toContain('## Couverture de sa sélection');
+    expect(p.message).toContain('Gel sans accord.');
+    expect(promptAtelier({ action: 'plan', titre: 'Kyiv', these: '', brouillon: '', notes: [], articles }).message).not.toContain('Couverture');
   });
 });
 

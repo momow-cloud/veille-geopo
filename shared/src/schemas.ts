@@ -3,6 +3,7 @@
  * le Worker et le front. Un changement ici se répercute partout.
  */
 import { z } from 'zod';
+import { FRONTS } from './catalogue.ts';
 import { ACTIONS_ATELIER, REGIONS, STATUTS_PIECE, THEMES, TYPES_SOURCE } from './constantes.ts';
 
 export * from './constantes.ts';
@@ -73,8 +74,20 @@ export const dossierSchema = z.object({
   etat: z.string().max(6000).default(''),
   motsCles: z.array(z.string().min(2).max(60)).max(30).default([]),
   actif: z.boolean().default(true),
+  /** Sa thèse provisoire : confrontée à l'actualité par « L'essentiel » et le briefing. */
+  these: z.string().max(2000).default(''),
+  /** Ce qui le ferait changer d'avis : le briefing signale quand l'un de ces signaux bouge. */
+  indicateurs: z.array(z.string().trim().min(3).max(200)).max(8).default([]),
+  /** Grand dossier du catalogue (f-ukraine…) que ce dossier éclaire. */
+  frontId: z
+    .string()
+    .refine((id) => FRONTS.some((f) => f.id === id), 'grand dossier inconnu')
+    .nullable()
+    .default(null),
 });
 export type DossierEntrant = z.infer<typeof dossierSchema>;
+/** Ce que le front envoie : les champs ayant une valeur par défaut sont facultatifs. */
+export type DossierSaisi = z.input<typeof dossierSchema>;
 
 export const noteSchema = z.object({
   texte: z.string().min(1).max(10_000),

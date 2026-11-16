@@ -10,6 +10,9 @@ export interface DossierVue {
   etat: string;
   motsCles: string[];
   actif: boolean;
+  these: string;
+  indicateurs: string[];
+  frontId: string | null;
   majLe: string;
 }
 
@@ -19,6 +22,9 @@ interface LigneDossier {
   etat: string;
   mots_cles: string;
   actif: number;
+  these: string;
+  indicateurs: string;
+  front_id: string | null;
   maj_le: string;
 }
 
@@ -28,11 +34,24 @@ const versDossier = (l: LigneDossier): DossierVue => ({
   etat: l.etat,
   motsCles: jsonListe(l.mots_cles),
   actif: l.actif === 1,
+  these: l.these ?? '',
+  indicateurs: jsonListe(l.indicateurs),
+  frontId: l.front_id ?? null,
   majLe: l.maj_le,
 });
 
 export async function listerDossiers(db: D1Database): Promise<DossierVue[]> {
   const { results } = await db.prepare('SELECT * FROM dossiers ORDER BY actif DESC, titre').all<LigneDossier>();
+  return results.map(versDossier);
+}
+
+/** Dossiers actifs rattachés à un grand dossier du catalogue. */
+export async function dossiersDuFront(db: D1Database, frontIds: string[]): Promise<DossierVue[]> {
+  if (frontIds.length === 0) return [];
+  const { results } = await db
+    .prepare(`SELECT * FROM dossiers WHERE actif = 1 AND front_id IN (${frontIds.map(() => '?').join(',')}) ORDER BY titre`)
+    .bind(...frontIds)
+    .all<LigneDossier>();
   return results.map(versDossier);
 }
 
@@ -45,16 +64,18 @@ export async function creerDossier(db: D1Database, d: DossierEntrant): Promise<D
   const id = nouvelId();
   const maintenant = maintenantIso();
   await db
-    .prepare('INSERT INTO dossiers (id, titre, etat, mots_cles, actif, cree_le, maj_le) VALUES (?, ?, ?, ?, ?, ?, ?)')
-    .bind(id, d.titre, d.etat, JSON.stringify(d.motsCles), d.actif ? 1 : 0, maintenant, maintenant)
+    .prepare(
+      'INSERT INTO dossiers (id, titre, etat, mots_cles, actif, these, indicateurs, front_id, cree_le, maj_le) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+    )
+    .bind(id, d.titre, d.etat, JSON.stringify(d.motsCles), d.actif ? 1 : 0, d.these, JSON.stringify(d.indicateurs), d.frontId, maintenant, maintenant)
     .run();
   return (await lireDossier(db, id)) as DossierVue;
 }
 
 export async function modifierDossier(db: D1Database, id: string, d: DossierEntrant): Promise<DossierVue | null> {
   const r = await db
-    .prepare('UPDATE dossiers SET titre = ?, etat = ?, mots_cles = ?, actif = ?, maj_le = ? WHERE id = ?')
-    .bind(d.titre, d.etat, JSON.stringify(d.motsCles), d.actif ? 1 : 0, maintenantIso(), id)
+    .prepare('UPDATE dossiers SET titre = ?, etat = ?, mots_cles = ?, actif = ?, these = ?, indicateurs = ?, front_id = ?, maj_le = ? WHERE id = ?')
+    .bind(d.titre, d.etat, JSON.stringify(d.motsCles), d.actif ? 1 : 0, d.these, JSON.stringify(d.indicateurs), d.frontId, maintenantIso(), id)
     .run();
   return r.meta.changes ? lireDossier(db, id) : null;
 }

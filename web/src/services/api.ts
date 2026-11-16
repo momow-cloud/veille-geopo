@@ -1,7 +1,7 @@
 /**
  * Tous les appels réseau de l'app passent par ici. Un écran n'appelle jamais fetch.
  */
-import type { ActionAtelier, DossierEntrant, JalonEntrant, NoteEntrante, PieceEntrante } from '@veille/shared';
+import type { ActionAtelier, DossierSaisi, JalonEntrant, NoteEntrante, PieceEntrante } from '@veille/shared';
 import type { Article, Briefing, DetailPiece, DetailSujet, Dossier, Essentiel, Jalon, Note, PageGrandDossier, PageArticles, Piece, Precedents, SortieIa, Source, Traduction } from './types';
 
 export interface EtatGeneral {
@@ -122,8 +122,8 @@ export const api = {
 
   dossiers: () => appel<{ dossiers: Dossier[] }>('/dossiers'),
   dossier: (id: string) => appel<{ dossier: Dossier }>(`/dossiers/${id}`),
-  creerDossier: (d: DossierEntrant) => appel<{ dossier: Dossier }>('/dossiers', envoyer('POST', d)),
-  modifierDossier: (id: string, d: DossierEntrant) => appel<{ dossier: Dossier }>(`/dossiers/${id}`, envoyer('PUT', d)),
+  creerDossier: (d: DossierSaisi) => appel<{ dossier: Dossier }>('/dossiers', envoyer('POST', d)),
+  modifierDossier: (id: string, d: DossierSaisi) => appel<{ dossier: Dossier }>(`/dossiers/${id}`, envoyer('PUT', d)),
   supprimerDossier: (id: string) => appel(`/dossiers/${id}`, envoyer('DELETE')),
 
   notes: (f: { dossier?: string; piece?: string; article?: string } = {}) =>

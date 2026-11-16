@@ -110,18 +110,22 @@ export async function contexteBriefing(db: D1Database, heures: number) {
          ORDER BY a.publie_le DESC LIMIT 600`,
       )
       .bind(depuis, publieDepuis),
-    db.prepare('SELECT id, titre, etat, mots_cles FROM dossiers WHERE actif = 1 ORDER BY titre'),
+    db.prepare('SELECT id, titre, etat, mots_cles, these, indicateurs FROM dossiers WHERE actif = 1 ORDER BY titre'),
     db.prepare('SELECT contenu FROM briefings WHERE date < ? ORDER BY date DESC LIMIT 1').bind(dateParis()),
     db.prepare('SELECT date FROM briefings ORDER BY date DESC LIMIT 1'),
   ]);
   return {
     articles: (articles?.results ?? []) as { id: string; source: string; url: string; titre: string; resume: string; publieLe: string }[],
-    dossiers: ((dossiers?.results ?? []) as { id: string; titre: string; etat: string; mots_cles: string }[]).map((d) => ({
-      id: d.id,
-      titre: d.titre,
-      etat: d.etat,
-      motsCles: jsonListe(d.mots_cles),
-    })),
+    dossiers: ((dossiers?.results ?? []) as { id: string; titre: string; etat: string; mots_cles: string; these: string; indicateurs: string }[]).map(
+      (d) => ({
+        id: d.id,
+        titre: d.titre,
+        etat: d.etat,
+        motsCles: jsonListe(d.mots_cles),
+        these: d.these,
+        indicateurs: jsonListe(d.indicateurs),
+      }),
+    ),
     briefingPrecedent: ((precedent?.results ?? [])[0] as { contenu?: string } | undefined)?.contenu ?? null,
     /** Pour que le collecteur ne refasse pas le briefing du jour (rattrapage d'un cron sauté). */
     dernierBriefing: ((dernier?.results ?? [])[0] as { date?: string } | undefined)?.date ?? null,

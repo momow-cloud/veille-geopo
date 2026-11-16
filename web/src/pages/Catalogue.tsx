@@ -6,6 +6,7 @@
  * (libellé + mots-clés) restent sur l'appareil ; « Suivre en dossier » en fait un dossier.
  */
 import { CATALOGUE, FAMILLES, filtresSelection, type Cible, type Famille } from '@veille/shared/catalogue';
+import { MODELE_ETAT } from '@veille/shared/constantes';
 import { Crosshair, FolderPlus, Plus, RotateCw, Search, Trash2, X } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation } from 'wouter';
@@ -200,7 +201,15 @@ function BarreSelection({
     setCreation(true);
     try {
       const titre = choisies.map((c) => c.libelle).join(' · ').slice(0, 120);
-      const { dossier } = await api.creerDossier({ titre, motsCles: mots.map((m) => m.slice(0, 60)).filter((m) => m.replace(/"/g, '').length >= 2).slice(0, 30), etat: '', actif: true });
+      // Un seul grand dossier choisi : le nouveau dossier lui est rattaché (sa thèse nourrira « L'essentiel »).
+      const fronts = choisies.filter((c) => c.famille === 'fronts');
+      const { dossier } = await api.creerDossier({
+        titre,
+        motsCles: mots.map((m) => m.slice(0, 60)).filter((m) => m.replace(/"/g, '').length >= 2).slice(0, 30),
+        etat: MODELE_ETAT,
+        actif: true,
+        frontId: fronts.length === 1 ? fronts[0]!.id : null,
+      });
       aller(`/dossiers/${dossier.id}`);
     } catch (e) {
       signalerErreur(e);

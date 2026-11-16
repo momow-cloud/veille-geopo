@@ -372,8 +372,18 @@ describe('MCP', () => {
     const veille = await appel('modifier_dossier', { id, etat: 'Nouvelle thèse.', actif: false });
     expect(veille.structuredContent.dossier).toMatchObject({ etat: 'Nouvelle thèse.', actif: false, motsCles: ['Donbass', 'Kushner'] });
 
+    const lecture = await appel('modifier_dossier', { id, these: 'Gel du front.', indicateurs: ['Cessez-le-feu signé'], front_id: 'f-ukraine' });
+    expect(lecture.structuredContent.dossier).toMatchObject({ these: 'Gel du front.', indicateurs: ['Cessez-le-feu signé'], frontId: 'f-ukraine', etat: 'Nouvelle thèse.' });
+    expect((await appel('modifier_dossier', { id, actif: true })).structuredContent.dossier.frontId).toBe('f-ukraine');
+    expect((await appel('modifier_dossier', { id, front_id: null })).structuredContent.dossier.frontId).toBeNull();
+    expect((await appel('modifier_dossier', { id, front_id: 'f-inconnu' })).isError).toBe(true);
+    expect((await appel('creer_dossier', { titre: 'Soudan', mots_cles: ['soudan'], front_id: 'f-soudan', indicateurs: ['Prise d’El-Obeid'] })).structuredContent.dossier).toMatchObject({
+      frontId: 'f-soudan',
+      indicateurs: ['Prise d’El-Obeid'],
+    });
+
     const dossiers = (await api('/dossiers')).corps.dossiers;
-    expect(dossiers).toHaveLength(1);
+    expect(dossiers).toHaveLength(2);
     expect((await appel('modifier_dossier', { id: 'inconnu', actif: true })).isError).toBe(true);
     expect((await appel('modifier_dossier', { id, ajouter_mots_cles: Array.from({ length: 30 }, (_, i) => `mot${i}`) })).isError).toBe(true);
   });
@@ -629,9 +639,18 @@ describe('chronologie des grands dossiers et précédents', () => {
     );
     await api(`/articles/${c.id}/favori`, json('POST', { favori: true }));
 
+    expect((await api('/fronts/f-ukraine/page')).corps.lecture).toEqual([]);
+    expect((await api('/dossiers', json('POST', { titre: 'X', motsCles: ['x'], frontId: 'f-inconnu' }))).statut).toBe(400);
+    await api(
+      '/dossiers',
+      json('POST', { titre: 'Ukraine : négociations', motsCles: ['kyiv'], frontId: 'f-ukraine', these: 'Gel du front sans accord.', indicateurs: ['Moscou accepte une force européenne'] }),
+    );
+    await api('/dossiers', json('POST', { titre: 'En sommeil', motsCles: ['kyiv'], frontId: 'f-ukraine', actif: false }));
+
     const page = await api('/fronts/f-ukraine/page');
     expect(page.statut).toBe(200);
     expect(page.corps.essentiel).toBeNull();
+    expect(page.corps.lecture).toEqual([expect.objectContaining({ titre: 'Ukraine : négociations', these: 'Gel du front sans accord.', frontId: 'f-ukraine' })]);
     expect(page.corps.affaires.map((x: any) => x.sujet.titre)).toEqual(['Pourparlers à Kyiv']);
     expect(page.corps.analyses.map((x: any) => x.id)).toEqual([fond.id]);
     expect(page.corps.favoris.map((x: any) => x.id)).toEqual([c.id]);
@@ -641,6 +660,10 @@ describe('chronologie des grands dossiers et précédents', () => {
       expect(corps).toContain('Pourparlers à Kyiv');
       expect(corps).toContain('la négociation impossible');
       expect(corps).not.toContain('Pérou');
+      expect(corps).toContain('Face à ta lecture');
+      expect(corps).toContain('Gel du front sans accord.');
+      expect(corps).toContain('I1. Moscou accepte une force européenne');
+      expect(corps).not.toContain('En sommeil');
       return reponseGemini('## Où on en est\n- Pourparlers relancés [a1]');
     });
     const genere = await api('/fronts/f-ukraine/essentiel', json('POST', {}));

@@ -13,14 +13,14 @@ import type { JalonEntrant } from '@veille/shared';
 import { frontParId } from '@veille/shared/catalogue';
 import { Bookmark, Check, Compass, Crosshair, Flame, History, Library, Lock, Pencil, Plus, RotateCw, Sparkles, Star, Trash2 } from 'lucide-react';
 import { useMemo, useState, type ReactNode } from 'react';
-import { useLocation } from 'wouter';
+import { Link, useLocation } from 'wouter';
 import { SuiviSujet, titreLigne } from '@/components/Sujet';
 import { EnTete, Erreur, EtatVide, Feuille, Markdown, Squelettes } from '@/components/ui';
 import { useRaccourcis } from '@/lib/clavier';
 import { depuis, joursDepuis, libelleDate, libelleDateJalon } from '@/lib/dates';
 import { useChargement } from '@/lib/hooks';
 import { api } from '@/services/api';
-import type { Article, Essentiel, Jalon } from '@/services/types';
+import type { Article, Dossier, Essentiel, Jalon } from '@/services/types';
 import { signaler, signalerErreur, useCatalogue, useInterface } from '@/stores';
 
 const VIDE: JalonEntrant = { date: '', texte: '', portee: '', aVerifier: false, majeur: false };
@@ -103,6 +103,7 @@ export function GrandDossier({ id }: { id: string }) {
   const affaires = page.donnees?.affaires ?? [];
   const analyses = page.donnees?.analyses ?? [];
   const favoris = page.donnees?.favoris ?? [];
+  const lecture = page.donnees?.lecture ?? [];
 
   return (
     <div className="mx-auto max-w-3xl pb-10 lg:max-w-6xl">
@@ -147,6 +148,7 @@ export function GrandDossier({ id }: { id: string }) {
               <kbd className="touche hidden lg:inline-block">e</kbd>
             </button>
           )}
+          {page.donnees && !redaction && <BandeauLecture lecture={lecture} fiche={fiche} />}
         </Rubrique>
 
         {/* Grands moments */}
@@ -282,6 +284,34 @@ export function GrandDossier({ id }: { id: string }) {
         {sujet && <SuiviSujet id={sujet} />}
       </Feuille>
     </div>
+  );
+}
+
+/** Sous la fiche : à quelle lecture elle est confrontée, ou comment en rattacher une. */
+function BandeauLecture({ lecture, fiche }: { lecture: Dossier[]; fiche: Essentiel | null }) {
+  if (lecture.length === 0)
+    return (
+      <p className="mt-3 text-[0.78rem] leading-relaxed text-encre-3">
+        Aucun de tes dossiers n’éclaire ce grand dossier.{' '}
+        <Link href="/dossiers" className="font-semibold text-accent hover:underline">
+          Rattaches-en un
+        </Link>{' '}
+        (thèse et indicateurs) : la fiche dira ce qui conforte, contredit ou fait vieillir ta lecture.
+      </p>
+    );
+  const changee = fiche && lecture.some((d) => d.majLe > fiche.creeLe);
+  return (
+    <p className="mt-3 flex flex-wrap items-center gap-x-2 gap-y-1 text-[0.78rem] text-encre-3">
+      <span>Confrontée à ta lecture :</span>
+      {lecture.map((d) => (
+        <Link key={d.id} href={`/dossiers/${d.id}`} className="font-semibold text-accent hover:underline">
+          {d.titre}
+          {d.indicateurs.length ? ` · ${d.indicateurs.length} indicateur${d.indicateurs.length > 1 ? 's' : ''}` : ''}
+        </Link>
+      ))}
+      {lecture.every((d) => !d.these.trim()) && <span className="text-attention">thèse à formuler</span>}
+      {changee && <span className="font-semibold text-attention">ta lecture a changé depuis : à refaire</span>}
+    </p>
   );
 }
 

@@ -16,6 +16,7 @@ import {
   pieceSchema,
   promptAtelier,
   promptEssentiel,
+  decrireCouverture,
   promptPrecedents,
   promptPropositionsJalons,
   promptTraduction,
@@ -197,13 +198,14 @@ app.get('/fronts/:id/page', async (c) => {
   if (!front?.mots) return c.json({ erreur: 'grand dossier inconnu' }, 404);
   const db = c.env.DB;
   const mots = [front.mots];
-  const [essentiel, affaires, analyses, favoris] = await Promise.all([
+  const [essentiel, affaires, analyses, favoris, lecture] = await Promise.all([
     jalons.lireEssentiel(db, front.id),
     listerMoment(db, { mots }, 8),
     listerArticles(db, { mots, typesSources: TYPES_ANALYSE, depuis: ilYaJours(90), limite: 8 }),
     listerArticles(db, { mots, favoris: true, limite: 12 }),
+    atelier.dossiersDuFront(db, [front.id]),
   ]);
-  return c.json({ essentiel, affaires: affaires.articles, analyses: analyses.articles, favoris: favoris.articles });
+  return c.json({ essentiel, affaires: affaires.articles, analyses: analyses.articles, favoris: favoris.articles, lecture });
 });
 
 // « L'essentiel » : fiche de situation écrite par Gemini (mise en cache ; refaire = nouvel appel).
@@ -213,10 +215,11 @@ app.post('/fronts/:id/essentiel', async (c) => {
   if (!c.env.GEMINI_API_KEY) return c.json({ erreur: 'GEMINI_API_KEY n’est pas configurée sur le Worker.' }, 503);
   const db = c.env.DB;
   const mots = [front.mots];
-  const [recents, analyses, [chrono]] = await Promise.all([
+  const [recents, analyses, [chrono], lecture] = await Promise.all([
     listerArticles(db, { mots, depuis: ilYaJours(21), grouper: true, limite: 80 }),
     listerArticles(db, { mots, typesSources: TYPES_ANALYSE, depuis: ilYaJours(90), limite: 10 }),
     jalons.chronologies(db, [front], 60),
+    atelier.dossiersDuFront(db, [front.id]),
   ]);
   // Les affaires les plus couvertes d'abord, puis remises dans l'ordre du temps.
   const affaires = [...recents.articles]
@@ -237,6 +240,7 @@ app.post('/fronts/:id/essentiel', async (c) => {
     analyses: fond.map(versContexte),
     chronologie: chrono?.jalons ?? [],
     aujourdhui: dateParis(),
+    dossiers: lecture,
   });
   try {
     const { texte, modele } = await appelerGemini({
@@ -424,11 +428,19 @@ app.post('/pieces/:id/ia', async (c) => {
   if (!piece) return c.json({ erreur: 'pièce introuvable' }, 404);
   const [articles, notes] = await Promise.all([articlesParIds(db, piece.articleIds), atelier.listerNotes(db, { piece: piece.id })]);
 
-  // Précédents : la chronologie des grands dossiers dont parle la pièce sert de repère.
-  const chronologies =
-    action === 'precedents'
-      ? await jalons.chronologies(db, frontsDe([piece.titre, piece.these, ...articles.map((a) => a.titre)], articles.map((a) => a.resume)))
-      : [];
+  // Les grands dossiers dont parle la pièce : chronologie (précédents), lecture de l'utilisateur (oublis).
+  const fronts = frontsDe([piece.titre, piece.these, ...articles.map((a) => a.titre)], articles.map((a) => a.resume));
+  const chronologies = action === 'precedents' ? await jalons.chronologies(db, fronts) : [];
+  let couverture: string | undefined;
+  let lecture: atelier.DossierVue[] = [];
+  if (action === 'oublis') {
+    const [sources, dossiers] = await Promise.all([listerSources(db), atelier.dossiersDuFront(db, fronts.map((f) => f.id))]);
+    const parId = new Map(sources.map((s) => [s.id, s]));
+    couverture = decrireCouverture(
+      articles.map((a) => ({ source: a.sourceNom, langue: parId.get(a.sourceId)?.langue ?? '?', type: parId.get(a.sourceId)?.type ?? '?' })),
+    );
+    lecture = dossiers;
+  }
   const prompt = promptAtelier({
     action,
     titre: piece.titre,
@@ -437,6 +449,8 @@ app.post('/pieces/:id/ia', async (c) => {
     notes: notes.map((n) => n.texte),
     articles: articles.map((a) => ({ id: a.id, source: a.sourceNom, url: a.url, titre: a.titre, resume: a.resume, publieLe: a.publieLe })),
     chronologies,
+    couverture,
+    dossiers: lecture,
   });
   try {
     const { texte, modele } = await appelerGemini({

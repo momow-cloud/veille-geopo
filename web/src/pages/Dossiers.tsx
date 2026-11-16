@@ -1,4 +1,6 @@
 import type { DossierEntrant } from '@veille/shared';
+import { FRONTS } from '@veille/shared/catalogue';
+import { GRILLE_ANALYSE, MODELE_ETAT } from '@veille/shared/constantes';
 import { FolderKanban, Plus, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useLocation } from 'wouter';
@@ -17,6 +19,32 @@ const versMotsCles = (texte: string) =>
     .map((m) => m.trim())
     .filter((m) => m.length >= 2)
     .slice(0, 30);
+
+/** Un indicateur par ligne (8 au plus). */
+const versIndicateurs = (texte: string) =>
+  texte
+    .split('\n')
+    .map((l) => l.replace(/^[-•*]\s*/, '').trim().slice(0, 200))
+    .filter((l) => l.length >= 3)
+    .slice(0, 8);
+
+/** Choix du grand dossier du catalogue que ce dossier éclaire. */
+function ChoixFront({ valeur, changer }: { valeur: string | null; changer: (id: string | null) => void }) {
+  return (
+    <label className="block">
+      <span className="etiquette">Grand dossier éclairé</span>
+      <select className="champ mt-1" value={valeur ?? ''} onChange={(e) => changer(e.target.value || null)}>
+        <option value="">Aucun</option>
+        {FRONTS.map((f) => (
+          <option key={f.id} value={f.id}>
+            {f.libelle}
+          </option>
+        ))}
+      </select>
+      <span className="mt-1 block text-xs text-encre-3">Sa fiche « L’essentiel » confrontera l’actualité à ta thèse et suivra tes indicateurs.</span>
+    </label>
+  );
+}
 
 export function Dossiers() {
   const { donnees, chargement, erreur, recharger } = useChargement(() => api.dossiers(), []);
@@ -62,6 +90,7 @@ export function Dossiers() {
                 ) : (
                   <p className="mt-1 text-sm text-attention">État des lieux à rédiger</p>
                 )}
+                {d.actif && !d.these.trim() && <p className="mt-1 text-xs text-attention">Thèse à formuler</p>}
                 <p className="mt-2 truncate text-xs text-encre-3">{d.motsCles.join(' · ')}</p>
               </Link>
             </li>
@@ -76,12 +105,13 @@ export function Dossiers() {
 function FeuilleDossier({ fermer, surEnregistrement }: { fermer: () => void; surEnregistrement: () => void }) {
   const [titre, setTitre] = useState('');
   const [motsCles, setMotsCles] = useState('');
-  const [etat, setEtat] = useState('');
+  const [etat, setEtat] = useState(MODELE_ETAT);
+  const [frontId, setFrontId] = useState<string | null>(null);
   const [, aller] = useLocation();
 
   async function creer() {
     try {
-      const { dossier } = await api.creerDossier({ titre: titre.trim(), motsCles: versMotsCles(motsCles), etat, actif: true });
+      const { dossier } = await api.creerDossier({ titre: titre.trim(), motsCles: versMotsCles(motsCles), etat, actif: true, frontId });
       surEnregistrement();
       fermer();
       aller(`/dossiers/${dossier.id}`);
@@ -118,7 +148,11 @@ function FeuilleDossier({ fermer, surEnregistrement }: { fermer: () => void; sur
           onChange={(e) => setEtat(e.target.value)}
           placeholder="Ta lecture actuelle en quelques lignes : acteurs, équilibre, ce que tu surveilles. Tu pourras la compléter plus tard."
         />
+        <span className="mt-1 block text-xs text-encre-3">Ta thèse et tes indicateurs se remplissent ensuite, dans l’onglet « État des lieux ».</span>
       </label>
+      <div className="mt-4">
+        <ChoixFront valeur={frontId} changer={setFrontId} />
+      </div>
     </Feuille>
   );
 }
@@ -165,8 +199,12 @@ function EditionDossier({ dossier }: { dossier: Dossier }) {
     etat: dossier.etat,
     motsCles: dossier.motsCles,
     actif: dossier.actif,
+    these: dossier.these,
+    indicateurs: dossier.indicateurs,
+    frontId: dossier.frontId,
   });
   const [motsCles, setMotsCles] = useState(dossier.motsCles.join(', '));
+  const [indicateurs, setIndicateurs] = useState(dossier.indicateurs.join('\n'));
   const [titre, setTitre] = useState(dossier.titre);
   const etat =useAutoEnregistrement(valeur, (v) => api.modifierDossier(dossier.id, v));
   const [, aller] = useLocation();
@@ -194,6 +232,44 @@ function EditionDossier({ dossier }: { dossier: Dossier }) {
         onChange={(e) => setValeur({ ...valeur, etat: e.target.value })}
         placeholder="Acteurs, rapports de force, ta lecture, ce que tu surveilles. Le briefing ne te redira pas ce qui est ici."
       />
+      {!valeur.etat.trim() && (
+        <button className="bouton bouton-discret w-full" onClick={() => setValeur({ ...valeur, etat: MODELE_ETAT })}>
+          Partir du modèle
+        </button>
+      )}
+      <details className="rounded-xl border border-trait/70 bg-surface-2/50 px-4 py-3">
+        <summary className="cursor-pointer text-sm font-semibold text-encre-2">La grille : ne rien oublier</summary>
+        <ul className="mt-2 space-y-1.5 text-sm text-encre-2">
+          {GRILLE_ANALYSE.map((g) => (
+            <li key={g.id}>
+              <span className="font-semibold text-encre">{g.libelle}.</span> {g.question}
+            </li>
+          ))}
+        </ul>
+      </details>
+      <label className="block">
+        <span className="etiquette">Ta thèse</span>
+        <textarea
+          className="champ mt-1 min-h-24 font-texte leading-relaxed"
+          value={valeur.these}
+          onChange={(e) => setValeur({ ...valeur, these: e.target.value.slice(0, 2000) })}
+          placeholder="Ta lecture provisoire, en 2 à 5 lignes. « L’essentiel » du grand dossier dira ce qui la conforte, la contredit ou l’a fait vieillir."
+        />
+      </label>
+      <label className="block">
+        <span className="etiquette">Ce qui te ferait changer d’avis</span>
+        <textarea
+          className="champ mt-1 min-h-24 font-texte leading-relaxed"
+          value={indicateurs}
+          onChange={(e) => {
+            setIndicateurs(e.target.value);
+            setValeur({ ...valeur, indicateurs: versIndicateurs(e.target.value) });
+          }}
+          placeholder={'Un indicateur observable par ligne (8 au plus), ex. :\nLa Russie accepte une force européenne au sol\nLe Congrès bloque la prochaine tranche d’aide'}
+        />
+        <span className="mt-1 block text-xs text-encre-3">Le briefing les signale d’un ⚑ quand un fait du jour les touche.</span>
+      </label>
+      <ChoixFront valeur={valeur.frontId} changer={(frontId) => setValeur({ ...valeur, frontId })} />
       <label className="block">
         <span className="etiquette">Titre</span>
         <input
