@@ -6,17 +6,31 @@
 
 ## Prochaine étape
 
-**Secours de Gemini par Cloudflare Workers AI (17/11, nuit) : committé, PAS déployé ni poussé**
-(attend l'accord de MOH). GitHub Models, prévu d'abord, est fermé depuis le 30/07/2026 (doc GitHub).
-Ordre : `npm run deployer` (liaison `AI` ajoutée à `wrangler.jsonc`), puis pousser `main`. Vérifier
-ensuite dans les logs d'une collecte un jour de quota épuisé : `workers-ai/mistral-small-3.1` comme
-modèle. Essai réel fait en local (`getPlatformProxy`, clé Gemini bidon) : JSON propre en 2,8 s.
-Qualité de Mistral Small sur le briefing **jamais jugée** : à regarder la première fois qu'il sert.
+**Pour la reprise de MOH (préparé le 17/11 à 0 h) : ne plus rien ajouter, s'en servir.**
+Tout ce qui était en attente est en prod. Ordre décidé avec lui :
+1. **Écrire le dossier Ukraine** (feuille « Nouveau dossier, pas à pas » ou par le MCP) : état des
+   lieux passé à la grille, thèse, 3 à 5 indicateurs, `front_id` = `f-ukraine`. C'est **son** texte :
+   Claude pose les questions et met en forme, ne rédige pas. ~1 h.
+2. Le lendemain, **juger le briefing** avec ce dossier (lui apprend-il quelque chose ?) et régler
+   `shared/src/prompts.ts` sur sa réponse.
+3. 4 à 7 autres dossiers dans la semaine ; pour chacun, **relire sa chronologie** (30 jalons « à
+   vérifier » rien que pour l'Ukraine ; 277 en tout).
+Rien d'autre à construire avant ces retours.
+
+**Secours Workers AI : déployé et poussé** (Worker `d6b00247`, accord de MOH « fais ce que tu peux
+sans moi » ; liaison `env.AI` listée au déploiement, `/api/ingest/ia` 401 sans jeton). Pas encore
+servi en prod : la première fois, lire `workers-ai/mistral-small-3.1` dans les logs et juger la
+qualité (briefing surtout).
+
+**Chronologies complètes : 11 grands dossiers.** Historique de mémoire 149 jalons, presse
+(nov. 2024 – oct. 2026) 128, veille 6. Les deux derniers (Corée du Nord 10, Birmanie 9) faits par
+flash-lite : qualité moindre (« plus de 1 000 à 3 000 morts » sur le séisme birman). Vu en prod :
+grand écran sombre et mobile clair, « Lire la source » visible sans survol sur mobile.
 
 **Rattrapage des chronologies (16/11, nuit) : en prod** (Worker `14a45575`, migration 0014, `main`
 poussée, accord de MOH). Workflow « Chronologies » lancé : historiques de mémoire des 11 dossiers
 (149 jalons) ; rattrapage presse de 9 dossiers (109 jalons, 9 à 14 chacun ; 330 à 740 titres par
-dossier). **Restent Corée du Nord et Birmanie** : la collecte les fera (un par passage). Vu en prod
+dossier). **Corée du Nord et Birmanie faites ensuite** (voir plus haut). Vu en prod
 (grand écran sombre) : « presse · à vérifier », « Lire la source » (lien news.google.com). Pas vu en
 mobile ni en clair. **Quota Gemini** : la limite gratuite est de **20 requêtes/jour par modèle flash**
 (429 vu sur 3.8 et 3.6-flash à 22 h 40 UTC, retour vers 8 h UTC) : le briefing de 5 h 20 UTC du 17/11
@@ -165,7 +179,7 @@ jalons, des propositions de Gemini (mémoire, jusqu'à fin 2024) et des titres G
 valeur y est en clair. Vérifier avec `wrangler secret list` / `gh secret list` (noms seulement).
 Hors du dossier `worker`, les commandes wrangler demandent `--name veille-geopo`.
 
-## État (15/11/2026)
+## État (17/11/2026)
 
 - **En ligne : https://veille-geopo.moh-geopo.workers.dev** (sous-domaine `moh-geopo` du compte
   Cloudflare). D1 `veille` (WEUR, id dans `worker/wrangler.jsonc`), migrations 0001 à 0006
