@@ -1,5 +1,16 @@
 # HANDOFF — archive du journal
 
+> **16 novembre 2026 (fin d'après-midi) : mesure du plafond de 350 articles du briefing.**
+> Question de MOH : pourquoi 350 ? C'est `MAX_ARTICLES` (`collector/src/briefing.ts`), posé à la
+> v1 par prudence, sans mesure ; le Worker en renvoie 600 au plus. Mesuré en prod (D1, lecture
+> seule) : **briefing du 16/11 : 426 articles dans la fenêtre, 76 écartés, tous publiés avant le
+> début des 24 h** (perte quasi nulle). Mais à 17 h 50 la fenêtre en compte **796** (43 sources ;
+> AP 81, Reuters 80, Al Jazeera 73, SCMP 66) : un jour chargé, le plafond couperait la moitié.
+> Taille du prompt réel (sans dossier) : 350 articles ≈ 112 k caractères (~32 k tokens estimés),
+> 600 ≈ 186 k (~53 k), 796 ≈ 247 k (~70 k). Ajouté : `appelerGemini` renvoie `jetons`
+> (usageMetadata) ; le briefing logge articles écartés, heure de coupure, taille du prompt et
+> tokens réels. 125 tests verts, typecheck propre. Pas d'appel Gemini réel (pas de clé en local).
+
 > **16 novembre 2026 (nuit) — lien archive.ph sur les articles payants.** Demande de MOH :
 > passer par archive.md / archive.ph pour lire vraiment les articles payants. Choix (validé par
 > lui) : un **simple lien**, l'outil ne va rien chercher, les règles « RSS seulement » et

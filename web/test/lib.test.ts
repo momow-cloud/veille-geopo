@@ -30,7 +30,7 @@ describe('rendreMarkdown', () => {
 describe('export Markdown', () => {
   const piece: Piece = {
     id: 'p', titre: 'Le Sahel après la France', these: 'Thèse', statut: 'redaction', articleIds: ['a'],
-    brouillon: '## Introduction\nTexte.', creeLe: '', majLe: '',
+    brouillon: '## Introduction\nTexte.', publieLe: null, lien: '', creeLe: '', majLe: '',
   };
   const article: Article = {
     id: 'a', sourceId: 'rfi', sourceNom: 'RFI', url: 'https://rfi.fr/a', titre: 'Titre', resume: '',

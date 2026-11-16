@@ -229,7 +229,17 @@ describe('dossiers, notes et pièces', () => {
     expect(detail.notes.map((n: any) => n.id)).toEqual([note.id]);
 
     const modifiee = (await api(`/pieces/${piece.id}`, json('PUT', { ...piece, statut: 'plan', these: 'Thèse' }))).corps.piece;
-    expect(modifiee).toMatchObject({ statut: 'plan', these: 'Thèse' });
+    expect(modifiee).toMatchObject({ statut: 'plan', these: 'Thèse', publieLe: null, lien: '' });
+
+    // Publication : la date est posée par le Worker, gardée ensuite, corrigeable, effacée si on revient en arrière.
+    const publiee = (await api(`/pieces/${piece.id}`, json('PUT', { ...modifiee, statut: 'publie', lien: 'https://exemple.fr/sahel' }))).corps.piece;
+    expect(publiee.publieLe).toBe(new Date().toISOString().slice(0, 10));
+    expect(publiee.lien).toBe('https://exemple.fr/sahel');
+    const corrigee = (await api(`/pieces/${piece.id}`, json('PUT', { ...publiee, publieLe: '2026-11-02' }))).corps.piece;
+    expect(corrigee.publieLe).toBe('2026-11-02');
+    expect((await api(`/pieces/${piece.id}`, json('PUT', { ...corrigee, publieLe: null }))).corps.piece.publieLe).toBe('2026-11-02');
+    expect((await api(`/pieces/${piece.id}`, json('PUT', { ...corrigee, lien: 'javascript:alert(1)' }))).statut).toBe(400);
+    expect((await api(`/pieces/${piece.id}`, json('PUT', { ...corrigee, statut: 'redaction' }))).corps.piece.publieLe).toBeNull();
 
     expect((await api(`/notes?article=${donnees.articles[1]!.id}`)).corps.notes).toHaveLength(1);
     expect((await api(`/pieces/${piece.id}`, { method: 'DELETE' })).statut).toBe(200);

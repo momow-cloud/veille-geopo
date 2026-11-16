@@ -160,6 +160,10 @@ export interface Piece {
   statut: StatutPiece;
   articleIds: string[];
   brouillon: string;
+  /** Jour de publication (AAAA-MM-JJ), seulement au statut « publie ». */
+  publieLe: string | null;
+  /** Où l'analyse a paru ('' si inconnu). */
+  lien: string;
   creeLe: string;
   majLe: string;
 }

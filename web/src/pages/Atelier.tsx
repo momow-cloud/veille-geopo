@@ -1,15 +1,16 @@
 import type { PieceEntrante } from '@veille/shared';
 import { ACTIONS_ATELIER, LIBELLES_ACTIONS, STATUTS_PIECE, lienArchive, type ActionAtelier, type StatutPiece } from '@veille/shared/constantes';
-import { Archive, Check, ClipboardCopy, Download, Loader2, Lock, PenLine, Plus, Sparkles, Trash2, X } from 'lucide-react';
+import { Archive, Check, ClipboardCopy, Download, ExternalLink, Loader2, Lock, PenLine, Plus, Sparkles, Trash2, X } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useLocation } from 'wouter';
 import { FeuilleNote } from '@/components/articles';
 import { EnTete, Erreur, EtatVide, Feuille, IndicateurEnregistrement, Markdown, Squelettes } from '@/components/ui';
-import { depuis } from '@/lib/dates';
+import { cleDuJour, depuis } from '@/lib/dates';
 import { nomFichier, pieceEnMarkdown, telecharger } from '@/lib/exportMarkdown';
 import { useAutoEnregistrement, useChargement } from '@/lib/hooks';
+import { calculerRythme } from '@/lib/rythme';
 import { api } from '@/services/api';
-import type { DetailPiece, SortieIa } from '@/services/types';
+import type { DetailPiece, Piece, SortieIa } from '@/services/types';
 import { signaler, signalerErreur } from '@/stores';
 import { ListeNotes } from './Dossiers';
 
@@ -64,8 +65,10 @@ export function Atelier() {
         </EtatVide>
       ) : (
         <div className="space-y-6">
+          <Rythme pieces={pieces} />
           {STATUTS_PIECE.map((statut) => {
             const liste = pieces.filter((p) => p.statut === statut);
+            if (statut === 'publie') liste.sort((a, b) => (b.publieLe ?? '').localeCompare(a.publieLe ?? ''));
             if (liste.length === 0) return null;
             return (
               <section key={statut}>
@@ -74,14 +77,27 @@ export function Atelier() {
                 </h2>
                 <ul className="space-y-2">
                   {liste.map((p) => (
-                    <li key={p.id}>
+                    <li key={p.id} className="relative">
                       <Link href={`/atelier/${p.id}`} className="block rounded-2xl border border-trait/70 bg-surface p-4 shadow-carte">
-                        <h3 className="font-texte text-[1.06rem] font-semibold">{p.titre}</h3>
+                        <h3 className={`font-texte text-[1.06rem] font-semibold ${p.lien ? 'pr-10' : ''}`}>{p.titre}</h3>
                         {p.these && <p className="mt-1 line-clamp-2 font-texte text-sm text-encre-2">{p.these}</p>}
                         <p className="mt-2 text-xs text-encre-3">
+                          {p.statut === 'publie' && p.publieLe ? `Publiée le ${jourCourt(p.publieLe)} · ` : ''}
                           {p.articleIds.length} article(s) · {compterMots(p.brouillon)} mots · {depuis(p.majLe)}
                         </p>
                       </Link>
+                      {p.lien && (
+                        <a
+                          href={p.lien}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="bouton-icone absolute top-2 right-2 h-9 w-9 text-encre-3 hover:text-accent"
+                          aria-label={`Ouvrir « ${p.titre} » en ligne`}
+                          title="Ouvrir la version publiée"
+                        >
+                          <ExternalLink size={16} />
+                        </a>
+                      )}
                     </li>
                   ))}
                 </ul>
@@ -92,6 +108,76 @@ export function Atelier() {
       )}
       {creation && <FeuilleNouvellePiece fermer={() => setCreation(false)} />}
     </>
+  );
+}
+
+const formatJourCourt = new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'short', timeZone: 'UTC' });
+/** « 2026-11-12 » → « 12 nov. » */
+const jourCourt = (jour: string) => formatJourCourt.format(new Date(`${jour}T12:00:00Z`));
+
+/**
+ * Rythme de publication sur douze semaines. Objectif implicite : une analyse par semaine.
+ * Si rien n'est sorti cette semaine, rappelle la pièce la plus avancée.
+ */
+function Rythme({ pieces }: { pieces: Piece[] }) {
+  const r = calculerRythme(
+    pieces.filter((p) => p.statut === 'publie').map((p) => p.publieLe),
+    cleDuJour(new Date()),
+  );
+  const prochaine =
+    pieces.find((p) => p.statut === 'redaction') ?? pieces.find((p) => p.statut === 'plan') ?? pieces.find((p) => p.statut === 'idee');
+  const max = Math.max(1, ...r.semaines.map((s) => s.nb));
+
+  return (
+    <section aria-labelledby="titre-rythme" className="rounded-2xl border border-trait/70 bg-surface p-4 shadow-carte">
+      <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+        <h2 id="titre-rythme" className="etiquette">
+          Rythme · une analyse par semaine
+        </h2>
+        <p className="text-xs text-encre-3 tabular-nums">
+          {r.derniere === null ? 'Rien de publié encore' : `Dernière ${r.joursDepuis === 0 ? 'aujourd’hui' : `il y a ${r.joursDepuis} j`}`}
+          {' · '}30 j : {r.sur30j}
+        </p>
+      </div>
+
+      <ol className="mt-3 flex items-end gap-1" aria-label="Publications par semaine, douze dernières semaines">
+        {r.semaines.map((s, i) => {
+          const courante = i === r.semaines.length - 1;
+          const libelle = `${courante ? 'Cette semaine' : `Semaine du ${jourCourt(s.lundi)}`} : ${s.nb} publiée${s.nb > 1 ? 's' : ''}`;
+          return (
+            <li key={s.lundi} className="flex-1" title={libelle}>
+              <span className="sr-only">{libelle}</span>
+              <span
+                aria-hidden
+                className={`block h-7 rounded-[5px] ${s.nb > 0 ? 'bg-accent' : 'bg-surface-2'} ${courante ? 'outline-2 outline-offset-1 outline-dashed outline-encre-3/50' : ''}`}
+                style={s.nb > 0 ? { opacity: 0.55 + 0.45 * (s.nb / max) } : undefined}
+              />
+            </li>
+          );
+        })}
+      </ol>
+
+      <p className="mt-3 text-sm text-encre-2">
+        {r.serie > 0 ? (
+          <>
+            <strong className="font-semibold text-encre tabular-nums">{r.serie}</strong> semaine{r.serie > 1 ? 's' : ''} d’affilée.{' '}
+          </>
+        ) : null}
+        {r.semaineFaite ? (
+          'Cette semaine est tenue.'
+        ) : prochaine ? (
+          <>
+            Rien de publié cette semaine. Au plus près :{' '}
+            <Link href={`/atelier/${prochaine.id}`} className="font-semibold text-accent underline-offset-2 hover:underline">
+              {prochaine.titre}
+            </Link>{' '}
+            <span className="text-encre-3">({LIBELLES_STATUTS[prochaine.statut].toLowerCase()})</span>
+          </>
+        ) : (
+          'Rien de publié cette semaine, et aucune analyse en cours.'
+        )}
+      </p>
+    </section>
   );
 }
 
@@ -177,7 +263,12 @@ function EditeurPiece({ detail, recharger }: { detail: DetailPiece; recharger: (
     statut: piece.statut,
     articleIds: piece.articleIds,
     brouillon: piece.brouillon,
+    publieLe: piece.publieLe,
+    lien: piece.lien,
   });
+  // Le lien n'est envoyé que s'il est valide (ou vide) : pas d'erreur d'enregistrement en cours de frappe.
+  const [lienSaisi, setLienSaisi] = useState(piece.lien);
+  const lienValide = lienSaisi.trim() === '' || /^https?:\/\/[^\s/]+\.[^\s]+$/.test(lienSaisi.trim());
   const [articles, setArticles] = useState(detail.articles);
   const [sorties, setSorties] = useState<SortieIa[]>(detail.ia);
   const [enCours, setEnCours] = useState<ActionAtelier | null>(null);
@@ -232,12 +323,51 @@ function EditeurPiece({ detail, recharger }: { detail: DetailPiece; recharger: (
         {STATUTS_PIECE.map((s, i) => {
           const atteint = STATUTS_PIECE.indexOf(valeur.statut) >= i;
           return (
-            <button key={s} role="radio" aria-checked={valeur.statut === s} className="puce" aria-pressed={atteint} onClick={() => modifier({ statut: s })}>
+            <button
+              key={s}
+              role="radio"
+              aria-checked={valeur.statut === s}
+              className="puce"
+              aria-pressed={atteint}
+              onClick={() => modifier({ statut: s, publieLe: s === 'publie' ? (valeur.publieLe ?? cleDuJour(new Date())) : null })}
+            >
               {atteint && <Check size={14} />} {LIBELLES_STATUTS[s]}
             </button>
           );
         })}
       </div>
+
+      {valeur.statut === 'publie' && (
+        <div className="mb-6 grid gap-3 rounded-2xl border border-trait/70 bg-surface p-4 sm:grid-cols-[11rem_minmax(0,1fr)]">
+          <label className="block">
+            <span className="etiquette">Publiée le</span>
+            <input
+              type="date"
+              className="champ mt-1 tabular-nums"
+              value={valeur.publieLe ?? ''}
+              max={cleDuJour(new Date())}
+              onChange={(e) => e.target.value && modifier({ publieLe: e.target.value })}
+            />
+          </label>
+          <label className="block">
+            <span className="etiquette">Lien de la version publiée</span>
+            <input
+              type="url"
+              inputMode="url"
+              className="champ mt-1"
+              placeholder="https://…"
+              value={lienSaisi}
+              aria-invalid={!lienValide}
+              onChange={(e) => {
+                const v = e.target.value;
+                setLienSaisi(v);
+                if (v.trim() === '' || /^https?:\/\/[^\s/]+\.[^\s]+$/.test(v.trim())) modifier({ lien: v.trim() });
+              }}
+            />
+            {!lienValide && <span className="mt-1 block text-xs text-panne">Adresse complète attendue (https://…) : pas encore enregistrée.</span>}
+          </label>
+        </div>
+      )}
 
       <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_340px]">
         <div className="min-w-0 space-y-5">

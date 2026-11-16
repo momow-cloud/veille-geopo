@@ -347,6 +347,8 @@ Chaque dossier porte aussi **ta thèse** (2 à 5 lignes) et **ce qui te ferait c
 
 L'IA ne rédige pas à ta place. L'export Markdown (copier ou télécharger) ajoute la liste des sources et se colle dans n'importe quel outil de publication.
 
+**Rythme de publication** : passe une analyse au statut **Publié** et l'outil note le jour (modifiable) ; ajoute le lien de la version en ligne. En tête de l'atelier, le bandeau « Rythme » montre les douze dernières semaines (une case par semaine, pleine si tu as publié), la série de semaines tenues, la dernière publication, le total sur 30 jours et, si rien n'est sorti cette semaine, l'analyse la plus avancée à finir. Objectif : une analyse par semaine.
+
 **Sources** : la pastille verte signale une source en forme, l'orange une source sans article depuis 7 jours, la rouge une source en panne (avec le message d'erreur). La page offre aussi l'export JSON de toutes tes notes et analyses, à faire de temps en temps comme sauvegarde.
 
 ---

@@ -104,6 +104,10 @@ export const pieceSchema = z.object({
   statut: z.enum(STATUTS_PIECE).default('idee'),
   articleIds: z.array(z.string().length(16)).max(40).default([]),
   brouillon: z.string().max(100_000).default(''),
+  /** Jour de publication (AAAA-MM-JJ). Absent : le Worker garde le sien ou met aujourd'hui. */
+  publieLe: z.iso.date().nullable().default(null),
+  /** Où l'analyse a paru (vide tant qu'elle n'est pas en ligne). */
+  lien: z.union([z.literal(''), z.url({ protocol: /^https?$/ }).max(500)]).default(''),
 });
 export type PieceEntrante = z.infer<typeof pieceSchema>;
 

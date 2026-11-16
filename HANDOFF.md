@@ -6,6 +6,12 @@
 
 ## Prochaine étape
 
+**Rythme de publication (16/11, soir, suite) : en local seulement, pas déployé.** Migration
+**0010** (colonnes `pieces.publie_le`, `pieces.lien`) à appliquer en prod : `npm run deployer`
+avec l'accord de MOH. Suite de la boucle de publication (point 3 ci-dessous) : la **lecture
+hebdo** (Gemini relie la semaine, les dossiers et un angle à écrire, crée l'idée dans l'atelier),
+puis utile / inutile sur les sorties IA.
+
 **Onglet Carte (16/11, soir) : déployé** (Worker `d89647bf`, avec l'accord de MOH ; `main` pas
 encore poussée). Vérifié par curl : `/carte` 200, `/pays-110m.geojson` 200, worker MapLibre servi
 en `text/javascript`, API 401 sans session. **Pas vu avec de vrais chiffres** (connexion prod =
@@ -90,7 +96,7 @@ Hors du dossier `worker`, les commandes wrangler demandent `--name veille-geopo`
 - **MCP branché** dans Claude Desktop (connecteur `veille`, URL `/mcp/<jeton>`), appel réel OK.
   `MCP_TOKEN` régénéré par Claude sans affichage, copié dans le presse-papiers de MOH.
 - Prod : 1re collecte 854 articles (40 sources, 0 échec), 1er briefing réel OK
-  (`gemini-3.6-flash`, 350 articles, 0 dossier ; celui du 15/11 est passé en `gemini-3.8-flash`). 130 tests verts au 16/11 (soir), typecheck propre.
+  (`gemini-3.6-flash`, 350 articles, 0 dossier ; celui du 15/11 est passé en `gemini-3.8-flash`). 134 tests verts au 16/11 (soir), typecheck propre.
 - **Sujets en production** (migration 0002 appliquée, Worker redéployé) : 84 sujets à plusieurs
   articles au 14/11 au soir, 60 premiers apports écrits par Gemini (18 « rien de neuf »,
   4 fusions FR/EN). Correctifs du 14/11 (nuit, suite) en prod via la collecte. 85 tests
@@ -100,6 +106,16 @@ Hors du dossier `worker`, les commandes wrangler demandent `--name veille-geopo`
   et l'API GitHub en `curl --resolve api.github.com:443:<ip>` avec `gh auth token` (gh seul échoue).
 
 ## Journal
+
+> **16 novembre 2026 (soir, suite) — rythme de publication dans l'atelier.** MOH : « continue à
+> améliorer le site ». Première brique de la boucle de publication (le but du produit) : migration
+> **0010** (`publie_le` jour AAAA-MM-JJ posé par le Worker au passage à « publie », gardé ensuite,
+> corrigeable, effacé si on revient en arrière ; `lien` http(s) seulement, 400 sinon). Bandeau
+> « Rythme » en tête de l'atelier (`web/src/lib/rythme.ts`, pur et testé : 12 semaines du lundi,
+> série que la semaine en cours ne casse pas, dernière publication, 30 j, rappel de la pièce la plus
+> avancée) ; dans une pièce publiée, champs « Publiée le » et « Lien » ; lien ↗ sur la carte.
+> 134 tests verts, typecheck propre ; vérifié en local (instance d'essai :8789, phrase générée,
+> pièces [ESSAI] supprimées) : grand écran sombre, mobile clair. Pas déployé.
 
 > **16 novembre 2026 (soir) — onglet Carte : les grands dossiers sur un globe.** MOH a vu un
 > globe dans une vidéo X (site d'emploi « Piston ») et le voulait dans le terminal. Site
@@ -130,17 +146,6 @@ Hors du dossier `worker`, les commandes wrangler demandent `--name veille-geopo`
 > en local (instance :8789, phrase générée ; fiche d'essai insérée puis retirée) : mobile clair,
 > grand écran sombre. Pas d'appel Gemini réel. Déployé et poussé avec l'accord de MOH (Worker `8d49758f`). Note : en local,
 > un vieux service worker servait l'ancien bundle (désinscrit à la main).
-
-> **16 novembre 2026 (fin d'après-midi) : mesure du plafond de 350 articles du briefing.**
-> Question de MOH : pourquoi 350 ? C'est `MAX_ARTICLES` (`collector/src/briefing.ts`), posé à la
-> v1 par prudence, sans mesure ; le Worker en renvoie 600 au plus. Mesuré en prod (D1, lecture
-> seule) : **briefing du 16/11 : 426 articles dans la fenêtre, 76 écartés, tous publiés avant le
-> début des 24 h** (perte quasi nulle). Mais à 17 h 50 la fenêtre en compte **796** (43 sources ;
-> AP 81, Reuters 80, Al Jazeera 73, SCMP 66) : un jour chargé, le plafond couperait la moitié.
-> Taille du prompt réel (sans dossier) : 350 articles ≈ 112 k caractères (~32 k tokens estimés),
-> 600 ≈ 186 k (~53 k), 796 ≈ 247 k (~70 k). Ajouté : `appelerGemini` renvoie `jetons`
-> (usageMetadata) ; le briefing logge articles écartés, heure de coupure, taille du prompt et
-> tokens réels. 125 tests verts, typecheck propre. Pas d'appel Gemini réel (pas de clé en local).
 
 ## Décisions (et pourquoi)
 

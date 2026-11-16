@@ -188,6 +188,8 @@ export interface PieceVue {
   statut: string;
   articleIds: string[];
   brouillon: string;
+  publieLe: string | null;
+  lien: string;
   creeLe: string;
   majLe: string;
 }
@@ -199,6 +201,8 @@ interface LignePiece {
   statut: string;
   article_ids: string;
   brouillon: string;
+  publie_le: string | null;
+  lien: string | null;
   cree_le: string;
   maj_le: string;
 }
@@ -210,6 +214,8 @@ const versPiece = (l: LignePiece): PieceVue => ({
   statut: l.statut,
   articleIds: jsonListe(l.article_ids),
   brouillon: l.brouillon,
+  publieLe: l.publie_le ?? null,
+  lien: l.lien ?? '',
   creeLe: l.cree_le,
   majLe: l.maj_le,
 });
@@ -224,22 +230,31 @@ export async function lirePiece(db: D1Database, id: string): Promise<PieceVue | 
   return l ? versPiece(l) : null;
 }
 
+/** Jour de publication à enregistrer : seulement au statut « publié » ; sinon effacé. */
+const jourPublication = (p: PieceEntrante, existant: string | null, maintenant: string): string | null =>
+  p.statut === 'publie' ? (p.publieLe ?? existant ?? maintenant.slice(0, 10)) : null;
+
 export async function creerPiece(db: D1Database, p: PieceEntrante): Promise<PieceVue> {
   const id = nouvelId();
   const maintenant = maintenantIso();
   await db
-    .prepare('INSERT INTO pieces (id, titre, these, statut, article_ids, brouillon, cree_le, maj_le) VALUES (?, ?, ?, ?, ?, ?, ?, ?)')
-    .bind(id, p.titre, p.these, p.statut, JSON.stringify(p.articleIds), p.brouillon, maintenant, maintenant)
+    .prepare(
+      'INSERT INTO pieces (id, titre, these, statut, article_ids, brouillon, publie_le, lien, cree_le, maj_le) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+    )
+    .bind(id, p.titre, p.these, p.statut, JSON.stringify(p.articleIds), p.brouillon, jourPublication(p, null, maintenant), p.lien, maintenant, maintenant)
     .run();
   return (await lirePiece(db, id)) as PieceVue;
 }
 
 export async function modifierPiece(db: D1Database, id: string, p: PieceEntrante): Promise<PieceVue | null> {
-  const r = await db
-    .prepare('UPDATE pieces SET titre = ?, these = ?, statut = ?, article_ids = ?, brouillon = ?, maj_le = ? WHERE id = ?')
-    .bind(p.titre, p.these, p.statut, JSON.stringify(p.articleIds), p.brouillon, maintenantIso(), id)
+  const avant = await db.prepare('SELECT publie_le FROM pieces WHERE id = ?').bind(id).first<{ publie_le: string | null }>();
+  if (!avant) return null;
+  const maintenant = maintenantIso();
+  await db
+    .prepare('UPDATE pieces SET titre = ?, these = ?, statut = ?, article_ids = ?, brouillon = ?, publie_le = ?, lien = ?, maj_le = ? WHERE id = ?')
+    .bind(p.titre, p.these, p.statut, JSON.stringify(p.articleIds), p.brouillon, jourPublication(p, avant.publie_le, maintenant), p.lien, maintenant, id)
     .run();
-  return r.meta.changes ? lirePiece(db, id) : null;
+  return lirePiece(db, id);
 }
 
 export async function supprimerPiece(db: D1Database, id: string): Promise<boolean> {
