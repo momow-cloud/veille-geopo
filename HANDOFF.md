@@ -195,7 +195,7 @@ Hors du dossier `worker`, les commandes wrangler demandent `--name veille-geopo`
 > `appelerGemini` accepte `secours` (essayé après l'échec du 1er tour, avant la pause du 2e ; jamais
 > avec un PDF joint). Worker : `src/secours.ts`, liaison `AI`, 7 routes de `app.ts`, route
 > `POST /api/ingest/ia` pour le collecteur (`secoursParWorker`, briefing, sujets, tri, jalons).
-> 160 tests verts (4 nouveaux), typecheck propre. Groq (1 000 req/j annoncées, inscription) écarté pour
+> 157 tests verts (4 nouveaux), typecheck propre. Groq (1 000 req/j annoncées, inscription) écarté pour
 > l'instant : demande un compte, chiffres non confirmés par une source officielle.
 
 > **16 novembre 2026 (nuit, fin) — le trou des chronologies.** MOH : « comble le trou entre fin 2024
