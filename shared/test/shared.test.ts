@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { acceleration, ZONES } from '../src/geo.ts';
+import { acceleration, PAYS_RISQUE, ZONES } from '../src/geo.ts';
 import { FRONTS } from '../src/catalogue.ts';
 import {
   lienArchive,
@@ -655,5 +655,16 @@ describe('risque pays : réponse imparfaite', () => {
     expect(lireReponseRisque('{"pays":"DZA","nom":"Algérie","points":["a",],}').ok).toBe(true);
     const r = lireReponseRisque('{"pays":"DZA","nom":"Algérie","points":["a"');
     expect(r).toMatchObject({ ok: false, erreur: expect.stringContaining('tronqué') });
+  });
+});
+
+describe('pays des fiches risque par grand dossier', () => {
+  it('chaque entrée vise une zone de la carte, en codes ISO alpha-3, sans doublon avec le théâtre', () => {
+    for (const [id, pays] of Object.entries(PAYS_RISQUE)) {
+      const zone = ZONES.find((z) => z.id === id);
+      expect(zone, id).toBeDefined();
+      for (const p of pays) expect(p).toMatch(/^[A-Z]{3}$/);
+      expect(pays.filter((p) => zone!.pays.includes(p)), id).toEqual([]);
+    }
   });
 });

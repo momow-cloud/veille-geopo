@@ -890,6 +890,12 @@ describe('risque pays', () => {
 
     expect((await api('/fronts/f-ukraine/page')).corps.risques.map((f: any) => f.pays)).toEqual(['UKR']);
     expect((await api('/fronts/f-soudan/page')).corps.risques).toEqual([]);
+    // La Turquie n'est pas sur la carte de l'Ukraine, mais sa fiche est confrontée au dossier.
+    espion.mockImplementation(async () => reponseGemini(FICHE.replace('"ukr"', '"tur"').replace('"Ukraine"', '"Turquie"')));
+    await api('/risques', json('POST', { pdf: PDF }));
+    expect((await api('/fronts/f-ukraine/page')).corps.risques.map((f: any) => f.pays)).toEqual(['TUR', 'UKR']);
+    expect((await api('/fronts/f-soudan/page')).corps.risques).toEqual([]);
+    await api('/risques/TUR', { method: 'DELETE' });
 
     const lu = ((await (await mcp('lire_risques_pays', { pays: ['ukr'] })).json()) as any).result.structuredContent;
     expect(lu.fiches[0]).toMatchObject({ nom: 'Ukraine', date_fiche: '2025-03' });

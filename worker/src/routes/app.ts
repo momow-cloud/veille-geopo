@@ -35,7 +35,7 @@ import {
   type ArticleContexte,
 } from '@veille/shared';
 import { frontParId, frontsDe } from '@veille/shared/catalogue';
-import { zoneParId } from '@veille/shared/geo';
+import { PAYS_RISQUE, zoneParId } from '@veille/shared/geo';
 import { connexion, deconnexion, etatSession, exigerSession } from '../auth.ts';
 import { articlesParIds, compterCibles, HEURES_JOUR, lireSujet, listerArticles, listerMoment, marquerFavori, type ArticleVue } from '../db/articles.ts';
 import * as atelier from '../db/atelier.ts';
@@ -207,9 +207,9 @@ app.post('/fronts/:id/jalons/proposer', async (c) => {
 /** Sources d'analyse de fond, par opposition à la presse quotidienne. */
 const TYPES_ANALYSE = ['revue', 'think-tank', 'institution'];
 const ilYaJours = (jours: number) => new Date(Date.now() - jours * 86_400_000).toISOString();
-/** Fiches de risque pays du théâtre des grands dossiers donnés (codes de la carte → ISO). */
+/** Fiches de risque pays des grands dossiers donnés : le théâtre (codes de la carte → ISO), puis voisins et acteurs. */
 const risquesDesFronts = (db: D1Database, fronts: string[]) =>
-  risques.listerRisques(db, [...new Set(fronts.flatMap((f) => zoneParId(f)?.pays ?? []).map(versIso))]);
+  risques.listerRisques(db, [...new Set(fronts.flatMap((f) => [...(zoneParId(f)?.pays ?? []).map(versIso), ...(PAYS_RISQUE[f] ?? [])]))]);
 const versContexte = (a: ArticleVue): ArticleContexte => ({ id: a.id, source: a.sourceNom, url: a.url, titre: a.titre, resume: a.resume, publieLe: a.publieLe });
 
 app.get('/fronts/:id/page', async (c) => {

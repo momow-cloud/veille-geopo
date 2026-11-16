@@ -29,6 +29,25 @@ export const ZONES: Zone[] = [
   { id: 'f-birmanie', pays: ['MMR'], centre: [96.5, 20], zoom: 4 },
 ];
 
+/**
+ * Pays dont la fiche risque (Bpifrance…) est confrontée à chaque grand dossier, en plus du théâtre :
+ * voisins, acteurs régionaux, pays exposés. Codes ISO alpha-3. Distinct de `pays` pour ne pas
+ * colorer toute la région sur la carte. Seuls les pays qui ont une fiche servent.
+ */
+export const PAYS_RISQUE: Record<string, string[]> = {
+  'f-ukraine': ['POL', 'ROU', 'HUN', 'TUR'],
+  'f-gaza': ['EGY', 'JOR', 'SAU', 'ARE', 'QAT', 'TUR'],
+  'f-iran': ['SAU', 'ARE', 'QAT', 'OMN', 'KWT', 'TUR', 'PAK', 'AZE'],
+  'f-chine-usa': ['JPN', 'KOR', 'VNM', 'MYS', 'SGP', 'IND'],
+  'f-taiwan': ['CHN', 'USA', 'JPN', 'PHL', 'KOR'],
+  'f-russie-otan': ['DEU', 'ROU', 'HUN', 'BGR', 'TUR', 'GEO'],
+  'f-soudan': ['EGY', 'ETH', 'ARE', 'SAU', 'KEN'],
+  'f-rdc': ['UGA', 'TZA', 'AGO', 'KEN'],
+  'f-sahel': ['DZA', 'MRT', 'SEN', 'CIV', 'GHA', 'BEN', 'NGA'],
+  'f-coree-nord': ['KOR', 'JPN', 'CHN'],
+  'f-birmanie': ['THA', 'CHN', 'IND', 'BGD'],
+};
+
 export const zoneParId = (id: string): Zone | undefined => ZONES.find((z) => z.id === id);
 
 /**

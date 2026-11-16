@@ -21,6 +21,11 @@ s'arrête vers fin 2024, la veille commence en novembre 2026 : rien entre les de
 ou une autre source ; pas d'API Wikipédia, décision antérieure). À juger avec MOH : dates de
 l'historique de l'Ukraine, « majeur », et si 4 jalons/jour c'est trop.
 
+**Grands dossiers élargis aux pays voisins pour le risque pays (16/11, nuit) : committé, à déployer.**
+`PAYS_RISQUE` (`shared/src/geo.ts`) : voisins et acteurs par grand dossier (Gaza : Égypte, Jordanie,
+Golfe, Turquie ; Iran : Golfe, Turquie, Pakistan, Azerbaïdjan ; Sahel : Algérie, Mauritanie, côtiers…),
+distinct de `ZONES.pays` (la carte ne colore toujours que le théâtre). Choix de Claude, à revoir par MOH.
+
 **Fiches Bpifrance importées : 79/79 en prod (16/11, nuit).** Par Claude in Chrome (Chrome de MOH,
 autorisé par lui) : onglet lelab ouvre le site d'un clic, PDF passés par `postMessage`, déposés via
 `/api/risques` (lien = URL du PDF), 3 en parallèle. 6 échecs « réponse illisible » (sortie tronquée à
