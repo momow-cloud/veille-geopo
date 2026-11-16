@@ -1,5 +1,8 @@
 import { LIBELLES_MOTIFS, LIBELLES_TYPES_AVIS, type MotifAvis, type TypeAvis } from '@veille/shared/constantes';
+import type { FicheRisque } from '@veille/shared/constantes';
 import { Download, LogOut, Monitor, Moon, Sun, ThumbsDown } from 'lucide-react';
+import { useState } from 'react';
+import { RisquesPays } from '@/components/RisquesPays';
 import { EnTete, Erreur, Pastille, Squelettes } from '@/components/ui';
 import { depuis } from '@/lib/dates';
 import { useChargement } from '@/lib/hooks';
@@ -76,9 +79,34 @@ export function Sources() {
         </>
       )}
 
+      <Risques />
       <BilanIa />
       <Reglages />
     </>
+  );
+}
+
+/** Toutes les fiches de risque pays : ici, on dépose celles des pays qui ne relèvent d'aucun grand dossier. */
+function Risques() {
+  const { donnees, erreur, recharger } = useChargement(() => api.risques(), []);
+  const [fiches, setFiches] = useState<FicheRisque[] | null>(null);
+  return (
+    <section className="mt-10 border-t border-trait pt-6" aria-labelledby="titre-risques">
+      <h2 id="titre-risques" className="etiquette">
+        Risque pays : tes fiches
+      </h2>
+      <p className="mt-1 mb-3 text-xs leading-relaxed text-encre-3">
+        Des PDF que tu télécharges toi-même (Bpifrance Assurance Export…), rien n’est récupéré automatiquement. Le briefing, « L’essentiel »
+        des grands dossiers et l’atelier s’en servent comme point de comparaison.
+      </p>
+      {erreur && !donnees ? (
+        <Erreur message={erreur} reessayer={recharger} />
+      ) : !donnees ? (
+        <Squelettes nombre={1} />
+      ) : (
+        <RisquesPays fiches={fiches ?? donnees.risques} changer={setFiches} vide="Aucune fiche déposée pour l’instant." />
+      )}
+    </section>
   );
 }
 

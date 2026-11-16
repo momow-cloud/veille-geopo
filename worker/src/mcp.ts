@@ -18,6 +18,7 @@ import { creerDossier, creerNote, listerDossiers, listerNotes, lireDossier, modi
 import { lireHebdo, lundiDe, semainesLues } from './db/hebdo.ts';
 import { lireEssentiel, lireFond, listerJalons } from './db/jalons.ts';
 import { lireBriefing, listerSources } from './db/lecture.ts';
+import { listerRisques } from './db/risques.ts';
 import type { Contexte, Env } from './env.ts';
 
 const VERSIONS_PROTOCOLE = ['2025-11-25', '2025-06-18', '2025-03-26', '2024-11-05'];
@@ -111,6 +112,33 @@ export const OUTILS = {
           .filter((j) => j.majeur)
           .reverse()
           .map((j) => ({ date: j.date, texte: j.texte, portee: j.portee || undefined, a_verifier: j.aVerifier || undefined })),
+      };
+    },
+  }),
+
+  lire_risques_pays: definir({
+    description:
+      'Les fiches de risque pays que l’utilisateur a déposées (Bpifrance Assurance Export ou autre organisme) : notes telles que publiées, ' +
+      'date de la fiche, tendance, points de vigilance reformulés et lien vers le PDF. C’est un point de comparaison, pas une source de faits : ' +
+      'utile pour confronter l’actualité ou son analyse à l’évaluation officielle, et signaler une fiche ancienne. Sans argument : toutes les fiches.',
+    entree: z.object({
+      pays: z.array(z.string().regex(/^[A-Za-z]{3}$/)).optional().describe('Codes ISO 3166 alpha-3, ex. ["UKR", "RUS"]'),
+    }),
+    lectureSeule: true,
+    async executer(env, a) {
+      const fiches = await listerRisques(env.DB, a.pays?.map((p) => p.toUpperCase()));
+      if (fiches.length === 0) return { message: 'Aucune fiche risque pays déposée pour ces pays (dépôt depuis l’écran Sources de l’app).' };
+      return {
+        fiches: fiches.map((f) => ({
+          pays: f.pays,
+          nom: f.nom,
+          organisme: f.organisme,
+          date_fiche: f.dateFiche || undefined,
+          notes: f.notes,
+          tendance: f.tendance || undefined,
+          points: f.points,
+          lien: f.lien || undefined,
+        })),
       };
     },
   }),

@@ -1,5 +1,15 @@
 # HANDOFF — archive du journal
 
+> **16 novembre 2026 (nuit) — collecteur plus résistant aux pannes de Gemini.** Preuve dans les logs
+> Actions : collecte de 18 h 34, tous les modèles en **503 « high demand »** (apports sautés) et tri
+> « réponse illisible (479 caractères) » sans rien pour diagnostiquer. `appelerGemini` accepte
+> `secondTourApresMs` : si tout a échoué pour une cause passagère (429, 5xx, réseau, réponse vide),
+> une pause puis un second tour sur la liste ; jamais après 400/401/403. Le collecteur (tri, apports,
+> briefing, jalons) attend `SECOND_TOUR_COLLECTEUR_MS` = 60 s ; le Worker n'en use pas. `lireReponseTri`
+> tolère une liste nue, une clé renommée (seul tableau de l'objet) et des objets `{ref}` ; un tri
+> illisible affiche désormais les 500 premiers caractères. 142 tests verts, typecheck propre.
+> Rien à voir dans le navigateur. **Ne joue qu'une fois `main` poussée** (Actions lit `main`).
+
 > **16 novembre 2026 (soir, avis) — utile / inutile sur les sorties de l'IA.** Fin du point 3 de
 > la boucle. Composant `AvisIa` (👍 / 👎, motifs selon le verdict, commentaire ; second appui = retrait)
 > sous le briefing, les réponses de l'atelier, « L'essentiel », « Le fond », « Ça rappelle… » et la

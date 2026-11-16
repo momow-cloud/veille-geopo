@@ -13,6 +13,8 @@ export interface OptionsGemini {
   modeles: string[];
   systeme: string;
   message: string;
+  /** Fichiers joints au message (PDF…), en base64, placés avant le texte. */
+  fichiers?: { mimeType: string; donnees: string }[];
   temperature?: number;
   maxSortie?: number;
   /** Demande une réponse JSON brute (sans bloc de code autour). */
@@ -92,7 +94,15 @@ async function unTour(
         headers: { 'content-type': 'application/json', 'x-goog-api-key': options.cle },
         body: JSON.stringify({
           systemInstruction: { parts: [{ text: options.systeme }] },
-          contents: [{ role: 'user', parts: [{ text: options.message }] }],
+          contents: [
+            {
+              role: 'user',
+              parts: [
+                ...(options.fichiers ?? []).map((f) => ({ inlineData: { mimeType: f.mimeType, data: f.donnees } })),
+                { text: options.message },
+              ],
+            },
+          ],
           generationConfig: {
             temperature: options.temperature ?? 0.4,
             maxOutputTokens: options.maxSortie ?? 8192,

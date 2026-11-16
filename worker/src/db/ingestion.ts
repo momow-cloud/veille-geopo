@@ -1,6 +1,7 @@
 /** Écritures du collecteur : sources, santé, articles, briefing. Et lecture du contexte du briefing. */
 import { dateParis, type BriefingEntrant, type Ingestion, type SujetsEntrant } from '@veille/shared';
 import { depuisListe, jsonListe, maintenantIso } from './outils.ts';
+import { lireNotesRisque } from './risques.ts';
 
 export async function ingerer(db: D1Database, donnees: Ingestion, retentionJours: number): Promise<{ inseres: number }> {
   const maintenant = maintenantIso();
@@ -101,7 +102,7 @@ export async function contexteBriefing(db: D1Database, heures: number) {
   const depuis = new Date(Date.now() - heures * 3_600_000).toISOString();
   // Un article collecté récemment mais publié il y a longtemps (flux réordonné) est écarté.
   const publieDepuis = new Date(Date.now() - (heures + 24) * 3_600_000).toISOString();
-  const [articles, dossiers, precedent, dernier] = await db.batch([
+  const [articles, dossiers, precedent, dernier, risques] = await db.batch([
     db
       .prepare(
         `SELECT a.id, s.nom AS source, a.url, a.titre, a.resume, a.publie_le AS publieLe
@@ -113,6 +114,7 @@ export async function contexteBriefing(db: D1Database, heures: number) {
     db.prepare('SELECT id, titre, etat, mots_cles, these, indicateurs FROM dossiers WHERE actif = 1 ORDER BY titre'),
     db.prepare('SELECT contenu FROM briefings WHERE date < ? ORDER BY date DESC LIMIT 1').bind(dateParis()),
     db.prepare('SELECT date FROM briefings ORDER BY date DESC LIMIT 1'),
+    db.prepare('SELECT nom, organisme, date_fiche, notes, tendance, points FROM risques_pays ORDER BY nom COLLATE NOCASE'),
   ]);
   return {
     articles: (articles?.results ?? []) as { id: string; source: string; url: string; titre: string; resume: string; publieLe: string }[],
@@ -129,6 +131,15 @@ export async function contexteBriefing(db: D1Database, heures: number) {
     briefingPrecedent: ((precedent?.results ?? [])[0] as { contenu?: string } | undefined)?.contenu ?? null,
     /** Pour que le collecteur ne refasse pas le briefing du jour (rattrapage d'un cron sauté). */
     dernierBriefing: ((dernier?.results ?? [])[0] as { date?: string } | undefined)?.date ?? null,
+    /** Fiches de risque pays déposées par MOH (sans les points longs : le briefing n'en a pas besoin). */
+    risques: ((risques?.results ?? []) as { nom: string; organisme: string; date_fiche: string; notes: string; tendance: string; points: string }[]).map((r) => ({
+      nom: r.nom,
+      organisme: r.organisme,
+      dateFiche: r.date_fiche,
+      notes: lireNotesRisque(r.notes),
+      tendance: r.tendance,
+      points: jsonListe(r.points),
+    })),
   };
 }
 

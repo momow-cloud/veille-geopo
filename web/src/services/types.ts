@@ -1,3 +1,4 @@
+import type { FicheRisque } from '@veille/shared/constantes';
 /** Formes renvoyées par l'API du Worker. */
 import type { ActionAtelier, Region, StatutPiece, Theme } from '@veille/shared';
 
@@ -90,6 +91,8 @@ export interface PageGrandDossier {
   favoris: Article[];
   /** Ses dossiers rattachés à ce grand dossier : sa thèse, ses indicateurs. */
   lecture: Dossier[];
+  /** Fiches de risque pays du théâtre (absentes d'un Worker antérieur au 16/11/2026). */
+  risques?: FicheRisque[];
 }
 
 export interface Precedents {

@@ -1,4 +1,4 @@
-import { exports } from 'cloudflare:workers';
+import { env, exports } from 'cloudflare:workers';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { idArticle, type Article, type Ingestion } from '@veille/shared';
 
@@ -813,5 +813,68 @@ describe('chronologie des grands dossiers et précédents', () => {
     expect(genere.corps.precedents.contenu).toContain('(https://rfi.fr/kyiv)');
     expect((await api(`/sujets/${a.id}/precedents`)).corps.precedents.contenu).toContain('Blitz');
     expect(espion).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('risque pays', () => {
+  const reponseGemini = (texte: string) => Response.json({ candidates: [{ content: { parts: [{ text: texte }] } }] });
+  const PDF = btoa('%PDF-1.7\n' + 'x'.repeat(200));
+  const FICHE = JSON.stringify({
+    pays: 'ukr',
+    nom: 'Ukraine',
+    organisme: 'Bpifrance Assurance Export',
+    dateFiche: '2025-03',
+    notes: [{ libelle: 'Classification OCDE', valeur: '7/7' }],
+    tendance: 'stable',
+    points: ['Dépendance aux financements extérieurs.', 'Frappes sur le réseau électrique.'],
+  });
+  const mcp = (nom: string, args: unknown) =>
+    requete(
+      '/mcp',
+      json('POST', { jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: nom, arguments: args } }, { authorization: `Bearer ${JETON_MCP}`, accept: 'application/json, text/event-stream' }),
+    );
+
+  afterEach(() => vi.restoreAllMocks());
+
+  it('dépôt d’un PDF : envoyé à Gemini, fiche gardée sans le PDF, servie au grand dossier, à « L’essentiel » et au MCP', async () => {
+    const espion = vi.spyOn(globalThis, 'fetch').mockImplementation(async (_e, init) => {
+      const corps = JSON.parse(String(init?.body));
+      expect(corps.contents[0].parts[0]).toEqual({ inlineData: { mimeType: 'application/pdf', data: PDF } });
+      return reponseGemini(FICHE);
+    });
+    const depot = await api('/risques', json('POST', { pdf: PDF, lien: 'https://www.bpifrance.fr/ukraine.pdf' }));
+    expect(depot.statut).toBe(200);
+    expect(depot.corps.fiche).toMatchObject({ pays: 'UKR', nom: 'Ukraine', dateFiche: '2025-03', lien: 'https://www.bpifrance.fr/ukraine.pdf', notes: [{ libelle: 'Classification OCDE', valeur: '7/7' }] });
+    expect(espion).toHaveBeenCalledTimes(1);
+    const brut = await env.DB.prepare('SELECT * FROM risques_pays').all();
+    expect(JSON.stringify(brut.results)).not.toContain(PDF.slice(0, 20));
+
+    // Nouveau dépôt sans lien : le lien précédent est gardé.
+    await api('/risques', json('POST', { pdf: PDF }));
+    expect((await api('/risques')).corps.risques).toEqual([expect.objectContaining({ pays: 'UKR', lien: 'https://www.bpifrance.fr/ukraine.pdf' })]);
+
+    expect((await api('/fronts/f-ukraine/page')).corps.risques.map((f: any) => f.pays)).toEqual(['UKR']);
+    expect((await api('/fronts/f-soudan/page')).corps.risques).toEqual([]);
+
+    const lu = ((await (await mcp('lire_risques_pays', { pays: ['ukr'] })).json()) as any).result.structuredContent;
+    expect(lu.fiches[0]).toMatchObject({ nom: 'Ukraine', date_fiche: '2025-03' });
+
+    const auth = { authorization: `Bearer ${JETON_INGEST}` };
+    const contexte = (await (await requete('/api/ingest/contexte?heures=24', { headers: auth })).json()) as any;
+    expect(contexte.risques).toEqual([expect.objectContaining({ nom: 'Ukraine', notes: [{ libelle: 'Classification OCDE', valeur: '7/7' }] })]);
+
+    expect((await api('/risques/UKR', { method: 'DELETE' })).statut).toBe(200);
+    expect((await api('/risques')).corps.risques).toEqual([]);
+    expect((await api('/risques/UKR', { method: 'DELETE' })).statut).toBe(404);
+  });
+
+  it('refuse ce qui n’est pas un PDF ou pas une fiche risque', async () => {
+    const espion = vi.spyOn(globalThis, 'fetch').mockImplementation(async () => reponseGemini('{"erreur": "un rapport annuel"}'));
+    expect((await api('/risques', json('POST', { pdf: btoa('<html>' + 'x'.repeat(200)) }))).statut).toBe(400);
+    expect(espion).not.toHaveBeenCalled();
+    const r = await api('/risques', json('POST', { pdf: PDF }));
+    expect(r.statut).toBe(422);
+    expect(r.corps.erreur).toContain('rapport annuel');
+    expect((await api('/risques')).corps.risques).toEqual([]);
   });
 });

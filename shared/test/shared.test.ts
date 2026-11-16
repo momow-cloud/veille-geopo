@@ -593,3 +593,42 @@ describe('lecture de la semaine', () => {
     expect(r).toEqual({ contenu: '## Signaux faibles\n- Rien.', angles: [] });
   });
 });
+
+import { ageFiche, blocRisques, lireReponseRisque, plafonnerPoints, promptAtelier as promptAtelierR, promptBriefing as promptBriefingR, promptEssentiel as promptEssentielR } from '../src/index.ts';
+
+describe('risque pays', () => {
+  it('lit la fiche, normalise le code et refuse ce qui n’est pas une fiche', () => {
+    const r = lireReponseRisque('```json\n{"pays":"irn","nom":"Iran","dateFiche":"2025-13","notes":[{"libelle":"OCDE","valeur":"7/7"},{"libelle":"","valeur":"x"}],"points":["a"]}\n```');
+    expect(r).toEqual({ ok: true, fiche: { pays: 'IRN', nom: 'Iran', organisme: 'Bpifrance', dateFiche: '', notes: [{ libelle: 'OCDE', valeur: '7/7' }], tendance: '', points: ['a'] } });
+    expect(lireReponseRisque('{"erreur":"un menu de restaurant"}')).toMatchObject({ ok: false, erreur: expect.stringContaining('menu') });
+    expect(lireReponseRisque('{"pays":"Iran"}').ok).toBe(false);
+    expect(lireReponseRisque('pas du json').ok).toBe(false);
+  });
+
+  it('plafonne les points à 600 caractères en tout', () => {
+    const points = plafonnerPoints(Array.from({ length: 5 }, () => 'x'.repeat(250)));
+    expect(points.join('').length).toBeLessThanOrEqual(600);
+    expect(points.at(-1)).toMatch(/…$/);
+  });
+
+  it('âge de la fiche et mention « ANCIENNE » dans les prompts', () => {
+    expect(ageFiche('2026-11', '2026-11-16')).toBe(15);
+    expect(ageFiche('', '2026-11-16')).toBeNull();
+    const fiche = { nom: 'Iran', organisme: 'Bpifrance', dateFiche: '2025-01', notes: [{ libelle: 'OCDE', valeur: '7/7' }], tendance: '', points: ['Sanctions.'] };
+    const bloc = blocRisques([fiche], '2026-11-16');
+    expect(bloc).toContain('ANCIENNE');
+    expect(bloc).toContain('OCDE : 7/7');
+
+    const brief = promptBriefingR({ date: '2026-11-16', articles: [], dossiers: [], risques: bloc });
+    expect(brief.message).toContain('Évaluations de risque pays');
+    expect(brief.systeme).toContain('pas une source de faits');
+    expect(promptBriefingR({ date: '2026-11-16', articles: [], dossiers: [] }).systeme).not.toContain('risque pays');
+
+    const ess = promptEssentielR({ front: { libelle: 'Iran' }, affaires: [], analyses: [], chronologie: [], aujourdhui: '2026-11-16', risques: bloc });
+    expect(ess.systeme).toContain('## Face au risque pays');
+    expect(promptEssentielR({ front: { libelle: 'Iran' }, affaires: [], analyses: [], chronologie: [], aujourdhui: '2026-11-16' }).systeme).not.toContain('Face au risque');
+
+    const at = promptAtelierR({ action: 'oublis', titre: 't', these: '', brouillon: '', notes: [], articles: [], risques: bloc });
+    expect(at.message).toContain('Iran (Bpifrance');
+  });
+});

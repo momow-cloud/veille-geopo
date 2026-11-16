@@ -1,7 +1,7 @@
 /**
  * Tous les appels réseau de l'app passent par ici. Un écran n'appelle jamais fetch.
  */
-import type { ActionAtelier, AvisEntrant, DossierSaisi, JalonEntrant, NoteEntrante, PieceEntrante } from '@veille/shared';
+import type { ActionAtelier, AvisEntrant, DepotRisque, DossierSaisi, FicheRisque, JalonEntrant, NoteEntrante, PieceEntrante } from '@veille/shared';
 import type { Article, Avis, BilanAvis, Briefing, DetailPiece, DetailSujet, Dossier, Essentiel, Jalon, LectureHebdo, Note, PageGrandDossier, PageArticles, Piece, Precedents, SortieIa, Source, Traduction } from './types';
 
 export interface EtatGeneral {
@@ -128,6 +128,11 @@ export const api = {
   /** Volume de chaque cible sur les `jours` derniers jours (7 par défaut). */
   comptesCatalogue: (cibles: { id: string; mots?: string[] | undefined; regions?: string[] | undefined; themes?: string[] | undefined }[], jours?: number) =>
     appel<{ comptes: Record<string, number> }>('/catalogue/comptes', envoyer('POST', { cibles, jours })),
+
+  /** Fiches de risque pays déposées (PDF lu par Gemini, jamais gardé). */
+  risques: () => appel<{ risques: FicheRisque[] }>('/risques'),
+  deposerRisque: (d: DepotRisque) => appel<{ fiche: FicheRisque }>('/risques', envoyer('POST', d)),
+  supprimerRisque: (pays: string) => appel(`/risques/${pays}`, envoyer('DELETE')),
 
   sources: () => appel<{ sources: Source[] }>('/sources'),
   etat: () => appel<EtatGeneral>('/etat'),

@@ -7,7 +7,7 @@
  *   npm run briefing -- --si-absent  → ne fait rien si le briefing du jour existe ou avant 6 h
  *                                      (rattrapage lancé après chaque collecte, voir creneau.ts)
  */
-import { appelerGemini, SECOND_TOUR_COLLECTEUR_MS, dateParis, lireModeles, promptBriefing, resoudreReferences, retirerSection } from '@veille/shared';
+import { appelerGemini, blocRisques, SECOND_TOUR_COLLECTEUR_MS, dateParis, lireModeles, promptBriefing, resoudreReferences, retirerSection } from '@veille/shared';
 import { configDepuisEnv, envoyerBriefing, lireContexte } from './api.ts';
 import { raisonDeSauter } from './creneau.ts';
 
@@ -38,8 +38,16 @@ if (articles.length === 0) {
 }
 
 const date = dateParis();
-const prompt = promptBriefing({ date, articles, dossiers: contexte.dossiers, briefingPrecedent: contexte.briefingPrecedent });
-console.log(`Briefing du ${date} : ${articles.length} articles, ${contexte.dossiers.length} dossiers.`);
+// Fiches de risque pays : notes et dates seulement (les points pèseraient sur un prompt déjà long).
+const risques = (contexte.risques ?? []).map((r) => ({ ...r, points: [] }));
+const prompt = promptBriefing({
+  date,
+  articles,
+  dossiers: contexte.dossiers,
+  briefingPrecedent: contexte.briefingPrecedent,
+  risques: risques.length ? blocRisques(risques, date) : undefined,
+});
+console.log(`Briefing du ${date} : ${articles.length} articles, ${contexte.dossiers.length} dossiers, ${risques.length} fiches risque pays.`);
 // Mesure : combien d'articles le plafond écarte, et la taille du prompt (le Worker en renvoie 600 au plus).
 const ecartes = contexte.articles.length - articles.length;
 if (ecartes > 0) {

@@ -5,6 +5,12 @@ import {
   ACTIONS_ATELIER,
   avisSchema,
   appelerGemini,
+  blocRisques,
+  depotRisqueSchema,
+  ficheRisqueMajSchema,
+  lireReponseRisque,
+  promptRisque,
+  versIso,
   dateParis,
   dossierSchema,
   ErreurGemini,
@@ -29,6 +35,7 @@ import {
   type ArticleContexte,
 } from '@veille/shared';
 import { frontParId, frontsDe } from '@veille/shared/catalogue';
+import { zoneParId } from '@veille/shared/geo';
 import { connexion, deconnexion, etatSession, exigerSession } from '../auth.ts';
 import { articlesParIds, compterCibles, HEURES_JOUR, lireSujet, listerArticles, listerMoment, marquerFavori, type ArticleVue } from '../db/articles.ts';
 import * as atelier from '../db/atelier.ts';
@@ -36,6 +43,7 @@ import { datesBriefings, etatGeneral, exporter, lireBriefing, listerSources } fr
 import * as jalons from '../db/jalons.ts';
 import * as hebdo from '../db/hebdo.ts';
 import * as avis from '../db/avis.ts';
+import * as risques from '../db/risques.ts';
 import { enregistrerTraductions, preparerTraductions } from '../db/traductions.ts';
 import type { Contexte } from '../env.ts';
 
@@ -199,6 +207,9 @@ app.post('/fronts/:id/jalons/proposer', async (c) => {
 /** Sources d'analyse de fond, par opposition à la presse quotidienne. */
 const TYPES_ANALYSE = ['revue', 'think-tank', 'institution'];
 const ilYaJours = (jours: number) => new Date(Date.now() - jours * 86_400_000).toISOString();
+/** Fiches de risque pays du théâtre des grands dossiers donnés (codes de la carte → ISO). */
+const risquesDesFronts = (db: D1Database, fronts: string[]) =>
+  risques.listerRisques(db, [...new Set(fronts.flatMap((f) => zoneParId(f)?.pays ?? []).map(versIso))]);
 const versContexte = (a: ArticleVue): ArticleContexte => ({ id: a.id, source: a.sourceNom, url: a.url, titre: a.titre, resume: a.resume, publieLe: a.publieLe });
 
 app.get('/fronts/:id/page', async (c) => {
@@ -206,15 +217,16 @@ app.get('/fronts/:id/page', async (c) => {
   if (!front?.mots) return c.json({ erreur: 'grand dossier inconnu' }, 404);
   const db = c.env.DB;
   const mots = [front.mots];
-  const [essentiel, fond, affaires, analyses, favoris, lecture] = await Promise.all([
+  const [essentiel, fond, affaires, analyses, favoris, lecture, fiches] = await Promise.all([
     jalons.lireEssentiel(db, front.id),
     jalons.lireFond(db, front.id),
     listerMoment(db, { mots }, 8),
     listerArticles(db, { mots, typesSources: TYPES_ANALYSE, depuis: ilYaJours(90), limite: 8 }),
     listerArticles(db, { mots, favoris: true, limite: 12 }),
     atelier.dossiersDuFront(db, [front.id]),
+    risquesDesFronts(db, [front.id]),
   ]);
-  return c.json({ essentiel, fond, affaires: affaires.articles, analyses: analyses.articles, favoris: favoris.articles, lecture });
+  return c.json({ essentiel, fond, affaires: affaires.articles, analyses: analyses.articles, favoris: favoris.articles, lecture, risques: fiches });
 });
 
 // « L'essentiel » : fiche de situation écrite par Gemini (mise en cache ; refaire = nouvel appel).
@@ -224,11 +236,12 @@ app.post('/fronts/:id/essentiel', async (c) => {
   if (!c.env.GEMINI_API_KEY) return c.json({ erreur: 'GEMINI_API_KEY n’est pas configurée sur le Worker.' }, 503);
   const db = c.env.DB;
   const mots = [front.mots];
-  const [recents, analyses, [chrono], lecture] = await Promise.all([
+  const [recents, analyses, [chrono], lecture, fiches] = await Promise.all([
     listerArticles(db, { mots, depuis: ilYaJours(21), grouper: true, limite: 80 }),
     listerArticles(db, { mots, typesSources: TYPES_ANALYSE, depuis: ilYaJours(90), limite: 10 }),
     jalons.chronologies(db, [front], 60),
     atelier.dossiersDuFront(db, [front.id]),
+    risquesDesFronts(db, [front.id]),
   ]);
   // Les affaires les plus couvertes d'abord, puis remises dans l'ordre du temps.
   const affaires = [...recents.articles]
@@ -250,6 +263,7 @@ app.post('/fronts/:id/essentiel', async (c) => {
     chronologie: chrono?.jalons ?? [],
     aujourdhui: dateParis(),
     dossiers: lecture,
+    risques: fiches.length ? blocRisques(fiches, dateParis()) : undefined,
   });
   try {
     const { texte, modele } = await appelerGemini({
@@ -475,6 +489,55 @@ app.delete('/avis/:cle', async (c) =>
 
 // ── Sources, briefings, export ────────────────────────────────────────
 
+// ── Risque pays ───────────────────────────────────────────────────────
+// MOH dépose le PDF qu'il a téléchargé ; Gemini en tire la fiche ; le PDF n'est pas gardé.
+
+const CODE_PAYS = /^[A-Z]{3}$/;
+
+app.get('/risques', async (c) => c.json({ risques: await risques.listerRisques(c.env.DB) }));
+
+app.post('/risques', async (c) => {
+  const corps = await corpsValide(c, depotRisqueSchema);
+  if (corps instanceof Response) return corps;
+  if (!c.env.GEMINI_API_KEY) return c.json({ erreur: 'GEMINI_API_KEY n’est pas configurée sur le Worker.' }, 503);
+  if (!corps.pdf.startsWith('JVBER')) return c.json({ erreur: 'Ce fichier n’est pas un PDF.' }, 400);
+  const prompt = promptRisque(dateParis());
+  let texte: string;
+  let modele: string;
+  try {
+    ({ texte, modele } = await appelerGemini({
+      cle: c.env.GEMINI_API_KEY,
+      modeles: lireModeles(c.env.GEMINI_MODELS),
+      systeme: prompt.systeme,
+      message: prompt.message,
+      fichiers: [{ mimeType: 'application/pdf', donnees: corps.pdf }],
+      temperature: 0.2,
+      maxSortie: 2048,
+      json: true,
+    }));
+  } catch (e) {
+    const message = e instanceof ErreurGemini ? e.message : 'Erreur inattendue pendant l’appel à Gemini.';
+    return c.json({ erreur: message }, 502);
+  }
+  const lu = lireReponseRisque(texte);
+  if (!lu.ok) return c.json({ erreur: lu.erreur }, 422);
+  const fiche = await risques.enregistrerRisque(c.env.DB, { ...lu.fiche, lien: corps.lien, modele });
+  return c.json({ fiche });
+});
+
+app.put('/risques/:pays', async (c) => {
+  const pays = c.req.param('pays');
+  if (!CODE_PAYS.test(pays)) return c.json({ erreur: 'code pays invalide' }, 400);
+  const corps = await corpsValide(c, ficheRisqueMajSchema);
+  if (corps instanceof Response) return corps;
+  const fiche = await risques.modifierRisque(c.env.DB, pays, corps);
+  return fiche ? c.json({ fiche }) : c.json({ erreur: 'fiche introuvable' }, 404);
+});
+
+app.delete('/risques/:pays', async (c) =>
+  (await risques.supprimerRisque(c.env.DB, c.req.param('pays'))) ? c.json({ ok: true }) : c.json({ erreur: 'fiche introuvable' }, 404),
+);
+
 app.get('/sources', async (c) => c.json({ sources: await listerSources(c.env.DB) }));
 
 app.get('/etat', async (c) => c.json(await etatGeneral(c.env.DB, dateParis())));
@@ -591,7 +654,10 @@ app.post('/pieces/:id/ia', async (c) => {
 
   // Les grands dossiers dont parle la pièce : chronologie (précédents), lecture de l'utilisateur (oublis).
   const fronts = frontsDe([piece.titre, piece.these, ...articles.map((a) => a.titre)], articles.map((a) => a.resume));
-  const chronologies = action === 'precedents' ? await jalons.chronologies(db, fronts) : [];
+  const [chronologies, fiches] = await Promise.all([
+    action === 'precedents' ? jalons.chronologies(db, fronts) : Promise.resolve([]),
+    action === 'oublis' || action === 'angles-morts' || action === 'contradiction' ? risquesDesFronts(db, fronts.map((f) => f.id)) : Promise.resolve([]),
+  ]);
   let couverture: string | undefined;
   let lecture: atelier.DossierVue[] = [];
   if (action === 'oublis') {
@@ -612,6 +678,7 @@ app.post('/pieces/:id/ia', async (c) => {
     chronologies,
     couverture,
     dossiers: lecture,
+    risques: fiches.length ? blocRisques(fiches, dateParis()) : undefined,
   });
   try {
     const { texte, modele } = await appelerGemini({

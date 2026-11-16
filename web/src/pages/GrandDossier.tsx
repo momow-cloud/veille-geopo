@@ -13,16 +13,18 @@
 import type { JalonEntrant } from '@veille/shared';
 import { frontParId } from '@veille/shared/catalogue';
 import { lienArchive } from '@veille/shared/constantes';
-import { Bookmark, Check, Compass, Crosshair, Flame, History, Landmark, Library, Lock, Pencil, Plus, RotateCw, Sparkles, Star, Trash2 } from 'lucide-react';
+import { Bookmark, Check, Compass, Gauge, Crosshair, Flame, History, Landmark, Library, Lock, Pencil, Plus, RotateCw, Sparkles, Star, Trash2 } from 'lucide-react';
 import { useMemo, useState, type ReactNode } from 'react';
 import { Link, useLocation } from 'wouter';
 import { AvisIa, cleAvis } from '@/components/AvisIa';
+import { RisquesPays } from '@/components/RisquesPays';
 import { SuiviSujet, titreLigne } from '@/components/Sujet';
 import { EnTete, Erreur, EtatVide, Feuille, Markdown, Squelettes } from '@/components/ui';
 import { depuis, joursDepuis, libelleDate, libelleDateJalon } from '@/lib/dates';
 import { useChargement } from '@/lib/hooks';
 import { api } from '@/services/api';
 import type { Article, Dossier, Essentiel, Jalon } from '@/services/types';
+import type { FicheRisque } from '@veille/shared/constantes';
 import { signaler, signalerErreur, useCatalogue } from '@/stores';
 
 const VIDE: JalonEntrant = { date: '', texte: '', portee: '', aVerifier: false, majeur: false };
@@ -49,6 +51,7 @@ export function GrandDossier({ id }: { id: string }) {
   const [proposition, setProposition] = useState(false);
   const [sujet, setSujet] = useState<string | null>(null);
   const [seulementAVerifier, setSeulementAVerifier] = useState(false);
+  const [risques, setRisques] = useState<FicheRisque[] | null>(null);
 
   function versArticles() {
     const catalogue = useCatalogue.getState();
@@ -225,6 +228,18 @@ export function GrandDossier({ id }: { id: string }) {
             <Erreur message={page.erreur} reessayer={page.recharger} />
           ) : (
             <>
+              <Rubrique icone={<Gauge size={13} />} titre="Risque pays">
+                {page.chargement && !page.donnees ? (
+                  <Squelettes nombre={1} />
+                ) : (
+                  <RisquesPays
+                    fiches={risques ?? page.donnees?.risques ?? []}
+                    changer={setRisques}
+                    vide="Aucune fiche pour les pays de ce dossier. Dépose la fiche risque pays (Bpifrance…) : « L’essentiel » et l’atelier confronteront l’actualité à cette évaluation."
+                  />
+                )}
+              </Rubrique>
+
               <Rubrique icone={<Flame size={13} />} titre="À chaud · 7 jours">
                 {page.chargement && !page.donnees ? (
                   <Squelettes nombre={3} />

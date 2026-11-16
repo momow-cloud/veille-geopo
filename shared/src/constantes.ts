@@ -178,3 +178,50 @@ const ARCHIVE_LISIBLE = new Set([
 const SANS_WWW = new Set(['foreignpolicy.com']);
 /** Sites payants dont les articles finissent par un slash. */
 const AVEC_SLASH = new Set(['foreignpolicy.com', 'washingtonpost.com', 'liberation.fr', 'jeuneafrique.com']);
+
+// ── Risque pays (fiches déposées en PDF ; logique d'extraction dans risques.ts) ──
+
+/** Taille maximale du PDF déposé (octets). Les fiches pays font quelques pages. */
+export const TAILLE_MAX_PDF = 4 * 1024 * 1024;
+/** Plafond du texte conservé, toutes puces confondues (règle « extrait ≤ 600 caractères »). */
+export const MAX_CARACTERES_POINTS = 600;
+/** Au-delà, la fiche est signalée comme ancienne. */
+export const JOURS_FICHE_ANCIENNE = 180;
+
+export interface NoteRisque {
+  /** « Classification OCDE », « Risque politique »… tel que dans le document. */
+  libelle: string;
+  /** « 6/7 », « C », « élevé »… tel que dans le document, jamais converti. */
+  valeur: string;
+}
+
+export interface FicheRisque {
+  /** Code ISO 3166 alpha-3, en majuscules. */
+  pays: string;
+  nom: string;
+  organisme: string;
+  /** Date de la fiche : AAAA, AAAA-MM ou AAAA-MM-JJ, à la précision du document. */
+  dateFiche: string;
+  notes: NoteRisque[];
+  /** « stable », « en dégradation »… si le document le dit, sinon vide. */
+  tendance: string;
+  /** Points de vigilance reformulés (600 caractères au plus en tout). */
+  points: string[];
+  lien: string;
+  modele: string;
+  creeLe: string;
+  majLe: string;
+}
+
+const DATE_FICHE = /^\d{4}(-(0[1-9]|1[0-2])(-(0[1-9]|[12]\d|3[01]))?)?$/;
+
+/** Âge de la fiche en jours (null si la date est inconnue). Une date AAAA-MM vaut le 1er du mois. */
+export function ageFiche(dateFiche: string, aujourdhui: string): number | null {
+  if (!DATE_FICHE.test(dateFiche)) return null;
+  const [a, m = '01', j = '01'] = dateFiche.split('-');
+  const debut = Date.parse(`${a}-${m}-${j}T00:00:00Z`);
+  const fin = Date.parse(`${aujourdhui.slice(0, 10)}T00:00:00Z`);
+  if (Number.isNaN(debut) || Number.isNaN(fin)) return null;
+  return Math.max(0, Math.round((fin - debut) / 86_400_000));
+}
+

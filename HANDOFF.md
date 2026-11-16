@@ -6,6 +6,14 @@
 
 ## Prochaine étape
 
+**Fiches de risque pays (16/11, nuit, fin) : codé, testé, committé, PAS déployé.** Déployer demande
+l'accord de MOH (`npm run deployer` : migration **0013** `risques_pays` en prod + Worker), puis pousser
+`main` (le briefing d'Actions lit `contexte.risques`). Premier usage : déposer la fiche Bpifrance de
+l'Ukraine sur sa page et juger l'extraction (notes recopiées exactement ? points reformulés et non
+copiés ? date juste ?), régler `promptRisque` (`shared/src/risques.ts`). **Jamais testé avec un vrai
+PDF ni un vrai Gemini** (pas de `GEMINI_API_KEY` en local) : l'envoi `inlineData` n'est vérifié que par
+un test simulé. Rafraîchir le connecteur `veille` pour `lire_risques_pays`.
+
 **Raccourcis clavier retirés (16/11, nuit) : déployé et poussé** (Worker `e95a6fbe`, avec l'accord
 de MOH ; `/` et `/carte` 200, API 401 sans session, bundle sans palette, « Monde entier » servi).
 
@@ -128,7 +136,7 @@ Hors du dossier `worker`, les commandes wrangler demandent `--name veille-geopo`
 - **MCP branché** dans Claude Desktop (connecteur `veille`, URL `/mcp/<jeton>`), appel réel OK.
   `MCP_TOKEN` régénéré par Claude sans affichage, copié dans le presse-papiers de MOH.
 - Prod : 1re collecte 854 articles (40 sources, 0 échec), 1er briefing réel OK
-  (`gemini-3.6-flash`, 350 articles, 0 dossier ; celui du 15/11 est passé en `gemini-3.8-flash`). 140 tests verts au 16/11 (nuit), typecheck propre.
+  (`gemini-3.6-flash`, 350 articles, 0 dossier ; celui du 15/11 est passé en `gemini-3.8-flash`). 145 tests verts au 16/11 (nuit), typecheck propre.
 - **Sujets en production** (migration 0002 appliquée, Worker redéployé) : 84 sujets à plusieurs
   articles au 14/11 au soir, 60 premiers apports écrits par Gemini (18 « rien de neuf »,
   4 fusions FR/EN). Correctifs du 14/11 (nuit, suite) en prod via la collecte. 85 tests
@@ -138,6 +146,20 @@ Hors du dossier `worker`, les commandes wrangler demandent `--name veille-geopo`
   et l'API GitHub en `curl --resolve api.github.com:443:<ip>` avec `gh auth token` (gh seul échoue).
 
 ## Journal
+
+> **16 novembre 2026 (nuit, fin) — fiches de risque pays.** Idée de MOH : récupérer les analyses
+> risque pays de Bpifrance (PDF par pays). Le scraping est exclu par les règles du projet : c'est donc
+> MOH qui télécharge le PDF et le dépose (« Déposer une fiche risque (PDF) », page d'un grand dossier
+> et écran Sources). Gemini lit le PDF (`appelerGemini` accepte `fichiers`, en `inlineData`) et rend
+> une fiche : pays ISO-3, notes recopiées, date, tendance, 3 à 5 points reformulés plafonnés à 600
+> caractères. Le PDF n'est pas gardé. Table `risques_pays` (migration 0013), une fiche par pays,
+> remplacée au dépôt suivant (le lien précédent est gardé si aucun n'est donné). Servie à « L'essentiel »
+> (rubrique « Face au risque pays », pays du théâtre via `ZONES` + `versIso`), à l'atelier
+> (oublis, angles morts, contradiction), au briefing (notes et dates seulement) et au MCP
+> (`lire_risques_pays`). Consigne commune `CONSIGNE_RISQUES` : point de comparaison, jamais source de
+> faits ; fiche de plus de 180 jours marquée ANCIENNE. 145 tests verts, typecheck propre ; vu en
+> local (instance :8789, D1 jetable dans le scratchpad, deux fiches [ESSAI]) : mobile clair, grand
+> écran sombre, fenêtre de dépôt, erreur 503 sans clé Gemini bien affichée.
 
 > **16 novembre 2026 (nuit, fin) — raccourcis clavier retirés.** Demande de MOH : « enlève les
 > raccourcis ». Retirés : palette ⌘K (`Palette.tsx` supprimé), aide « ? », boutons « Commandes / Aide »
@@ -160,16 +182,6 @@ Hors du dossier `worker`, les commandes wrangler demandent `--name veille-geopo`
 > MOH) : grand écran sombre, mobile clair, palette, dossier créé avec les bons champs. Dans le panneau
 > navigateur de Claude, le service worker n'atteint pas le réseau (ERR_FAILED) : le désinscrire pour
 > tester ; pas vu de problème en prod. Déployé : Worker `5d0a3b08`.
-
-> **16 novembre 2026 (nuit) — collecteur plus résistant aux pannes de Gemini.** Preuve dans les logs
-> Actions : collecte de 18 h 34, tous les modèles en **503 « high demand »** (apports sautés) et tri
-> « réponse illisible (479 caractères) » sans rien pour diagnostiquer. `appelerGemini` accepte
-> `secondTourApresMs` : si tout a échoué pour une cause passagère (429, 5xx, réseau, réponse vide),
-> une pause puis un second tour sur la liste ; jamais après 400/401/403. Le collecteur (tri, apports,
-> briefing, jalons) attend `SECOND_TOUR_COLLECTEUR_MS` = 60 s ; le Worker n'en use pas. `lireReponseTri`
-> tolère une liste nue, une clé renommée (seul tableau de l'objet) et des objets `{ref}` ; un tri
-> illisible affiche désormais les 500 premiers caractères. 142 tests verts, typecheck propre.
-> Rien à voir dans le navigateur. **Ne joue qu'une fois `main` poussée** (Actions lit `main`).
 
 ## Décisions (et pourquoi)
 

@@ -3,6 +3,7 @@
  * et de l'atelier : un lecteur expert, qui veut le delta, pas un cours.
  */
 import { GRILLE_ANALYSE, type ActionAtelier } from './constantes.ts';
+import { CONSIGNE_RISQUES } from './risques.ts';
 
 export { LIBELLES_ACTIONS } from './constantes.ts';
 
@@ -71,6 +72,8 @@ export function promptBriefing(options: {
   articles: ArticleContexte[];
   dossiers: DossierContexte[];
   briefingPrecedent?: string | null;
+  /** Fiches de risque pays déposées par le lecteur, déjà mises en forme (blocRisques). */
+  risques?: string | undefined;
 }): PromptBriefing {
   const { texte, refs } = blocArticles(options.articles);
   const avecDossiers = options.dossiers.length > 0;
@@ -103,9 +106,11 @@ Quand des sources divergent sur un fait, un chiffre ou une lecture : qui dit quo
 ## Angles possibles
 2 à 4 questions ou hypothèses à tester qui pourraient nourrir une analyse publiée. Formule-les comme des pistes, pas comme des thèses.
 
-Ignore les faits divers, le sport, la culture et la politique intérieure sans portée internationale.`;
+Ignore les faits divers, le sport, la culture et la politique intérieure sans portée internationale.${
+    options.risques ? `\n\n${CONSIGNE_RISQUES} Place ces remarques dans « L'essentiel » ou « Signaux faibles », jamais dans une section à part.` : ''
+  }`;
 
-  const message = `${avecDossiers ? `## Dossiers suivis et état des connaissances du lecteur\n${blocDossiers(options.dossiers)}\n\n` : ''}## Briefing de la veille (pour éviter les redites)
+  const message = `${options.risques ? `## Évaluations de risque pays (ses fiches)\n${options.risques}\n\n` : ''}${avecDossiers ? `## Dossiers suivis et état des connaissances du lecteur\n${blocDossiers(options.dossiers)}\n\n` : ''}## Briefing de la veille (pour éviter les redites)
 ${options.briefingPrecedent?.trim() ? options.briefingPrecedent.trim().slice(0, 6000) : '(aucun)'}
 
 ## Articles des dernières 24 heures (${options.articles.length})
@@ -172,13 +177,17 @@ export function promptAtelier(options: {
   couverture?: string | undefined;
   /** Ses dossiers rattachés aux grands dossiers dont parle la pièce (action « oublis »). */
   dossiers?: DossierContexte[] | undefined;
+  /** Fiches de risque pays des grands dossiers concernés (blocRisques). */
+  risques?: string | undefined;
 }): PromptBriefing {
   const { texte, refs } = blocArticles(options.articles);
   const systeme = `${PROFIL_LECTEUR}
 
 Il prépare une analyse. Tu l'aides à structurer et à éprouver SA réflexion, tu ne rédiges pas à sa place : ni introduction, ni paragraphe prêt à publier.
 
-${CONSIGNES_ATELIER[options.action]}
+${CONSIGNES_ATELIER[options.action]}${
+    options.risques ? `\n\n${CONSIGNE_RISQUES} Ici, c'est sa thèse et son brouillon qu'on confronte à ces évaluations : s'ils s'en écartent sans le dire, signale-le.` : ''
+  }
 
 Réponds en Markdown, sans préambule.`;
   const message = `## Sujet
@@ -196,7 +205,9 @@ ${options.brouillon.trim() ? options.brouillon.trim().slice(0, 8000) : '(vide)'}
 ## Articles sélectionnés
 ${texte || '(aucun)'}${options.couverture ? `\n\n## Couverture de sa sélection\n${options.couverture}` : ''}${
     options.dossiers?.length ? `\n\n## Sa lecture (dossiers rattachés)\n${blocDossiers(options.dossiers)}` : ''
-  }${options.chronologies?.length ? `\n\n## Chronologie des grands dossiers concernés\n${blocChronologies(options.chronologies)}` : ''}`;
+  }${options.chronologies?.length ? `\n\n## Chronologie des grands dossiers concernés\n${blocChronologies(options.chronologies)}` : ''}${
+    options.risques ? `\n\n## Évaluations de risque pays (ses fiches)\n${options.risques}` : ''
+  }`;
   return { systeme, message, refs };
 }
 
@@ -799,6 +810,8 @@ export function promptEssentiel(options: {
   aujourdhui: string;
   /** Ses dossiers rattachés à ce grand dossier : sa lecture, sa thèse, ses indicateurs. */
   dossiers?: DossierContexte[] | undefined;
+  /** Fiches de risque pays du théâtre (blocRisques). */
+  risques?: string | undefined;
 }): PromptBriefing {
   const dossiers = options.dossiers ?? [];
   const avecLecture = dossiers.length > 0;
@@ -839,6 +852,12 @@ Une puce par indicateur, dans l'ordre : l'indicateur recopié en italique, puis 
             : ''
         }`
       : ''
+  }${
+    options.risques
+      ? `## Face au risque pays
+1 à 3 puces. ${CONSIGNE_RISQUES} Si rien ne s'en écarte, une seule puce : « Cohérent avec » l'organisme et la date de la fiche.
+`
+      : ''
   }Une chronologie « non vérifiée » ne porte jamais seule une affirmation.`;
   const message = `## Affaires des dernières semaines (une ligne par sujet, la plus récente)
 ${lignes.slice(0, nbAffaires).join('\n') || '(aucune)'}
@@ -849,7 +868,7 @@ ${lignes.slice(nbAffaires).join('\n') || '(aucune)'}
 ## Chronologie du dossier
 ${options.chronologie.length ? options.chronologie.map(ligneJalon).join('\n') : '(aucun jalon enregistré)'}${
     avecLecture ? `\n\n## Sa lecture (ses dossiers rattachés)\n${blocDossiers(dossiers)}` : ''
-  }`;
+  }${options.risques ? `\n\n## Évaluations de risque pays (ses fiches)\n${options.risques}` : ''}`;
   return { systeme, message, refs };
 }
 
