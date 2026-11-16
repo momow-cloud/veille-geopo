@@ -6,9 +6,10 @@
 
 ## Prochaine étape
 
-**Onglet Carte (16/11, soir) : fait en local, ni déployé ni poussé.** Déployer (`npm run deployer`)
-quand MOH le valide, puis vérifier sur la prod que le worker MapLibre se charge (`/assets/maplibre-gl-worker-*.mjs`
-servi en JavaScript) et que les pastilles ont de vrais chiffres. Avis de MOH à prendre : cadrages
+**Onglet Carte (16/11, soir) : déployé** (Worker `d89647bf`, avec l'accord de MOH ; `main` pas
+encore poussée). Vérifié par curl : `/carte` 200, `/pays-110m.geojson` 200, worker MapLibre servi
+en `text/javascript`, API 401 sans session. **Pas vu avec de vrais chiffres** (connexion prod =
+phrase de MOH) : à regarder par lui. Avis de MOH à prendre : cadrages
 de `shared/src/geo.ts`, seuil d'accélération 1,5, théâtre de « Russie – OTAN » (pays baltes,
 Pologne, Finlande, Biélorussie). Passe `/impeccable critique` ou `/break-ui` possible sur l'écran.
 
@@ -81,7 +82,7 @@ Hors du dossier `worker`, les commandes wrangler demandent `--name veille-geopo`
 
 - **En ligne : https://veille-geopo.moh-geopo.workers.dev** (sous-domaine `moh-geopo` du compte
   Cloudflare). D1 `veille` (WEUR, id dans `worker/wrangler.jsonc`), migrations 0001 à 0006
-  appliquées. Worker `8d49758f` (16/11 nuit), migrations jusqu'à 0009, `main` poussée. **0 dossier, 0 note** au 15/11 au soir.
+  appliquées. Worker `d89647bf` (16/11 soir, carte), migrations jusqu'à 0009, `main` poussée. **0 dossier, 0 note** au 15/11 au soir.
 - Dépôt privé **momow-cloud/veille-geopo** (compte `gh` : momow-cloud), `main` poussée.
 - Secrets Worker : `APP_PASSPHRASE`, `SESSION_SECRET`, `INGEST_TOKEN`, `MCP_TOKEN`. `GEMINI_API_KEY`. Secrets
   GitHub : `VEILLE_API_URL`, `VEILLE_INGEST_TOKEN`, `GEMINI_API_KEY`. `SESSION_SECRET` et `INGEST_TOKEN` générés par Claude sans affichage :
@@ -114,7 +115,7 @@ Hors du dossier `worker`, les commandes wrangler demandent `--name veille-geopo`
 > emil-design-eng, review-animations, break-ui (Emil Kowalski), web-design-guidelines (Vercel),
 > impeccable (son lanceur télécharge un binaire au 1er usage : jamais lancé). 130 tests verts,
 > typecheck propre ; vérifié en local (terminal sombre et clair, mobile clair, `Entrée`). Local
-> sans articles depuis le 14/11 : pastilles à 0. **Pas déployé.**
+> sans articles depuis le 14/11 : pastilles à 0. Déployé ensuite : Worker `d89647bf`.
 
 > **16 novembre 2026 (nuit, suite) — « Le fond » des grands dossiers.** MOH n'a pas le temps
 > d'écrire ses dossiers ; il veut que l'outil comprenne lui-même, à partir de Diploweb et des
