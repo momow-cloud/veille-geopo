@@ -178,6 +178,24 @@ export const histoireEntranteSchema = z.object({
 });
 export type HistoireEntrante = z.infer<typeof histoireEntranteSchema>;
 
+/** Jalons d'une période passée tirés des titres de presse (collecteur) : origine « presse », à vérifier. */
+export const rattrapageEntrantSchema = z.object({
+  front: z.string().min(1).max(40),
+  jalons: z
+    .array(
+      z.object({
+        date: dateJalonSchema,
+        texte: z.string().min(3).max(300),
+        portee: z.string().max(300).default(''),
+        majeur: z.boolean().default(false),
+        lien: z.string().url().max(2000).nullable().default(null),
+      }),
+    )
+    .max(40)
+    .default([]),
+});
+export type RattrapageEntrant = z.infer<typeof rattrapageEntrantSchema>;
+
 /**
  * Avis sur une sortie de l'IA. `cle` désigne une version précise (une fiche refaite est un autre
  * avis) ; `contenu` en garde une copie, car les fiches en cache sont écrasées quand on les refait.

@@ -752,6 +752,87 @@ export function lireReponsePropositions(texte: string): { date: string; texte: s
 }
 
 
+// ── Rattrapage : la période entre la mémoire de Gemini et le début de la veille ──
+
+export interface TitreRattrapage {
+  date: string;
+  source: string;
+  titre: string;
+  lien: string;
+}
+
+export interface PromptRattrapage {
+  systeme: string;
+  message: string;
+  /** t1 → titre (pour retrouver le lien de l'article cité). */
+  refs: Map<string, TitreRattrapage>;
+}
+
+export interface JalonRattrape {
+  date: string;
+  texte: string;
+  portee: string;
+  majeur: boolean;
+  lien: string | null;
+}
+
+/**
+ * Jalons d'une période passée, tirés uniquement des titres de presse de chaque mois (recherches
+ * RSS de Google News datées) : un appel par grand dossier, tout reste « à vérifier ».
+ */
+export function promptRattrapage(
+  front: { libelle: string; depuis?: string | undefined },
+  connus: JalonContexte[],
+  mois: { mois: string; titres: TitreRattrapage[] }[],
+): PromptRattrapage {
+  const refs = new Map<string, TitreRattrapage>();
+  const blocs = mois.map((m) => {
+    const lignes = m.titres.map((t) => {
+      const ref = `t${refs.size + 1}`;
+      refs.set(ref, t);
+      return `[${ref}] (${t.date}, ${t.source}) ${t.titre}`;
+    });
+    return `## ${m.mois}\n${lignes.length ? lignes.join('\n') : '(aucun titre)'}`;
+  });
+  const premier = mois[0]?.mois ?? '';
+  const dernier = mois.at(-1)?.mois ?? '';
+  const systeme = `Tu complètes la chronologie du dossier « ${front.libelle} »${front.depuis ? ` (ouvert en ${front.depuis})` : ''} pour un analyste géopolitique confirmé, sur la période ${premier} à ${dernier}. Ta mémoire ne couvre pas cette période : tu ne disposes que des titres de presse ci-dessous, relevés mois par mois.
+${CRITERES_JALON}
+Règles :
+- Seulement ce que les titres établissent. Un fait annoncé par un seul titre isolé, au conditionnel, ou démenti ensuite, ne figure pas. Rien de ta mémoire.
+- Un titre sans rapport réel avec le dossier (homonyme, mot-clé trompeur) est ignoré.
+- 0 à 3 jalons par mois, 12 à 30 en tout ; un mois calme n'en a aucun.
+- "date" : AAAA-MM-JJ si les titres datent l'événement sans ambiguïté, sinon AAAA-MM. La date d'un titre est celle de sa publication, pas forcément celle de l'événement.
+- "texte" : le fait, en une phrase factuelle de 160 caractères au plus. "portee" : 140 caractères au plus, ce que ça change dans la dynamique du dossier ; "" si rien de sûr.
+- "titres" : les références [tN] des titres qui l'établissent, le plus explicite d'abord.
+- "majeur" : true pour les 3 à 6 tournants de la période sans lesquels on ne comprend pas la suite.
+- Ne reprends pas les jalons déjà enregistrés.
+Réponds uniquement en JSON, sans texte autour : {"jalons":[{"date":"2025-03-11","texte":"…","portee":"…","titres":["t12","t15"],"majeur":false}]}`;
+  const message = `## Jalons déjà enregistrés
+${connus.length ? connus.map(ligneJalon).join('\n') : '(aucun)'}
+
+# Titres de presse, mois par mois
+${blocs.join('\n\n')}`;
+  return { systeme, message, refs };
+}
+
+/** Jalons lisibles, avec le lien du premier titre cité ; null si la réponse est illisible. */
+export function lireReponseRattrapage(texte: string, prompt: PromptRattrapage): JalonRattrape[] | null {
+  const liste = lireListeJson(texte, 'jalons');
+  if (!liste) return null;
+  const sortie: JalonRattrape[] = [];
+  for (const j of liste) {
+    const date = chaine(j.date, 10);
+    const t = chaine(j.texte, 300);
+    if (!DATE_JALON.test(date) || t.length < 3) continue;
+    const cites = (Array.isArray(j.titres) ? j.titres : []).map((r) => (typeof r === 'string' ? prompt.refs.get(r.trim()) : undefined)).filter(Boolean) as TitreRattrapage[];
+    // Un jalon qui ne cite aucun titre connu n'est pas ancré : écarté.
+    if (!cites.length) continue;
+    sortie.push({ date, texte: t, portee: chaine(j.portee, 300), majeur: j.majeur === true, lien: cites[0]?.lien ?? null });
+  }
+  return sortie.slice(0, 40);
+}
+
 /** « Ça rappelle… » : précédents d'un sujet, et sa place dans la chronologie des grands dossiers. */
 export function promptPrecedents(options: {
   titre: string;

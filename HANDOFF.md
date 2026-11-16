@@ -14,21 +14,14 @@ s'arrête vers fin 2024, la veille commence en novembre 2026 : rien entre les de
 ou une autre source ; pas d'API Wikipédia, décision antérieure). À juger avec MOH : dates de
 l'historique de l'Ukraine, « majeur », et si 4 jalons/jour c'est trop.
 
-**Import Bpifrance par Claude in Chrome (16/11, nuit) : en cours, interrompu par la limite d'usage.**
-Méthode qui marche : onglet lelab (Chrome de MOH) ouvre le site par un clic (`window.open`), les PDF
-passent par `postMessage`, l'onglet du site les dépose un à un (`/api/risques`, lien = URL du PDF).
-Environ 90 s par fiche. Lot d'essai : Ukraine OK (notes OCDE/S&P/Moody's/Fitch, juillet 2025,
-4 points bien reformulés, gemini-3.6-flash) ; Chine, États-Unis, Turquie, Algérie en file au moment
-de l'arrêt. Reprendre : vérifier `/api/risques`, puis envoyer les 74 autres (liens dans
-`fiches-bpifrance.html`).
-
-**Import des fiches Bpifrance (16/11, nuit) : dépôt multiple déployé** (Worker `0aef1b4e`, accord de MOH ; `/sources` 200, API 401 sans session, bundle avec « Déposer des fiches risque »).
-MOH a autorisé l'import (exception notée dans CLAUDE.md). lelab.bpifrance.fr bloque tout
-téléchargement hors navigateur (403 CloudFront, y compris depuis le Worker) : pas de contournement.
-Donc MOH télécharge lui-même les 79 PDF via `fiches-bpifrance.html` (racine du dépôt, non suivi par
-git, liens relevés le 16/11 ; pas de fiche Russie ni Irak), puis les dépose tous d'un coup (Sources,
-« Déposer des fiches risque (PDF) » : une à une, pause 4 s, une minute d'attente sur 429/503).
-À faire : suivre le premier lot (5 fiches d'abord) et juger l'extraction.
+**Fiches Bpifrance importées : 79/79 en prod (16/11, nuit).** Par Claude in Chrome (Chrome de MOH,
+autorisé par lui) : onglet lelab ouvre le site d'un clic, PDF passés par `postMessage`, déposés via
+`/api/risques` (lien = URL du PDF), 3 en parallèle. 6 échecs « réponse illisible » (sortie tronquée à
+2 048 tokens), corrigés (Worker `5c165e3f` : budget 8 192, JSON toléré) puis relancés avec succès.
+Toutes les fiches ont notes, date et ≥ 3 points. Pas de fiche Russie ni Irak chez Bpifrance.
+Les fiches datent de 2024 à 2026 : refaire l'import dans quelques mois (`fiches-bpifrance.html`,
+non suivi, liens à relever de nouveau). À faire : « Refaire » L'essentiel d'un grand dossier
+(Ukraine, Chine–USA) et juger la rubrique « Face au risque pays » ; lire le briefing de demain.
 
 **Fiches de risque pays (16/11, nuit, fin) : déployées et poussées** (Worker `9cd604f4`, avec
 l'accord de MOH ; table `risques_pays` en prod, `/sources` et `/grands-dossiers/f-ukraine` 200,
@@ -152,7 +145,7 @@ Hors du dossier `worker`, les commandes wrangler demandent `--name veille-geopo`
 
 - **En ligne : https://veille-geopo.moh-geopo.workers.dev** (sous-domaine `moh-geopo` du compte
   Cloudflare). D1 `veille` (WEUR, id dans `worker/wrangler.jsonc`), migrations 0001 à 0006
-  appliquées. Worker `0aef1b4e` (16/11 nuit, dépôt multiple des fiches risque), migrations jusqu'à 0013, `main` poussée. **0 dossier, 0 note** au 15/11 au soir.
+  appliquées. Worker `5c165e3f` (16/11 nuit, 79 fiches risque Bpifrance), migrations jusqu'à 0013, `main` poussée. **0 dossier, 0 note** au 15/11 au soir.
 - Dépôt privé **momow-cloud/veille-geopo** (compte `gh` : momow-cloud), `main` poussée.
 - Secrets Worker : `APP_PASSPHRASE`, `SESSION_SECRET`, `INGEST_TOKEN`, `MCP_TOKEN`. `GEMINI_API_KEY`. Secrets
   GitHub : `VEILLE_API_URL`, `VEILLE_INGEST_TOKEN`, `GEMINI_API_KEY`. `SESSION_SECRET` et `INGEST_TOKEN` générés par Claude sans affichage :
