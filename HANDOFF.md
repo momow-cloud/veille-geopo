@@ -6,13 +6,13 @@
 
 ## Prochaine étape
 
-**Chronologies remplies automatiquement (16/11, nuit) : committé, PAS déployé ni poussé** (attend
-l'accord de MOH). Il faut les deux : `npm run deployer` (route `/api/ingest/jalons/histoire`) **puis**
-pousser `main` (le collecteur tourne depuis GitHub). Ensuite lancer « Collecte » à la main
-(Actions > Collecte > Run workflow) et lire « Historique à remplir » dans les logs : 2 dossiers par
-passage, les 11 en ~12 h. Puis juger avec MOH les propositions de l'Ukraine (dates justes ?
-« majeur » bien posé ?) et le nombre de jalons « veille » par jour (si trop bavard : remettre
-deux au plus dans `promptJalons`).
+**Chronologies remplies automatiquement (16/11, nuit) : en prod** (Worker `cc584f91`, `main`
+poussée, accord de MOH). Collecte lancée à la main, vue dans les logs : passage du jour 4 jalons
+(Hormuz, 3e porte-avions, puces, OIF/RDC) ; historique Ukraine 16, Gaza 13, Iran 13 (« à vérifier »).
+Les 8 autres dossiers se remplissent seuls, 2 par collecte. **Trou connu** : la mémoire de Gemini
+s'arrête vers fin 2024, la veille commence en novembre 2026 : rien entre les deux (à combler par MOH
+ou une autre source ; pas d'API Wikipédia, décision antérieure). À juger avec MOH : dates de
+l'historique de l'Ukraine, « majeur », et si 4 jalons/jour c'est trop.
 
 **Import Bpifrance par Claude in Chrome (16/11, nuit) : en cours, interrompu par la limite d'usage.**
 Méthode qui marche : onglet lelab (Chrome de MOH) ouvre le site par un clic (`window.open`), les PDF
@@ -181,6 +181,9 @@ Hors du dossier `worker`, les commandes wrangler demandent `--name veille-geopo`
 > `POST /api/ingest/jalons/histoire` (« à vérifier ») ; réponse vide = marqué fait, illisible = réessayé.
 > `CRITERES_JALON` élargis (escalade, négociation, sommet qui engage), trois au plus par dossier,
 > passage toutes les 11 h au lieu de 20. 147 tests verts, typecheck propre. README mis à jour.
+> 1re collecte en prod coupée à 10 min (requête Gemini pendue sur Gaza) : délai de 90 s par
+> requête (`fetch` avec `AbortSignal.timeout`), passage du jour d'abord, historique dans un budget de
+> 4 min. 2e collecte : tout passé.
 
 > **16 novembre 2026 (nuit, fin) — fiches de risque pays.** Idée de MOH : récupérer les analyses
 > risque pays de Bpifrance (PDF par pays). Le scraping est exclu par les règles du projet : c'est donc
