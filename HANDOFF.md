@@ -6,6 +6,14 @@
 
 ## Prochaine étape
 
+**Import Bpifrance par Claude in Chrome (16/11, nuit) : en cours, interrompu par la limite d'usage.**
+Méthode qui marche : onglet lelab (Chrome de MOH) ouvre le site par un clic (`window.open`), les PDF
+passent par `postMessage`, l'onglet du site les dépose un à un (`/api/risques`, lien = URL du PDF).
+Environ 90 s par fiche. Lot d'essai : Ukraine OK (notes OCDE/S&P/Moody's/Fitch, juillet 2025,
+4 points bien reformulés, gemini-3.6-flash) ; Chine, États-Unis, Turquie, Algérie en file au moment
+de l'arrêt. Reprendre : vérifier `/api/risques`, puis envoyer les 74 autres (liens dans
+`fiches-bpifrance.html`).
+
 **Import des fiches Bpifrance (16/11, nuit) : dépôt multiple déployé** (Worker `0aef1b4e`, accord de MOH ; `/sources` 200, API 401 sans session, bundle avec « Déposer des fiches risque »).
 MOH a autorisé l'import (exception notée dans CLAUDE.md). lelab.bpifrance.fr bloque tout
 téléchargement hors navigateur (403 CloudFront, y compris depuis le Worker) : pas de contournement.
