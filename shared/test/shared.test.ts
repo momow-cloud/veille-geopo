@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  lienArchive,
   lireReponseTraduction,
   promptTraduction,
   appelerGemini,
@@ -433,5 +434,13 @@ describe('profondeur historique', async () => {
     expect(jalons).toEqual([{ front: 'f-ukraine', sujetId: 'su1', date: '2026-11-14', texte: 'Trêve signée', portee: 'Première' }]);
     expect(lireReponseJalons('pas de json', prompt)).toBeNull();
     expect(lireReponsePropositions('{"jalons":[{"date":"2014","texte":"Crimée annexée"},{"date":"?","texte":"x"}]}')).toEqual([{ date: '2014', texte: 'Crimée annexée', portee: '', majeur: false }]);
+  });
+});
+
+describe('lienArchive', () => {
+  it('pointe vers le dernier instantané archive.ph, URL d’origine intacte', () => {
+    expect(lienArchive('https://www.lemonde.fr/international/article/2026/11/16/x.html?a=1')).toBe(
+      'https://archive.ph/newest/https://www.lemonde.fr/international/article/2026/11/16/x.html?a=1',
+    );
   });
 });

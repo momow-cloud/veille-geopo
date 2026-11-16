@@ -343,6 +343,7 @@ describe('MCP', () => {
     const r = (await (await rpc({ jsonrpc: '2.0', id: 3, method: 'tools/call', params: { name: 'rechercher_articles', arguments: { requete: 'sahel' } } })).json()) as any;
     expect(r.result.structuredContent.articles).toHaveLength(1);
     expect(r.result.structuredContent.articles[0]).toMatchObject({ source: 'RFI', url: 'https://rfi.fr/a2' });
+    expect(r.result.structuredContent.articles[0].archive).toBeUndefined(); // source gratuite : pas de lien archivé
 
     const ajout = (await (await rpc({
       jsonrpc: '2.0', id: 4, method: 'tools/call',

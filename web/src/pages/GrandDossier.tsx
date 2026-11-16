@@ -11,6 +11,7 @@
  */
 import type { JalonEntrant } from '@veille/shared';
 import { frontParId } from '@veille/shared/catalogue';
+import { lienArchive } from '@veille/shared/constantes';
 import { Bookmark, Check, Compass, Crosshair, Flame, History, Library, Lock, Pencil, Plus, RotateCw, Sparkles, Star, Trash2 } from 'lucide-react';
 import { useMemo, useState, type ReactNode } from 'react';
 import { Link, useLocation } from 'wouter';
@@ -352,6 +353,11 @@ function LigneLecture({ article }: { article: Article }) {
         {article.payant && <Lock size={11} aria-label="payant" />}
         <span aria-hidden>·</span>
         <span className="shrink-0">{libelleDate(article.publieLe.slice(0, 10))}</span>
+        {article.payant && (
+          <a href={lienArchive(article.url)} target="_blank" rel="noopener noreferrer" className="ml-auto shrink-0 font-semibold text-accent hover:underline" title="Lire la version archivée (archive.ph)">
+            archivé
+          </a>
+        )}
       </div>
       <a href={article.url} target="_blank" rel="noreferrer noopener" className="mt-0.5 block font-texte text-[0.96rem] leading-snug text-encre hover:underline">
         {article.titre}

@@ -1,6 +1,6 @@
 /** Carte d'article et actions associées (favori, note, ajout à une pièce). */
-import { LIBELLES_REGIONS, type Region } from '@veille/shared/constantes';
-import { Bookmark, FilePlus2, Languages, Layers, Lock, NotebookPen, Plus } from 'lucide-react';
+import { LIBELLES_REGIONS, lienArchive, type Region } from '@veille/shared/constantes';
+import { Archive, Bookmark, FilePlus2, Languages, Layers, Lock, NotebookPen, Plus } from 'lucide-react';
 import { useState } from 'react';
 import { heureDe, joursDepuis } from '@/lib/dates';
 import { useChargement } from '@/lib/hooks';
@@ -76,6 +76,18 @@ export function CarteArticle({ article, surChangement, compacte = false }: { art
           ))}
         </div>
         <div className="-mr-2 flex shrink-0">
+          {article.payant && (
+            <a
+              href={lienArchive(article.url)}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="bouton-icone text-accent"
+              aria-label="Lire la version archivée (archive.ph)"
+              title="Lire la version archivée (archive.ph)"
+            >
+              <Archive size={19} />
+            </a>
+          )}
           <button
             className={`bouton-icone ${traduits.actif ? 'text-accent' : ''}`}
             onClick={basculerTraduction}

@@ -10,7 +10,7 @@
  */
 import { Hono } from 'hono';
 import { z } from 'zod';
-import { dossierSchema, GRILLE_ANALYSE, LIBELLES_REGIONS, LIBELLES_THEMES, REGIONS, THEMES } from '@veille/shared';
+import { dossierSchema, GRILLE_ANALYSE, LIBELLES_REGIONS, LIBELLES_THEMES, lienArchive, REGIONS, THEMES } from '@veille/shared';
 import { FRONTS } from '@veille/shared/catalogue';
 import { bearerValide } from './auth.ts';
 import { listerArticles, type ArticleVue } from './db/articles.ts';
@@ -37,6 +37,8 @@ const articleCompact = (a: ArticleVue) => ({
   titre: a.titre,
   resume: a.resume || undefined,
   url: a.url,
+  // Source payante : version archivée à lire pour aller au-delà de l'extrait.
+  archive: a.payant ? lienArchive(a.url) : undefined,
   regions: a.regions,
   themes: a.themes,
   favori: a.favori || undefined,
@@ -46,6 +48,7 @@ export const OUTILS = {
   rechercher_articles: definir({
     description:
       "Cherche dans la base d'articles géopolitiques collectés (titres et chapôs, jamais le texte intégral). " +
+      'Pour une source payante, le champ archive donne la version archivée (archive.ph) à lire au besoin. ' +
       'Recherche plein texte insensible aux accents ; "guillemets" pour une expression exacte, -mot pour exclure. ' +
       `Régions : ${REGIONS.join(', ')}. Thèmes : ${THEMES.join(', ')}.`,
     entree: z.object({

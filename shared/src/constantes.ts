@@ -105,3 +105,12 @@ export const MODELE_ETAT = `## Faits acquis
 ## Questions ouvertes
 -
 `;
+
+/**
+ * Version archivée (archive.today) d'un article payant : le dernier instantané, ou la page qui
+ * propose d'en faire un. C'est un simple lien que MOH ouvre lui-même : l'outil ne va jamais
+ * chercher ni ne stocke le texte (règles « RSS seulement » et « jamais le texte intégral »).
+ */
+export function lienArchive(url: string): string {
+  return `https://archive.ph/newest/${url}`;
+}

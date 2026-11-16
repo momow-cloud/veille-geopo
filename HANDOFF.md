@@ -35,12 +35,16 @@ Desktop doit être rafraîchi pour voir les nouveaux champs de `creer_dossier`.
 juger la fiche (trop générique ? sources bien citées ?), régler `promptEssentiel` ; « Proposer
 les jalons antérieurs » pour voir si les grands moments marqués d'office tiennent.
 
+**Lien archive.ph sur les articles payants (16/11, nuit)** : commité, **à déployer**
+(`npm run deployer`, pas de migration) ; rafraîchir le connecteur `veille` pour le champ `archive`.
+
 **À vérifier quand l'occasion se présente** (ne pas en faire des chantiers) :
 - premiers vrais appels Gemini : « Proposer les jalons antérieurs » (Ukraine), « Ça rappelle… »
   (`h`), journal de collecte « Jalons depuis… » (`CRITERES_JALON`) ;
 - traduction `t` (qualité, quota lite) ; rattrapage réel du briefing un matin où le cron traîne ;
 - consommation totale du quota Gemini (tri, sujets, briefing, traduction, jalons, précédents) ;
 - PWA installée sur le téléphone (service worker jamais testé) ;
+- archive.ph : instantané trouvé pour les sources payantes (Nikkei, FT…) ou page « archiver » ;
 - avis de MOH sur l'accueil, le terminal adouci, la liste `FRONTS`, le catalogue (mots-clés trop
   larges : « Défense », « Commerce » ?), la vue « Écartés » (AP, cas limites), les fusions de
   sujets (Nvidia, Trump–Xi–Poutine, pape FR/EN) ;
@@ -77,6 +81,16 @@ Hors du dossier `worker`, les commandes wrangler demandent `--name veille-geopo`
 
 ## Journal
 
+> **16 novembre 2026 (nuit) — lien archive.ph sur les articles payants.** Demande de MOH :
+> passer par archive.md / archive.ph pour lire vraiment les articles payants. Choix (validé par
+> lui) : un **simple lien**, l'outil ne va rien chercher, les règles « RSS seulement » et
+> « jamais le texte intégral » tiennent. `lienArchive()` dans `shared/src/constantes.ts`
+> (`https://archive.ph/newest/<url>`). Partout où un article payant apparaît : icône d'archive
+> sur la carte mobile, bouton « Lire archivé » et touche `l` dans le terminal, « Archivé » dans le
+> suivi d'un sujet, lien dans les lectures d'un grand dossier et les articles d'une pièce, champ
+> `archive` dans `rechercher_articles` (MCP). 121 tests verts, typecheck propre ; vérifié en
+> local (terminal sombre, mobile clair, `l` ouvre la bonne URL). **Pas encore déployé.**
+
 > **16 novembre 2026 (soir) — thèse, indicateurs, grille.** MOH demande comment mieux comprendre
 > les grands dossiers et ne rien oublier ; il choisit « code d'abord ». Migration **0008** (dossiers :
 > `these`, `indicateurs` JSON, `front_id`). Un dossier se **rattache à un grand dossier** (select
@@ -107,12 +121,6 @@ Hors du dossier `worker`, les commandes wrangler demandent `--name veille-geopo`
 > et `POST /fronts/:id/essentiel`. Vérifié en local (8788, données d'essai retirées) : grand
 > écran sombre, téléphone clair, étoile, ouverture d'un sujet. Pas de clé Gemini en local : la
 > fiche réelle n'a pas été générée. 117 tests verts, typecheck propre. Déployé et poussé avec l'accord de MOH (Worker `6aa1ae9a`).
-
-> **15 novembre 2026 (soir) — bilan et HANDOFF remis au court.** MOH demande ce qui peut être
-> mieux. Constat vérifié par le MCP : 0 dossier, 0 note ; briefing du 15/11 correct mais
-> générique faute de dossiers. Conclusion : arrêter d'ajouter des fonctions, créer les dossiers,
-> puis construire la boucle de publication. « Prochaine étape » réduite à 3 actions + une liste
-> « à vérifier » ; l'ancienne version est en tête de `HANDOFF-archive.md`. Aucun code modifié.
 
 
 ## Décisions (et pourquoi)

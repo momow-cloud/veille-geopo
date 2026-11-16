@@ -1,6 +1,6 @@
 import type { PieceEntrante } from '@veille/shared';
-import { ACTIONS_ATELIER, LIBELLES_ACTIONS, STATUTS_PIECE, type ActionAtelier, type StatutPiece } from '@veille/shared/constantes';
-import { Check, ClipboardCopy, Download, Loader2, Lock, PenLine, Plus, Sparkles, Trash2, X } from 'lucide-react';
+import { ACTIONS_ATELIER, LIBELLES_ACTIONS, STATUTS_PIECE, lienArchive, type ActionAtelier, type StatutPiece } from '@veille/shared/constantes';
+import { Archive, Check, ClipboardCopy, Download, Loader2, Lock, PenLine, Plus, Sparkles, Trash2, X } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useLocation } from 'wouter';
 import { FeuilleNote } from '@/components/articles';
@@ -314,6 +314,11 @@ function EditeurPiece({ detail, recharger }: { detail: DetailPiece; recharger: (
                       </span>
                       <span className="block font-texte text-[0.92rem] leading-snug">{a.titre}</span>
                     </a>
+                    {a.payant && (
+                      <a href={lienArchive(a.url)} target="_blank" rel="noopener noreferrer" className="bouton-icone h-9 w-9 shrink-0 text-accent" aria-label="Lire la version archivée (archive.ph)" title="Lire la version archivée (archive.ph)">
+                        <Archive size={16} />
+                      </a>
+                    )}
                     <button className="bouton-icone h-9 w-9 shrink-0" onClick={() => retirerArticle(a.id)} aria-label="Retirer l’article">
                       <X size={16} />
                     </button>

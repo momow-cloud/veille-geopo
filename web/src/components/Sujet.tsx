@@ -2,6 +2,7 @@
  * Un sujet : le même événement suivi à travers plusieurs articles.
  * Chaque article ne montre que ce qu'il apporte de neuf ; les reprises sont repliées.
  */
+import { lienArchive } from '@veille/shared/constantes';
 import { ArrowLeft, ChevronRight, ExternalLink, History, Link2, RotateCw } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link } from 'wouter';
@@ -60,7 +61,7 @@ export function ChronologieSujet({ detail, courant }: { detail: DetailSujet; cou
                 <span className="font-semibold text-encre-2">{a.sourceNom}</span> · {depuis(a.publieLe)}
                 {a.id === fondateur?.id && ' · premier article'}
               </span>
-              <LienOriginal url={a.url} />
+              <LienOriginal url={a.url} payant={a.payant} />
             </div>
             <a href={a.url} target="_blank" rel="noopener noreferrer" className="mt-0.5 block text-[0.9rem] leading-snug text-encre hover:underline" title={traduits.de(a.id) ? a.titre : undefined}>
               {titre(a)}
@@ -97,7 +98,7 @@ export function ChronologieSujet({ detail, courant }: { detail: DetailSujet; cou
                     <span className="font-mono text-[0.66rem] text-encre-3 uppercase">{a.sourceNom} · </span>
                     {titre(a)}
                   </a>
-                  <LienOriginal url={a.url} />
+                  <LienOriginal url={a.url} payant={a.payant} />
                 </li>
               ))}
             </ul>
@@ -111,16 +112,26 @@ export function ChronologieSujet({ detail, courant }: { detail: DetailSujet; cou
 /**
  * « Voir l'original » : apparaît au survol de l'article (toujours visible sur écran tactile).
  */
-function LienOriginal({ url }: { url: string }) {
+function LienOriginal({ url, payant }: { url: string; payant: boolean }) {
+  const classe =
+    'flex shrink-0 items-center gap-1 rounded px-1.5 py-0.5 font-mono text-[0.64rem] font-semibold tracking-wider text-accent uppercase normal-nums hover:bg-accent-doux';
   return (
-    <a
-      href={url}
-      target="_blank"
-      rel="noopener noreferrer"
-      className="flex shrink-0 items-center gap-1 rounded px-1.5 py-0.5 font-mono text-[0.64rem] font-semibold tracking-wider text-accent uppercase normal-nums hover:bg-accent-doux focus-visible:opacity-100 [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:opacity-100"
-    >
-      Voir l’original <ExternalLink size={11} aria-hidden />
-    </a>
+    <span className="flex shrink-0 items-center">
+      {/* Payant : la version archivée reste visible, c'est elle qu'on lit. */}
+      {payant && (
+        <a href={lienArchive(url)} target="_blank" rel="noopener noreferrer" className={classe} title="Lire la version archivée (archive.ph)">
+          Archivé <ExternalLink size={11} aria-hidden />
+        </a>
+      )}
+      <a
+        href={url}
+        target="_blank"
+        rel="noopener noreferrer"
+        className={`${classe} focus-visible:opacity-100 [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:opacity-100`}
+      >
+        Voir l’original <ExternalLink size={11} aria-hidden />
+      </a>
+    </span>
   );
 }
 

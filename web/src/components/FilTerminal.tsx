@@ -4,8 +4,8 @@
  *   centre  : une ligne par sujet (j/k pour naviguer), avec ce qu'il y a de neuf
  *   droite  : le sujet sélectionné, ses articles (seul le neuf est montré), tes notes
  */
-import { LIBELLES_REGIONS, LIBELLES_THEMES, REGIONS, THEMES, type Region, type Theme } from '@veille/shared/constantes';
-import { Bookmark, ChevronRight, ExternalLink, Languages, Maximize2, Minimize2, PanelRightClose, PanelRightOpen, FilePlus2, Lock, NotebookPen, RotateCw, Search, X } from 'lucide-react';
+import { LIBELLES_REGIONS, LIBELLES_THEMES, REGIONS, THEMES, lienArchive, type Region, type Theme } from '@veille/shared/constantes';
+import { Archive, Bookmark, ChevronRight, ExternalLink, Languages, Maximize2, Minimize2, PanelRightClose, PanelRightOpen, FilePlus2, Lock, NotebookPen, RotateCw, Search, X } from 'lucide-react';
 import { Fragment, useEffect, useRef, useState } from 'react';
 import { useRaccourcis } from '@/lib/clavier';
 import { cleDuJour, depuis, heureDe, joursDepuis, libelleJour } from '@/lib/dates';
@@ -72,6 +72,7 @@ export function FilTerminal() {
     { touches: 'k', actif, action: () => deplacer(-1) },
     { touches: 'arrowup', actif, action: () => deplacer(-1) },
     { touches: 'o', actif, action: ouvrir },
+    { touches: 'l', actif: actif && !!article?.payant, action: () => article && window.open(lienArchive(article.url), '_blank', 'noopener,noreferrer') },
     { touches: 'enter', actif, action: () => (detailAgrandi ? reduireDetail() : montrerDetail(true)) },
     { touches: 'escape', actif: actif && detailAgrandi, action: reduireDetail },
     { touches: 'f', actif, action: () => article && void basculerFavori(article) },
@@ -415,6 +416,7 @@ function Detail({
       {!article.sujet && traduits.attente && <p className="mt-2 font-mono text-[0.68rem] text-encre-3">TRADUCTION…</p>}
       <div className="-ml-2 mt-3 flex flex-wrap gap-0.5">
         {bouton('o', 'Voir l’original', ExternalLink, () => window.open(article.url, '_blank', 'noopener,noreferrer'))}
+        {article.payant && bouton('l', 'Lire archivé', Archive, () => window.open(lienArchive(article.url), '_blank', 'noopener,noreferrer'))}
         {bouton('f', 'Favori', Bookmark, () => void basculerFavori(article), article.favori)}
         {bouton('n', 'Note', NotebookPen, () => actionFeuille('note'))}
         {bouton('a', 'Analyse', FilePlus2, () => actionFeuille('piece'))}

@@ -2,6 +2,12 @@
 
 > Notes sorties de HANDOFF.md, la plus récente en haut. Ne pas lire en entier : grep, puis sed.
 
+> **15 novembre 2026 (soir) — bilan et HANDOFF remis au court.** MOH demande ce qui peut être
+> mieux. Constat vérifié par le MCP : 0 dossier, 0 note ; briefing du 15/11 correct mais
+> générique faute de dossiers. Conclusion : arrêter d'ajouter des fonctions, créer les dossiers,
+> puis construire la boucle de publication. « Prochaine étape » réduite à 3 actions + une liste
+> « à vérifier » ; l'ancienne version est en tête de `HANDOFF-archive.md`. Aucun code modifié.
+
 > **15 novembre 2026 (nuit, très très tard) — profondeur historique.** Demande de MOH : mieux
 > comprendre l'actualité avec du temps long et des liens entre événements. Migration 0006
 > (`jalons`, `precedents`, `meta`). **Chronologie** de chaque grand dossier, page
