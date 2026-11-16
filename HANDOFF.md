@@ -6,9 +6,9 @@
 
 ## Prochaine étape
 
-**« Le fond » des grands dossiers (16/11, nuit) : codé, testé, PAS déployé.** À faire : avec
-l'accord de MOH, `npm run deployer` (applique la migration 0009 en prod) et pousser `main`. Puis
-sur l'Ukraine, « Construire le fond » (`f`) : juger les acteurs, les N.B. historiques (justes ?
+**« Le fond » des grands dossiers (16/11, nuit) : déployé et poussé** (Worker `8d49758f`, table
+`fonds` en prod, page 200, `POST /fronts/f-ukraine/fond` 401 sans session, bundle servi à jour).
+À faire : sur l'Ukraine, « Construire le fond » (`f`) : juger les acteurs, les N.B. historiques (justes ?
 assez anciens ? « (mémoire) » bien posé ?), régler `promptFond`. Rafraîchir le connecteur `veille`
 pour `lire_grand_dossier`. MOH remet ses propres dossiers à plus tard : le fond en tient lieu.
 
@@ -75,7 +75,7 @@ Hors du dossier `worker`, les commandes wrangler demandent `--name veille-geopo`
 
 - **En ligne : https://veille-geopo.moh-geopo.workers.dev** (sous-domaine `moh-geopo` du compte
   Cloudflare). D1 `veille` (WEUR, id dans `worker/wrangler.jsonc`), migrations 0001 à 0006
-  appliquées. Worker `279c7a62` (16/11 nuit), migrations jusqu'à 0008 (0009 `fonds` en local seulement), `main` poussée. **0 dossier, 0 note** au 15/11 au soir.
+  appliquées. Worker `8d49758f` (16/11 nuit), migrations jusqu'à 0009, `main` poussée. **0 dossier, 0 note** au 15/11 au soir.
 - Dépôt privé **momow-cloud/veille-geopo** (compte `gh` : momow-cloud), `main` poussée.
 - Secrets Worker : `APP_PASSPHRASE`, `SESSION_SECRET`, `INGEST_TOKEN`, `MCP_TOKEN`. `GEMINI_API_KEY`. Secrets
   GitHub : `VEILLE_API_URL`, `VEILLE_INGEST_TOKEN`, `GEMINI_API_KEY`. `SESSION_SECRET` et `INGEST_TOKEN` générés par Claude sans affichage :
@@ -105,7 +105,7 @@ Hors du dossier `worker`, les commandes wrangler demandent `--name veille-geopo`
 > dossier, touche `f`, « à refaire » à 30 j. Outil MCP **`lire_grand_dossier`** (fond, essentiel,
 > grands moments) pour que Claude s'en serve aussi. 126 tests verts, typecheck propre ; vérifié
 > en local (instance :8789, phrase générée ; fiche d'essai insérée puis retirée) : mobile clair,
-> grand écran sombre. Pas d'appel Gemini réel. **Pas encore déployé ni poussé.** Note : en local,
+> grand écran sombre. Pas d'appel Gemini réel. Déployé et poussé avec l'accord de MOH (Worker `8d49758f`). Note : en local,
 > un vieux service worker servait l'ancien bundle (désinscrit à la main).
 
 > **16 novembre 2026 (fin d'après-midi) : mesure du plafond de 350 articles du briefing.**
