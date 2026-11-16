@@ -6,9 +6,10 @@
 
 ## Prochaine étape
 
-**Page d'un grand dossier en onglets (17/11, nuit) : committée, pas déployée.** Déployer
-(`npm run deployer`) avec l'accord de MOH, puis lui faire juger la page sur l'Ukraine
-(onglets, risque pays compact, sources regroupées sous les puces de « L'essentiel »).
+**Page d'un grand dossier en onglets (17/11, nuit) : déployée et poussée** (Worker `f075afb7`,
+accord de MOH ; vue en prod sur `/grands-dossiers/f-ukraine/fond`, grand écran sombre). À faire
+juger par MOH sur l'Ukraine : onglets, risque pays compact, sources regroupées sous les puces de
+« L'essentiel » (on ne sait plus quelle phrase vient de quelle source : revenir en arrière s'il le veut).
 
 **Pour la reprise de MOH (préparé le 17/11 à 0 h) : ne plus rien ajouter, s'en servir.**
 Tout ce qui était en attente est en prod. Ordre décidé avec lui :
@@ -187,7 +188,7 @@ Hors du dossier `worker`, les commandes wrangler demandent `--name veille-geopo`
 
 - **En ligne : https://veille-geopo.moh-geopo.workers.dev** (sous-domaine `moh-geopo` du compte
   Cloudflare). D1 `veille` (WEUR, id dans `worker/wrangler.jsonc`), migrations 0001 à 0006
-  appliquées. Worker `d6b00247` (17/11, secours Workers AI ; contient aussi les pays voisins du risque), migrations jusqu’à 0014, `main` poussée. **0 dossier, 0 note** au 15/11 au soir.
+  appliquées. Worker `f075afb7` (17/11, page d'un grand dossier en onglets), migrations jusqu’à 0014, `main` poussée. **0 dossier, 0 note** au 15/11 au soir.
 - Dépôt privé **momow-cloud/veille-geopo** (compte `gh` : momow-cloud), `main` poussée.
 - Secrets Worker : `APP_PASSPHRASE`, `SESSION_SECRET`, `INGEST_TOKEN`, `MCP_TOKEN`. `GEMINI_API_KEY`. Secrets
   GitHub : `VEILLE_API_URL`, `VEILLE_INGEST_TOKEN`, `GEMINI_API_KEY`. `SESSION_SECRET` et `INGEST_TOKEN` générés par Claude sans affichage :
@@ -220,7 +221,7 @@ Hors du dossier `worker`, les commandes wrangler demandent `--name veille-geopo`
 > (`rendreMarkdown(…, { sourcesEnFin })`, sans doublon). Vu en local sur une copie des tables jalons,
 > risques, essentiels, fonds de prod : grand écran sombre et clair, mobile clair (les 4 onglets
 > tiennent en 375 px). Ukraine : 2 200 px sur Situation, 1 900 sur Chronologie. 160 tests verts,
-> typecheck propre. **Pas encore déployé.**
+> typecheck propre. Déployé ensuite (Worker `f075afb7`).
 
 > **17 novembre 2026 (nuit) — secours de Gemini.** MOH : « on est obligé de passer par Gemini ? ».
 > Quota constaté : 20 requêtes/jour par modèle flash. GitHub Models vérifié : fermé le 30/07/2026.
