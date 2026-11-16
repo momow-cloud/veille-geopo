@@ -22,8 +22,9 @@ de fonctions en trois jours sans retour d'usage. Priorité : **s'en servir avant
    semaine, ses dossiers et un angle à écrire ; suivi idée → brouillon → publié et rythme. Plus
    tard : utile / inutile sur les sorties IA pour régler les prompts sur des preuves.
 
-**Page d'un grand dossier enrichie (16/11) : pas encore déployée** (migration 0007 à appliquer
-en prod avec `npm run deployer`). Une fois en ligne : sur l'Ukraine, « Faire le point » (`e`) et
+**Page d'un grand dossier enrichie (16/11) : déployée et poussée** (Worker `6aa1ae9a`, migration
+0007 appliquée en prod : table `essentiels` et colonne `jalons.majeur` présentes ; la page répond
+200, le bundle servi contient « Les grands moments », l'API répond 401 sans session). À faire : sur l'Ukraine, « Faire le point » (`e`) et
 juger la fiche (trop générique ? sources bien citées ?), régler `promptEssentiel` ; « Proposer
 les jalons antérieurs » pour voir si les grands moments marqués d'office tiennent.
 
@@ -50,7 +51,7 @@ Hors du dossier `worker`, les commandes wrangler demandent `--name veille-geopo`
 
 - **En ligne : https://veille-geopo.moh-geopo.workers.dev** (sous-domaine `moh-geopo` du compte
   Cloudflare). D1 `veille` (WEUR, id dans `worker/wrangler.jsonc`), migrations 0001 à 0006
-  appliquées. Worker `e3a95c63`, `main` poussée. **0 dossier, 0 note** au 15/11 au soir.
+  appliquées. Worker `6aa1ae9a` (16/11), migrations jusqu'à 0007, `main` poussée. **0 dossier, 0 note** au 15/11 au soir.
 - Dépôt privé **momow-cloud/veille-geopo** (compte `gh` : momow-cloud), `main` poussée.
 - Secrets Worker : `APP_PASSPHRASE`, `SESSION_SECRET`, `INGEST_TOKEN`, `MCP_TOKEN`. `GEMINI_API_KEY`. Secrets
   GitHub : `VEILLE_API_URL`, `VEILLE_INGEST_TOKEN`, `GEMINI_API_KEY`. `SESSION_SECRET` et `INGEST_TOKEN` générés par Claude sans affichage :
@@ -81,7 +82,7 @@ Hors du dossier `worker`, les commandes wrangler demandent `--name veille-geopo`
 > les articles passent dans une colonne à droite. Migration 0007, routes `GET /fronts/:id/page`
 > et `POST /fronts/:id/essentiel`. Vérifié en local (8788, données d'essai retirées) : grand
 > écran sombre, téléphone clair, étoile, ouverture d'un sujet. Pas de clé Gemini en local : la
-> fiche réelle n'a pas été générée. 117 tests verts, typecheck propre. **Pas déployé.**
+> fiche réelle n'a pas été générée. 117 tests verts, typecheck propre. Déployé et poussé avec l'accord de MOH (Worker `6aa1ae9a`).
 
 > **15 novembre 2026 (soir) — bilan et HANDOFF remis au court.** MOH demande ce qui peut être
 > mieux. Constat vérifié par le MCP : 0 dossier, 0 note ; briefing du 15/11 correct mais
