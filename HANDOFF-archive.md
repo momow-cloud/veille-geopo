@@ -1,5 +1,15 @@
 # HANDOFF — archive du journal
 
+> **16 novembre 2026 (soir, suite) — rythme de publication dans l'atelier.** MOH : « continue à
+> améliorer le site ». Première brique de la boucle de publication (le but du produit) : migration
+> **0010** (`publie_le` jour AAAA-MM-JJ posé par le Worker au passage à « publie », gardé ensuite,
+> corrigeable, effacé si on revient en arrière ; `lien` http(s) seulement, 400 sinon). Bandeau
+> « Rythme » en tête de l'atelier (`web/src/lib/rythme.ts`, pur et testé : 12 semaines du lundi,
+> série que la semaine en cours ne casse pas, dernière publication, 30 j, rappel de la pièce la plus
+> avancée) ; dans une pièce publiée, champs « Publiée le » et « Lien » ; lien ↗ sur la carte.
+> 134 tests verts, typecheck propre ; vérifié en local (instance d'essai :8789, phrase générée,
+> pièces [ESSAI] supprimées) : grand écran sombre, mobile clair. Déployé : Worker `cb698dbd`.
+
 > **16 novembre 2026 (soir) — onglet Carte : les grands dossiers sur un globe.** MOH a vu un
 > globe dans une vidéo X (site d'emploi « Piston ») et le voulait dans le terminal. Site
 > introuvable, donc REA (morluto/rea, MCP de rétro-ingénierie) n'a pas pu l'inspecter ; d'après

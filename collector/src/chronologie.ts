@@ -6,7 +6,7 @@
  *   npm run jalons -- --a-sec     → affiche les jalons proposés sans rien enregistrer
  *   npm run jalons -- --forcer    → passe même si le dernier passage date de moins de 20 h
  */
-import { appelerGemini, derniereErreurJson, lireModeles, lireReponseJalons, promptJalons } from '@veille/shared';
+import { appelerGemini, SECOND_TOUR_COLLECTEUR_MS, derniereErreurJson, lireModeles, lireReponseJalons, promptJalons } from '@veille/shared';
 import { configDepuisEnv, envoyerJalons, lireContexteJalons, lireContexteSujets } from './api.ts';
 import { debutFenetre, HEURES_MAX, planifierJalons, raisonDeSauterJalons } from './jalons.ts';
 
@@ -37,6 +37,7 @@ if (fronts.length) {
   let reponse: Awaited<ReturnType<typeof appelerGemini>>;
   try {
     reponse = await appelerGemini({
+      secondTourApresMs: SECOND_TOUR_COLLECTEUR_MS,
       cle,
       modeles: lireModeles(process.env.GEMINI_MODELS),
       systeme: prompt.systeme,

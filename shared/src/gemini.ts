@@ -3,7 +3,8 @@
  *
  * Les quotas du palier gratuit ne sont pas publiés et changent souvent : on
  * essaie donc une liste de modèles dans l'ordre, et on passe au suivant si
- * l'un est saturé (429), indisponible (5xx) ou retiré (404).
+ * l'un est saturé (429), indisponible (5xx) ou retiré (404). Le collecteur peut
+ * demander un second tour après une pause (pics de 503 passagers).
  */
 
 export interface OptionsGemini {
@@ -16,8 +17,16 @@ export interface OptionsGemini {
   maxSortie?: number;
   /** Demande une réponse JSON brute (sans bloc de code autour). */
   json?: boolean;
+  /**
+   * Second tour sur toute la liste après cette pause (ms) si tous les modèles ont échoué
+   * pour une cause passagère (429, 5xx, réseau, réponse vide). Pour le collecteur
+   * (Actions) seulement : dans le Worker, l'utilisateur attend la réponse.
+   */
+  secondTourApresMs?: number;
   /** Injection de fetch pour les tests. */
   fetch?: typeof fetch;
+  /** Injection de l'attente pour les tests. */
+  attendre?: (ms: number) => Promise<void>;
 }
 
 export interface ReponseGemini {
@@ -55,8 +64,25 @@ interface CorpsReponse {
 }
 
 export async function appelerGemini(options: OptionsGemini): Promise<ReponseGemini> {
-  const faireFetch = options.fetch ?? fetch;
   const tentatives: string[] = [];
+  const premier = await unTour(options, tentatives, '');
+  if (premier.reponse) return premier.reponse;
+  if (!premier.definitif && options.secondTourApresMs != null) {
+    const attendre = options.attendre ?? ((ms: number) => new Promise<void>((r) => setTimeout(r, ms)));
+    await attendre(options.secondTourApresMs);
+    const second = await unTour(options, tentatives, '2e tour, ');
+    if (second.reponse) return second.reponse;
+  }
+  throw new ErreurGemini(`Aucun modèle Gemini n'a répondu. ${tentatives.join(' | ')}`, tentatives);
+}
+
+/** Un passage sur la liste des modèles. `definitif` : clé invalide ou requête mal formée, inutile de réessayer. */
+async function unTour(
+  options: OptionsGemini,
+  tentatives: string[],
+  prefixe: string,
+): Promise<{ reponse?: ReponseGemini; definitif: boolean }> {
+  const faireFetch = options.fetch ?? fetch;
   for (const modele of options.modeles) {
     const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(modele)}:generateContent`;
     let reponse: Response;
@@ -75,14 +101,14 @@ export async function appelerGemini(options: OptionsGemini): Promise<ReponseGemi
         }),
       });
     } catch (e) {
-      tentatives.push(`${modele} : réseau (${(e as Error).message})`);
+      tentatives.push(`${prefixe}${modele} : réseau (${(e as Error).message})`);
       continue;
     }
     const corps = (await reponse.json().catch(() => ({}))) as CorpsReponse;
     if (!reponse.ok) {
-      tentatives.push(`${modele} : HTTP ${reponse.status} ${corps.error?.message ?? ''}`.trim());
+      tentatives.push(`${prefixe}${modele} : HTTP ${reponse.status} ${corps.error?.message ?? ''}`.trim());
       // Clé invalide ou requête mal formée : inutile d'essayer d'autres modèles.
-      if (reponse.status === 400 || reponse.status === 401 || reponse.status === 403) break;
+      if (reponse.status === 400 || reponse.status === 401 || reponse.status === 403) return { definitif: true };
       continue;
     }
     const texte = (corps.candidates?.[0]?.content?.parts ?? [])
@@ -90,19 +116,25 @@ export async function appelerGemini(options: OptionsGemini): Promise<ReponseGemi
       .join('')
       .trim();
     if (!texte) {
-      tentatives.push(`${modele} : réponse vide (${corps.candidates?.[0]?.finishReason ?? 'inconnu'})`);
+      tentatives.push(`${prefixe}${modele} : réponse vide (${corps.candidates?.[0]?.finishReason ?? 'inconnu'})`);
       continue;
     }
     const fin = corps.candidates?.[0]?.finishReason;
     const usage = corps.usageMetadata;
     return {
-      texte,
-      modele,
-      ...(fin ? { fin } : {}),
-      ...(usage?.promptTokenCount != null
-        ? { jetons: { entree: usage.promptTokenCount, sortie: usage.candidatesTokenCount ?? 0 } }
-        : {}),
+      definitif: false,
+      reponse: {
+        texte,
+        modele,
+        ...(fin ? { fin } : {}),
+        ...(usage?.promptTokenCount != null
+          ? { jetons: { entree: usage.promptTokenCount, sortie: usage.candidatesTokenCount ?? 0 } }
+          : {}),
+      },
     };
   }
-  throw new ErreurGemini(`Aucun modèle Gemini n'a répondu. ${tentatives.join(' | ')}`, tentatives);
+  return { definitif: false };
 }
+
+/** Pause avant le second tour dans le collecteur : les 503 « high demand » durent souvent moins d'une minute. */
+export const SECOND_TOUR_COLLECTEUR_MS = 60_000;

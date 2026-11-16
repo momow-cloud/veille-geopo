@@ -6,6 +6,10 @@
 
 ## Prochaine étape
 
+**Collecteur plus résistant à Gemini (16/11, nuit) : commité, pas encore poussé.** Une fois poussé,
+lire dans les logs de collecte : « 2e tour » dans les erreurs, et sur un tri illisible la ligne
+« Réponse : … » pour voir ce que renvoie flash-lite (régler `promptTri` ou `lireReponseTri` dessus).
+
 **Rythme de publication (16/11, soir, suite) : déployé et poussé** (Worker `cb698dbd`, avec
 l'accord de MOH ; migration 0010 en prod : colonnes `pieces.publie_le` et `pieces.lien` présentes ;
 `/atelier` 200, API 401 sans session, bundle servi avec le bandeau « Rythme »).
@@ -107,7 +111,7 @@ Hors du dossier `worker`, les commandes wrangler demandent `--name veille-geopo`
 - **MCP branché** dans Claude Desktop (connecteur `veille`, URL `/mcp/<jeton>`), appel réel OK.
   `MCP_TOKEN` régénéré par Claude sans affichage, copié dans le presse-papiers de MOH.
 - Prod : 1re collecte 854 articles (40 sources, 0 échec), 1er briefing réel OK
-  (`gemini-3.6-flash`, 350 articles, 0 dossier ; celui du 15/11 est passé en `gemini-3.8-flash`). 139 tests verts au 16/11 (soir), typecheck propre.
+  (`gemini-3.6-flash`, 350 articles, 0 dossier ; celui du 15/11 est passé en `gemini-3.8-flash`). 142 tests verts au 16/11 (nuit), typecheck propre.
 - **Sujets en production** (migration 0002 appliquée, Worker redéployé) : 84 sujets à plusieurs
   articles au 14/11 au soir, 60 premiers apports écrits par Gemini (18 « rien de neuf »,
   4 fusions FR/EN). Correctifs du 14/11 (nuit, suite) en prod via la collecte. 85 tests
@@ -117,6 +121,16 @@ Hors du dossier `worker`, les commandes wrangler demandent `--name veille-geopo`
   et l'API GitHub en `curl --resolve api.github.com:443:<ip>` avec `gh auth token` (gh seul échoue).
 
 ## Journal
+
+> **16 novembre 2026 (nuit) — collecteur plus résistant aux pannes de Gemini.** Preuve dans les logs
+> Actions : collecte de 18 h 34, tous les modèles en **503 « high demand »** (apports sautés) et tri
+> « réponse illisible (479 caractères) » sans rien pour diagnostiquer. `appelerGemini` accepte
+> `secondTourApresMs` : si tout a échoué pour une cause passagère (429, 5xx, réseau, réponse vide),
+> une pause puis un second tour sur la liste ; jamais après 400/401/403. Le collecteur (tri, apports,
+> briefing, jalons) attend `SECOND_TOUR_COLLECTEUR_MS` = 60 s ; le Worker n'en use pas. `lireReponseTri`
+> tolère une liste nue, une clé renommée (seul tableau de l'objet) et des objets `{ref}` ; un tri
+> illisible affiche désormais les 500 premiers caractères. 142 tests verts, typecheck propre.
+> Rien à voir dans le navigateur. **Ne joue qu'une fois `main` poussée** (Actions lit `main`).
 
 > **16 novembre 2026 (soir, avis) — utile / inutile sur les sorties de l'IA.** Fin du point 3 de
 > la boucle. Composant `AvisIa` (👍 / 👎, motifs selon le verdict, commentaire ; second appui = retrait)
@@ -139,16 +153,6 @@ Hors du dossier `worker`, les commandes wrangler demandent `--name veille-geopo`
 > Outil MCP `lire_semaine`. 138 tests verts, typecheck propre ; vérifié en local (lecture d'essai
 > insérée dans D1 puis retirée) : grand écran clair, `g l`, touche `1` → idée ouverte, mobile sombre,
 > semaine passée. Pas d'appel Gemini réel (pas de clé en local). Déployé : Worker `807d4c7b`.
-
-> **16 novembre 2026 (soir, suite) — rythme de publication dans l'atelier.** MOH : « continue à
-> améliorer le site ». Première brique de la boucle de publication (le but du produit) : migration
-> **0010** (`publie_le` jour AAAA-MM-JJ posé par le Worker au passage à « publie », gardé ensuite,
-> corrigeable, effacé si on revient en arrière ; `lien` http(s) seulement, 400 sinon). Bandeau
-> « Rythme » en tête de l'atelier (`web/src/lib/rythme.ts`, pur et testé : 12 semaines du lundi,
-> série que la semaine en cours ne casse pas, dernière publication, 30 j, rappel de la pièce la plus
-> avancée) ; dans une pièce publiée, champs « Publiée le » et « Lien » ; lien ↗ sur la carte.
-> 134 tests verts, typecheck propre ; vérifié en local (instance d'essai :8789, phrase générée,
-> pièces [ESSAI] supprimées) : grand écran sombre, mobile clair. Déployé : Worker `cb698dbd`.
 
 ## Décisions (et pourquoi)
 

@@ -7,7 +7,7 @@
  *   npm run briefing -- --si-absent  → ne fait rien si le briefing du jour existe ou avant 6 h
  *                                      (rattrapage lancé après chaque collecte, voir creneau.ts)
  */
-import { appelerGemini, dateParis, lireModeles, promptBriefing, resoudreReferences, retirerSection } from '@veille/shared';
+import { appelerGemini, SECOND_TOUR_COLLECTEUR_MS, dateParis, lireModeles, promptBriefing, resoudreReferences, retirerSection } from '@veille/shared';
 import { configDepuisEnv, envoyerBriefing, lireContexte } from './api.ts';
 import { raisonDeSauter } from './creneau.ts';
 
@@ -50,6 +50,7 @@ if (ecartes > 0) {
 console.log(`Prompt : ${(prompt.systeme.length + prompt.message.length).toLocaleString('fr-FR')} caractères.`);
 
 const { texte, modele, jetons } = await appelerGemini({
+  secondTourApresMs: SECOND_TOUR_COLLECTEUR_MS,
   cle,
   modeles: lireModeles(process.env.GEMINI_MODELS),
   systeme: prompt.systeme,

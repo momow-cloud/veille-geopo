@@ -5,7 +5,7 @@
  *   npm run sujets                (VEILLE_API_URL, VEILLE_INGEST_TOKEN ; GEMINI_API_KEY facultatif)
  *   npm run sujets -- --a-sec     → affiche le plan et la réponse de Gemini sans rien enregistrer
  */
-import { appelerGemini, derniereErreurJson, lireModeles, lireReponseApports, lireReponseTri, promptApports, promptTri } from '@veille/shared';
+import { appelerGemini, SECOND_TOUR_COLLECTEUR_MS, derniereErreurJson, lireModeles, lireReponseApports, lireReponseTri, promptApports, promptTri } from '@veille/shared';
 import { configDepuisEnv, envoyerSujets, lireContexteSujets } from './api.ts';
 import { appliquerReponse, planifier, planifierTri, verdictsTri } from './sujets.ts';
 
@@ -29,6 +29,7 @@ if (planTri.aJuger.length && cle) {
   const prompt = promptTri(planTri.aJuger);
   try {
     const { texte, modele } = await appelerGemini({
+      secondTourApresMs: SECOND_TOUR_COLLECTEUR_MS,
       cle,
       modeles: [...MODELES_TRI, ...lireModeles(process.env.GEMINI_MODELS)],
       systeme: prompt.systeme,
@@ -39,7 +40,10 @@ if (planTri.aJuger.length && cle) {
     });
     ecartes = lireReponseTri(texte, prompt);
     if (ecartes) console.log(`Tri (${modele}) : ${planTri.aJuger.length} articles jugés, ${ecartes.size} hors champ.`);
-    else console.warn(`Tri : réponse illisible (${texte.length} caractères), reporté. ${derniereErreurJson ?? ''}`);
+    else
+      console.warn(
+        `Tri : réponse illisible (${texte.length} caractères), reporté. ${derniereErreurJson ?? ''}\n  Réponse : ${texte.slice(0, 500)}`,
+      );
     if (aSec && ecartes) for (const a of planTri.aJuger) if (ecartes.has(a.id)) console.log(`  ✗ ${a.titre}`);
   } catch (e) {
     console.warn(`Tri reporté (Gemini indisponible) : ${(e as Error).message}`);
@@ -63,6 +67,7 @@ if (plan.aEvaluer.length && cle) {
   const prompt = promptApports(plan.aEvaluer, plan.autres);
   try {
     const { texte, modele, fin } = await appelerGemini({
+      secondTourApresMs: SECOND_TOUR_COLLECTEUR_MS,
       cle,
       modeles: lireModeles(process.env.GEMINI_MODELS),
       systeme: prompt.systeme,

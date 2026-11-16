@@ -198,6 +198,33 @@ describe('appelerGemini', () => {
       appelerGemini({ cle: 'k', modeles: ['a', 'b'], systeme: 's', message: 'm', fetch: faux }),
     ).rejects.toThrow(/a : HTTP 403/);
   });
+  it('refait un tour après une pause si tous les modèles sont saturés', async () => {
+    let n = 0;
+    const pauses: number[] = [];
+    const faux: typeof fetch = async () =>
+      ++n <= 2
+        ? new Response('{"error":{"message":"high demand"}}', { status: 503 })
+        : new Response(JSON.stringify({ candidates: [{ content: { parts: [{ text: 'ok' }] } }] }));
+    const attendre = async (ms: number) => void pauses.push(ms);
+    const r = await appelerGemini({ cle: 'k', modeles: ['a', 'b'], systeme: 's', message: 'm', fetch: faux, secondTourApresMs: 60_000, attendre });
+    expect(r.modele).toBe('a');
+    expect(pauses).toEqual([60_000]);
+    expect(n).toBe(3);
+  });
+  it('sans second tour demandé, ou sur une clé invalide, pas de pause', async () => {
+    const pauses: number[] = [];
+    const attendre = async (ms: number) => void pauses.push(ms);
+    const sature: typeof fetch = async () => new Response('{}', { status: 503 });
+    await expect(appelerGemini({ cle: 'k', modeles: ['a'], systeme: 's', message: 'm', fetch: sature, attendre })).rejects.toThrow(/a : HTTP 503/);
+    const refuse: typeof fetch = async () => new Response('{}', { status: 403 });
+    await expect(
+      appelerGemini({ cle: 'k', modeles: ['a'], systeme: 's', message: 'm', fetch: refuse, secondTourApresMs: 1, attendre }),
+    ).rejects.toThrow(/a : HTTP 403/);
+    expect(pauses).toEqual([]);
+    await expect(
+      appelerGemini({ cle: 'k', modeles: ['a'], systeme: 's', message: 'm', fetch: sature, secondTourApresMs: 1, attendre }),
+    ).rejects.toThrow(/2e tour, a : HTTP 503/);
+  });
   it('remonte les tokens comptés par Gemini', async () => {
     const faux: typeof fetch = async () =>
       new Response(
@@ -387,6 +414,14 @@ describe('tri géopolitique', () => {
     const p = promptTri(articles);
     expect(lireReponseTri('pas de json', p)).toBeNull();
     expect(lireReponseTri('{"autre":1}', p)).toBeNull();
+    expect(lireReponseTri('{"a":["a1"],"b":["a2"]}', p)).toBeNull();
+  });
+  it('tolère une liste nue, une clé renommée ou des objets', () => {
+    const p = promptTri(articles);
+    const eurovision = new Set(['id-eurovision']);
+    expect(lireReponseTri('["a1"]', p)).toEqual(eurovision);
+    expect(lireReponseTri('{"horsChamp":["a1"]}', p)).toEqual(eurovision);
+    expect(lireReponseTri('{"hors_champ":[{"ref":"a1","raison":"concours"}]}', p)).toEqual(eurovision);
   });
 });
 

@@ -488,15 +488,33 @@ Réponds uniquement en JSON, sans texte autour : {"hors_champ":["a3","a17"]} —
 export function lireReponseTri(texte: string, prompt: PromptTri): Set<string> | null {
   const debut = texte.indexOf('{');
   const fin = texte.lastIndexOf('}');
-  if (debut < 0 || fin < debut) return null;
-  const json = analyserJson(texte.slice(debut, fin + 1)) as { hors_champ?: unknown } | undefined;
-  if (!json || !Array.isArray(json.hors_champ)) return null;
+  // Écarts tolérés : liste nue (["a3"]), clé renommée (horsChamp, ecartes…), objets ({"ref":"a3"}).
+  const crochet = texte.indexOf('[');
+  const listeNue = crochet >= 0 && (debut < 0 || crochet < debut);
+  const json = listeNue
+    ? analyserJson(texte.slice(crochet, texte.lastIndexOf(']') + 1))
+    : debut >= 0 && fin > debut
+      ? analyserJson(texte.slice(debut, fin + 1))
+      : undefined;
+  const liste = extraireListeTri(json);
+  if (!liste) return null;
   const ids = new Set<string>();
-  for (const ref of json.hors_champ) {
+  for (const element of liste) {
+    const ref = element && typeof element === 'object' ? (element as { ref?: unknown }).ref : element;
     const id = typeof ref === 'string' ? prompt.refs.get(ref.replace(/[[\]\s]/g, '')) : undefined;
     if (id) ids.add(id);
   }
   return ids;
+}
+
+/** La liste du tri : `hors_champ`, sinon l'unique tableau de l'objet, sinon la liste nue. */
+function extraireListeTri(json: unknown): unknown[] | null {
+  if (Array.isArray(json)) return json;
+  if (!json || typeof json !== 'object') return null;
+  const objet = json as Record<string, unknown>;
+  if (Array.isArray(objet.hors_champ)) return objet.hors_champ;
+  const tableaux = Object.values(objet).filter(Array.isArray);
+  return tableaux.length === 1 ? (tableaux[0] as unknown[]) : null;
 }
 
 // ── Traduction à la demande ─────────────────────────────────────────────
