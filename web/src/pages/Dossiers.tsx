@@ -1,14 +1,15 @@
 import type { DossierEntrant } from '@veille/shared';
 import { FRONTS } from '@veille/shared/catalogue';
 import { GRILLE_ANALYSE, MODELE_ETAT } from '@veille/shared/constantes';
-import { FolderKanban, Plus, Trash2 } from 'lucide-react';
-import { useState } from 'react';
-import { Link, useLocation } from 'wouter';
+import { ChevronLeft, ChevronRight, FolderKanban, Plus, Trash2 } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { Link, useLocation, useSearch } from 'wouter';
 import { FeuilleNote } from '@/components/articles';
 import { ListeArticles } from '@/components/ListeArticles';
 import { EnTete, Erreur, EtatVide, Feuille, IndicateurEnregistrement, Squelettes } from '@/components/ui';
 import { depuis } from '@/lib/dates';
 import { useAutoEnregistrement, useChargement } from '@/lib/hooks';
+import { BROUILLON_VIDE, type BrouillonDossier, brouillonEntame, composerEtat, dimensionsRemplies, ecrireBrouillon, lireBrouillon } from '@/lib/nouveauDossier';
 import { api } from '@/services/api';
 import type { Dossier } from '@/services/types';
 import { signaler, signalerErreur } from '@/stores';
@@ -19,6 +20,14 @@ const versMotsCles = (texte: string) =>
     .map((m) => m.trim())
     .filter((m) => m.length >= 2)
     .slice(0, 30);
+
+/** Aperçu sur une carte : les titres de section « ## Acteurs » deviennent « Acteurs : ». */
+const apercuEtat = (etat: string) =>
+  etat
+    .replace(/^#+\s*(.+)$/gm, '$1 :')
+    .replace(/^\s*[-*]\s*$/gm, '')
+    .replace(/\s+/g, ' ')
+    .trim();
 
 /** Un indicateur par ligne (8 au plus). */
 const versIndicateurs = (texte: string) =>
@@ -50,6 +59,14 @@ export function Dossiers() {
   const { donnees, chargement, erreur, recharger } = useChargement(() => api.dossiers(), []);
   const [creation, setCreation] = useState(false);
   const dossiers = donnees?.dossiers ?? [];
+  // « Nouveau dossier » de la palette ⌘K : /dossiers?nouveau ouvre la feuille.
+  const recherche = useSearch();
+  const [, aller] = useLocation();
+  useEffect(() => {
+    if (!new URLSearchParams(recherche).has('nouveau')) return;
+    setCreation(true);
+    aller('/dossiers', { replace: true });
+  }, [recherche, aller]);
 
   return (
     <>
@@ -86,7 +103,7 @@ export function Dossiers() {
                   <span className="shrink-0 text-xs text-encre-3">{d.actif ? `mis à jour ${depuis(d.majLe)}` : 'en pause'}</span>
                 </div>
                 {d.etat ? (
-                  <p className="mt-1 line-clamp-2 font-texte text-[0.94rem] text-encre-2">{d.etat}</p>
+                  <p className="mt-1 line-clamp-2 font-texte text-[0.94rem] text-encre-2">{apercuEtat(d.etat)}</p>
                 ) : (
                   <p className="mt-1 text-sm text-attention">État des lieux à rédiger</p>
                 )}
@@ -102,23 +119,62 @@ export function Dossiers() {
   );
 }
 
+const ETAPES = GRILLE_ANALYSE.length + 2;
+
+/**
+ * Création pas à pas : le sujet (un grand dossier pré-remplit titre et mots-clés), la grille une
+ * question à la fois (on peut passer), puis thèse et indicateurs. Brouillon gardé dans le navigateur.
+ */
 function FeuilleDossier({ fermer, surEnregistrement }: { fermer: () => void; surEnregistrement: () => void }) {
-  const [titre, setTitre] = useState('');
-  const [motsCles, setMotsCles] = useState('');
-  const [etat, setEtat] = useState(MODELE_ETAT);
-  const [frontId, setFrontId] = useState<string | null>(null);
+  const [initial] = useState(lireBrouillon);
+  const [b, setB] = useState<BrouillonDossier>(initial);
+  const [etape, setEtape] = useState(0);
+  const [envoi, setEnvoi] = useState(false);
   const [, aller] = useLocation();
+  useEffect(() => ecrireBrouillon(b), [b]);
+
+  const maj = (champs: Partial<BrouillonDossier>) => setB((x) => ({ ...x, ...champs }));
+  const sujetPret = Boolean(b.titre.trim()) && versMotsCles(b.motsCles).length > 0;
+  const dimension = etape >= 1 && etape <= GRILLE_ANALYSE.length ? GRILLE_ANALYSE[etape - 1] : null;
+  const derniere = etape === ETAPES - 1;
+
+  function choisirFront(id: string | null) {
+    const avant = FRONTS.find((f) => f.id === b.frontId);
+    const apres = FRONTS.find((f) => f.id === id);
+    const motsAvant = avant?.mots?.join(', ') ?? '';
+    maj({
+      frontId: id,
+      // On ne remplace que ce qui est vide ou venait du grand dossier précédent.
+      ...(apres && (!b.titre.trim() || b.titre === avant?.libelle) ? { titre: apres.libelle } : {}),
+      ...(apres && (!b.motsCles.trim() || b.motsCles === motsAvant) ? { motsCles: apres.mots?.join(', ') ?? '' } : {}),
+    });
+  }
 
   async function creer() {
+    if (!sujetPret || envoi) return;
+    setEnvoi(true);
     try {
-      const { dossier } = await api.creerDossier({ titre: titre.trim(), motsCles: versMotsCles(motsCles), etat, actif: true, frontId });
+      const { dossier } = await api.creerDossier({
+        titre: b.titre.trim(),
+        motsCles: versMotsCles(b.motsCles),
+        etat: composerEtat(b.reponses),
+        these: b.these.trim(),
+        indicateurs: versIndicateurs(b.indicateurs),
+        actif: true,
+        frontId: b.frontId,
+      });
+      ecrireBrouillon(null);
       surEnregistrement();
       fermer();
       aller(`/dossiers/${dossier.id}`);
     } catch (e) {
       signalerErreur(e);
+      setEnvoi(false);
     }
   }
+
+  const suivant = () => (derniere ? creer() : sujetPret && setEtape((e) => e + 1));
+  const reponse = dimension ? (b.reponses[dimension.id] ?? '') : '';
 
   return (
     <Feuille
@@ -126,32 +182,116 @@ function FeuilleDossier({ fermer, surEnregistrement }: { fermer: () => void; sur
       fermer={fermer}
       titre="Nouveau dossier"
       pied={
-        <button className="bouton bouton-plein w-full" disabled={!titre.trim() || versMotsCles(motsCles).length === 0} onClick={creer}>
-          Créer le dossier
-        </button>
+        <div className="flex gap-2">
+          {etape > 0 && (
+            <button className="bouton bouton-discret" onClick={() => setEtape((e) => e - 1)} aria-label="Étape précédente">
+              <ChevronLeft size={18} />
+            </button>
+          )}
+          {etape === 0 && (
+            <button className="bouton bouton-discret whitespace-nowrap" disabled={!sujetPret || envoi} onClick={creer} title="Créer sans passer par la grille">
+              Créer déjà
+            </button>
+          )}
+          <button className="bouton bouton-plein flex-1" disabled={!sujetPret || envoi} onClick={suivant}>
+            {derniere ? 'Créer le dossier' : etape === 0 ? 'La grille' : dimension && !reponse.trim() ? 'Passer' : 'Suivant'}
+            {!derniere && <ChevronRight size={18} />}
+          </button>
+        </div>
       }
     >
-      <label className="block">
-        <span className="etiquette">Titre</span>
-        <input className="champ mt-1" value={titre} onChange={(e) => setTitre(e.target.value)} placeholder="Ex. Mer Rouge et Bab el-Mandeb" />
-      </label>
-      <label className="mt-4 block">
-        <span className="etiquette">Mots-clés (séparés par des virgules)</span>
-        <input className="champ mt-1" value={motsCles} onChange={(e) => setMotsCles(e.target.value)} placeholder="houthis, mer Rouge, Bab el-Mandeb, Red Sea" />
-        <span className="mt-1 block text-xs text-encre-3">Français et anglais. Insensible aux accents. Un article correspond s’il contient au moins un mot-clé.</span>
-      </label>
-      <label className="mt-4 block">
-        <span className="etiquette">Ce que tu sais déjà</span>
-        <textarea
-          className="champ mt-1 min-h-32 font-texte"
-          value={etat}
-          onChange={(e) => setEtat(e.target.value)}
-          placeholder="Ta lecture actuelle en quelques lignes : acteurs, équilibre, ce que tu surveilles. Tu pourras la compléter plus tard."
-        />
-        <span className="mt-1 block text-xs text-encre-3">Ta thèse et tes indicateurs se remplissent ensuite, dans l’onglet « État des lieux ».</span>
-      </label>
-      <div className="mt-4">
-        <ChoixFront valeur={frontId} changer={setFrontId} />
+      <div
+        onKeyDown={(e) => {
+          if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) {
+            e.preventDefault();
+            suivant();
+          }
+        }}
+      >
+        <div className="mb-4 flex gap-1" aria-label={`Étape ${etape + 1} sur ${ETAPES}`} role="progressbar" aria-valuemin={1} aria-valuemax={ETAPES} aria-valuenow={etape + 1}>
+          {Array.from({ length: ETAPES }, (_, i) => {
+            const g = i >= 1 && i <= GRILLE_ANALYSE.length ? GRILLE_ANALYSE[i - 1] : null;
+            const rempli = i < etape || (g ? Boolean(b.reponses[g.id]?.trim()) : false);
+            return <span key={i} className={`h-1 flex-1 rounded-full ${i === etape ? 'bg-accent' : rempli ? 'bg-accent/45' : 'bg-trait'}`} />;
+          })}
+        </div>
+
+        {etape === 0 && (
+          <>
+            {brouillonEntame(initial) && (
+              <p className="mb-4 flex items-center justify-between gap-3 rounded-xl bg-surface-2 px-3 py-2 text-sm text-encre-2">
+                Brouillon repris.
+                <button
+                  className="font-semibold text-accent"
+                  onClick={() => {
+                    setB(BROUILLON_VIDE);
+                    ecrireBrouillon(null);
+                  }}
+                >
+                  Repartir de zéro
+                </button>
+              </p>
+            )}
+            <ChoixFront valeur={b.frontId} changer={choisirFront} />
+            <label className="mt-4 block">
+              <span className="etiquette">Titre</span>
+              <input className="champ mt-1" value={b.titre} onChange={(e) => maj({ titre: e.target.value })} placeholder="Ex. Ukraine : négociations" />
+              {b.frontId && <span className="mt-1 block text-xs text-encre-3">Resserre-le sur ce que tu suis vraiment, pas tout le grand dossier.</span>}
+            </label>
+            <label className="mt-4 block">
+              <span className="etiquette">Mots-clés (séparés par des virgules)</span>
+              <textarea className="champ mt-1 min-h-20" value={b.motsCles} onChange={(e) => maj({ motsCles: e.target.value })} placeholder="houthis, mer Rouge, Bab el-Mandeb, Red Sea" />
+              <span className="mt-1 block text-xs text-encre-3">
+                Français et anglais, sans accents requis. Un mot seul vaut pour ses dérivés (« ukrain ») ; entre guillemets, mot exact.
+              </span>
+            </label>
+          </>
+        )}
+
+        {dimension && (
+          <label className="block" key={dimension.id}>
+            <span className="etiquette">
+              {dimension.libelle} · {etape}/{GRILLE_ANALYSE.length}
+            </span>
+            <span className="mt-1 block text-[0.95rem] text-encre-2">{dimension.question}</span>
+            <textarea
+              autoFocus
+              className="champ mt-3 min-h-44 font-texte text-[1.02rem] leading-relaxed"
+              value={reponse}
+              onChange={(e) => maj({ reponses: { ...b.reponses, [dimension.id]: e.target.value } })}
+              placeholder="Ta lecture, en quelques lignes. Rien à dire : passe, la section n’apparaîtra pas."
+            />
+            <span className="mt-1 hidden text-xs text-encre-3 lg:block">⌘ Entrée : question suivante</span>
+          </label>
+        )}
+
+        {derniere && (
+          <>
+            <label className="block">
+              <span className="etiquette">Ta thèse</span>
+              <textarea
+                autoFocus
+                className="champ mt-1 min-h-28 font-texte leading-relaxed"
+                value={b.these}
+                onChange={(e) => maj({ these: e.target.value.slice(0, 2000) })}
+                placeholder="Ta lecture provisoire, en 2 à 5 lignes. Elle doit pouvoir se révéler fausse."
+              />
+            </label>
+            <label className="mt-4 block">
+              <span className="etiquette">Ce qui te ferait changer d’avis</span>
+              <textarea
+                className="champ mt-1 min-h-28 font-texte leading-relaxed"
+                value={b.indicateurs}
+                onChange={(e) => maj({ indicateurs: e.target.value })}
+                placeholder={'Un indicateur observable par ligne (3 à 5), ex. :\nLa Russie accepte une force européenne au sol'}
+              />
+              <span className="mt-1 block text-xs text-encre-3">Le briefing les signale d’un ⚑ quand un fait du jour les touche.</span>
+            </label>
+            <p className="mt-4 text-sm text-encre-3">
+              État des lieux : {dimensionsRemplies(b.reponses)} dimension(s) sur {GRILLE_ANALYSE.length}. Tout se complète ensuite dans « État des lieux ».
+            </p>
+          </>
+        )}
       </div>
     </Feuille>
   );

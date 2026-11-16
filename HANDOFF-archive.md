@@ -1,5 +1,17 @@
 # HANDOFF — archive du journal
 
+> **16 novembre 2026 (soir, fin) — lecture de la semaine.** Suite de la boucle de publication.
+> Écran `/semaine` (`g l`, palette, colonne de gauche, accueil, lien depuis le bandeau « Rythme »
+> quand la semaine n'est pas tenue). `POST /hebdo` : 45 affaires les plus couvertes des 7 derniers
+> jours + 15 analyses de fond, dossiers actifs, pièces en cours, titres publiés sur 90 j →
+> `promptHebdo` (relier, signaux faibles, ce que les sources ne disent pas, delta dossiers et pièces,
+> 3 angles en bloc JSON final) ; `lireReponseHebdo` sépare lecture et angles (JSON cassé : la lecture
+> reste). Migration **0011** (`hebdos`, clé = lundi, heure de Paris ; refaire remplace).
+> `POST /hebdo/:semaine/angles/:n/piece` crée l'idée (titre, thèse, articles) une seule fois.
+> Outil MCP `lire_semaine`. 138 tests verts, typecheck propre ; vérifié en local (lecture d'essai
+> insérée dans D1 puis retirée) : grand écran clair, `g l`, touche `1` → idée ouverte, mobile sombre,
+> semaine passée. Pas d'appel Gemini réel (pas de clé en local). Déployé : Worker `807d4c7b`.
+
 > **16 novembre 2026 (soir, suite) — rythme de publication dans l'atelier.** MOH : « continue à
 > améliorer le site ». Première brique de la boucle de publication (le but du produit) : migration
 > **0010** (`publie_le` jour AAAA-MM-JJ posé par le Worker au passage à « publie », gardé ensuite,

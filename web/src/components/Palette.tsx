@@ -83,6 +83,7 @@ function PaletteOuverte({ fermer, ouvrirAide }: { fermer: () => void; ouvrirAide
       { id: 'nav-fil', groupe: 'Aller à', libelle: 'Fil', raccourci: 'g f', action: () => aller('/fil') },
       { id: 'nav-briefing', groupe: 'Aller à', libelle: 'Briefing du jour', raccourci: 'g b', action: () => aller('/briefing') },
       { id: 'nav-dossiers', groupe: 'Aller à', libelle: 'Dossiers', raccourci: 'g d', action: () => aller('/dossiers') },
+      { id: 'nouveau-dossier', groupe: 'Aller à', libelle: 'Nouveau dossier, pas à pas', action: () => aller('/dossiers?nouveau') },
       { id: 'nav-atelier', groupe: 'Aller à', libelle: 'Atelier : analyses', raccourci: 'g a', action: () => aller('/atelier') },
       { id: 'nav-carnet', groupe: 'Aller à', libelle: 'Atelier : carnet de notes', raccourci: 'g n', action: () => aller('/atelier/carnet') },
       { id: 'nav-semaine', groupe: 'Aller à', libelle: 'Lecture de la semaine : angles à écrire', raccourci: 'g l', action: () => aller('/semaine') },

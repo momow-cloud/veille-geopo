@@ -6,8 +6,10 @@
 
 ## Prochaine étape
 
-**Collecteur plus résistant à Gemini (16/11, nuit) : commité, pas encore poussé.** Une fois poussé,
-lire dans les logs de collecte : « 2e tour » dans les erreurs, et sur un tri illisible la ligne
+**Création d'un dossier pas à pas (16/11, nuit) : commitée, pas déployée.** Après `npm run deployer`
+(accord de MOH), le premier usage est le point 1 ci-dessous : créer l'Ukraine avec la feuille.
+
+**Collecteur plus résistant à Gemini (16/11, nuit) : poussé (`723f66a`).** Lire dans les logs de collecte : « 2e tour » dans les erreurs, et sur un tri illisible la ligne
 « Réponse : … » pour voir ce que renvoie flash-lite (régler `promptTri` ou `lireReponseTri` dessus).
 
 **Rythme de publication (16/11, soir, suite) : déployé et poussé** (Worker `cb698dbd`, avec
@@ -111,7 +113,7 @@ Hors du dossier `worker`, les commandes wrangler demandent `--name veille-geopo`
 - **MCP branché** dans Claude Desktop (connecteur `veille`, URL `/mcp/<jeton>`), appel réel OK.
   `MCP_TOKEN` régénéré par Claude sans affichage, copié dans le presse-papiers de MOH.
 - Prod : 1re collecte 854 articles (40 sources, 0 échec), 1er briefing réel OK
-  (`gemini-3.6-flash`, 350 articles, 0 dossier ; celui du 15/11 est passé en `gemini-3.8-flash`). 142 tests verts au 16/11 (nuit), typecheck propre.
+  (`gemini-3.6-flash`, 350 articles, 0 dossier ; celui du 15/11 est passé en `gemini-3.8-flash`). 144 tests verts au 16/11 (nuit), typecheck propre.
 - **Sujets en production** (migration 0002 appliquée, Worker redéployé) : 84 sujets à plusieurs
   articles au 14/11 au soir, 60 premiers apports écrits par Gemini (18 « rien de neuf »,
   4 fusions FR/EN). Correctifs du 14/11 (nuit, suite) en prod via la collecte. 85 tests
@@ -121,6 +123,19 @@ Hors du dossier `worker`, les commandes wrangler demandent `--name veille-geopo`
   et l'API GitHub en `curl --resolve api.github.com:443:<ip>` avec `gh auth token` (gh seul échoue).
 
 ## Journal
+
+> **16 novembre 2026 (nuit, suite) — création d'un dossier pas à pas.** MOH : « continue à améliorer
+> le site ». Le blocage reste 0 dossier : on allège la création dans le site, sans IA. Feuille en
+> 10 étapes : le sujet (choisir un grand dossier pré-remplit titre et mots-clés, sans écraser ce qui
+> a été saisi), la grille une question à la fois (`GRILLE_ANALYSE`, « Passer » si vide, ⌘ Entrée),
+> puis thèse et indicateurs. L'état des lieux est assemblé en sections `## Dimension` (seulement celles
+> remplies, `web/src/lib/nouveauDossier.ts`, testé). « Créer déjà » dès l'étape 1. Brouillon gardé en
+> localStorage (« Brouillon repris · Repartir de zéro »). Palette ⌘K « Nouveau dossier, pas à pas »
+> (`/dossiers?nouveau`). Aperçu des cartes sans les `##` bruts. 144 tests verts, typecheck propre ;
+> vérifié en local (instance :8789, phrase et D1 d'essai dans le scratchpad, rien dans la D1 locale de
+> MOH) : grand écran sombre, mobile clair, palette, dossier créé avec les bons champs. Dans le panneau
+> navigateur de Claude, le service worker n'atteint pas le réseau (ERR_FAILED) : le désinscrire pour
+> tester ; pas vu de problème en prod. **Pas déployé.**
 
 > **16 novembre 2026 (nuit) — collecteur plus résistant aux pannes de Gemini.** Preuve dans les logs
 > Actions : collecte de 18 h 34, tous les modèles en **503 « high demand »** (apports sautés) et tri
@@ -141,18 +156,6 @@ Hors du dossier `worker`, les commandes wrangler demandent `--name veille-geopo`
 > `GET /avis/bilan` ; bilan en bas de Sources (par type, motifs, « À corriger d'abord ») ; avis dans
 > l'export JSON (`avisIa`). 139 tests verts, typecheck propre ; vérifié en local (briefing d'essai
 > inséré puis retiré) : avis + motif + commentaire, relu au rechargement, bilan sur mobile sombre. Déployé : Worker `639476eb`.
-
-> **16 novembre 2026 (soir, fin) — lecture de la semaine.** Suite de la boucle de publication.
-> Écran `/semaine` (`g l`, palette, colonne de gauche, accueil, lien depuis le bandeau « Rythme »
-> quand la semaine n'est pas tenue). `POST /hebdo` : 45 affaires les plus couvertes des 7 derniers
-> jours + 15 analyses de fond, dossiers actifs, pièces en cours, titres publiés sur 90 j →
-> `promptHebdo` (relier, signaux faibles, ce que les sources ne disent pas, delta dossiers et pièces,
-> 3 angles en bloc JSON final) ; `lireReponseHebdo` sépare lecture et angles (JSON cassé : la lecture
-> reste). Migration **0011** (`hebdos`, clé = lundi, heure de Paris ; refaire remplace).
-> `POST /hebdo/:semaine/angles/:n/piece` crée l'idée (titre, thèse, articles) une seule fois.
-> Outil MCP `lire_semaine`. 138 tests verts, typecheck propre ; vérifié en local (lecture d'essai
-> insérée dans D1 puis retirée) : grand écran clair, `g l`, touche `1` → idée ouverte, mobile sombre,
-> semaine passée. Pas d'appel Gemini réel (pas de clé en local). Déployé : Worker `807d4c7b`.
 
 ## Décisions (et pourquoi)
 
