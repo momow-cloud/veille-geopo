@@ -6,13 +6,13 @@
 
 ## Prochaine étape
 
-**Import des fiches Bpifrance (16/11, nuit) : dépôt multiple committé (`69304bd`), PAS déployé.**
+**Import des fiches Bpifrance (16/11, nuit) : dépôt multiple déployé** (Worker `0aef1b4e`, accord de MOH ; `/sources` 200, API 401 sans session, bundle avec « Déposer des fiches risque »).
 MOH a autorisé l'import (exception notée dans CLAUDE.md). lelab.bpifrance.fr bloque tout
 téléchargement hors navigateur (403 CloudFront, y compris depuis le Worker) : pas de contournement.
 Donc MOH télécharge lui-même les 79 PDF via `fiches-bpifrance.html` (racine du dépôt, non suivi par
 git, liens relevés le 16/11 ; pas de fiche Russie ni Irak), puis les dépose tous d'un coup (Sources,
 « Déposer des fiches risque (PDF) » : une à une, pause 4 s, une minute d'attente sur 429/503).
-À faire : déployer (accord de MOH), puis suivre le premier lot et juger l'extraction.
+À faire : suivre le premier lot (5 fiches d'abord) et juger l'extraction.
 
 **Fiches de risque pays (16/11, nuit, fin) : déployées et poussées** (Worker `9cd604f4`, avec
 l'accord de MOH ; table `risques_pays` en prod, `/sources` et `/grands-dossiers/f-ukraine` 200,
@@ -136,7 +136,7 @@ Hors du dossier `worker`, les commandes wrangler demandent `--name veille-geopo`
 
 - **En ligne : https://veille-geopo.moh-geopo.workers.dev** (sous-domaine `moh-geopo` du compte
   Cloudflare). D1 `veille` (WEUR, id dans `worker/wrangler.jsonc`), migrations 0001 à 0006
-  appliquées. Worker `9cd604f4` (16/11 nuit, fiches de risque pays), migrations jusqu'à 0013, `main` poussée. **0 dossier, 0 note** au 15/11 au soir.
+  appliquées. Worker `0aef1b4e` (16/11 nuit, dépôt multiple des fiches risque), migrations jusqu'à 0013, `main` poussée. **0 dossier, 0 note** au 15/11 au soir.
 - Dépôt privé **momow-cloud/veille-geopo** (compte `gh` : momow-cloud), `main` poussée.
 - Secrets Worker : `APP_PASSPHRASE`, `SESSION_SECRET`, `INGEST_TOKEN`, `MCP_TOKEN`. `GEMINI_API_KEY`. Secrets
   GitHub : `VEILLE_API_URL`, `VEILLE_INGEST_TOKEN`, `GEMINI_API_KEY`. `SESSION_SECRET` et `INGEST_TOKEN` générés par Claude sans affichage :
