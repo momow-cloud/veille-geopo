@@ -5,7 +5,8 @@
   "exports": {
     ".": "./src/index.ts",
     "./constantes": "./src/constantes.ts",
-    "./catalogue": "./src/catalogue.ts"
+    "./catalogue": "./src/catalogue.ts",
+    "./geo": "./src/geo.ts"
   },
   "scripts": {
     "test": "vitest run",

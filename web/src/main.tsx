@@ -1,8 +1,8 @@
-import { StrictMode, useEffect } from 'react';
+import { lazy, StrictMode, Suspense, useEffect } from 'react';
 import { createRoot } from 'react-dom/client';
 import { Route, Switch } from 'wouter';
 import { Coquille } from '@/components/Coquille';
-import { Messages } from '@/components/ui';
+import { Messages, Squelettes } from '@/components/ui';
 import { Atelier, Carnet, PiecePage } from '@/pages/Atelier';
 import { Briefing } from '@/pages/Briefing';
 import { Catalogue } from '@/pages/Catalogue';
@@ -15,6 +15,9 @@ import { Sources } from '@/pages/Sources';
 import { api, quandDeconnecte } from '@/services/api';
 import { useSession } from '@/stores';
 import './styles.css';
+
+// La carte embarque MapLibre (lourd) : chargée seulement quand on l'ouvre.
+const Carte = lazy(() => import('@/pages/Carte').then((m) => ({ default: m.Carte })));
 
 function App() {
   const { connecte, definir } = useSession();
@@ -44,6 +47,13 @@ function App() {
         <Route path="/atelier/carnet" component={Carnet} />
         <Route path="/atelier/:id">{(p) => <PiecePage id={p.id} />}</Route>
         <Route path="/catalogue" component={Catalogue} />
+        <Route path="/carte">
+          {() => (
+            <Suspense fallback={<Squelettes nombre={3} />}>
+              <Carte />
+            </Suspense>
+          )}
+        </Route>
         <Route path="/grands-dossiers/:id">{(p) => <GrandDossier id={p.id} />}</Route>
         <Route path="/sources" component={Sources} />
         <Route>

@@ -113,8 +113,9 @@ export const api = {
   /** Titre et extrait traduits en français (null : déjà en français). Mis en cache côté Worker. */
   traductions: (ids: string[]) => appel<{ traductions: Record<string, Traduction | null> }>('/traductions', envoyer('POST', { ids })),
   /** Volume de chaque cible du catalogue sur 7 jours. */
-  comptesCatalogue: (cibles: { id: string; mots?: string[] | undefined; regions?: string[] | undefined; themes?: string[] | undefined }[]) =>
-    appel<{ comptes: Record<string, number> }>('/catalogue/comptes', envoyer('POST', { cibles })),
+  /** Volume de chaque cible sur les `jours` derniers jours (7 par défaut). */
+  comptesCatalogue: (cibles: { id: string; mots?: string[] | undefined; regions?: string[] | undefined; themes?: string[] | undefined }[], jours?: number) =>
+    appel<{ comptes: Record<string, number> }>('/catalogue/comptes', envoyer('POST', { cibles, jours })),
 
   sources: () => appel<{ sources: Source[] }>('/sources'),
   etat: () => appel<EtatGeneral>('/etat'),

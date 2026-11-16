@@ -30,6 +30,7 @@ export function RaccourcisGlobaux() {
     { touches: 'g a', actif: libre, action: () => aller('/atelier') },
     { touches: 'g n', actif: libre, action: () => aller('/atelier/carnet') },
     { touches: 'g c', actif: libre, action: () => aller('/catalogue') },
+    { touches: 'g m', actif: libre, action: () => aller('/carte') },
     { touches: 'g s', actif: libre, action: () => aller('/sources') },
     { touches: '/', actif: libre, action: focaliserRecherche },
     { touches: 'c', actif: libre, action: () => ouvrir('note') },
@@ -65,6 +66,7 @@ const SECTIONS: [string, [string, string][]][] = [
       ['g a', 'Atelier'],
       ['g n', 'Carnet de notes'],
       ['g c', 'Catalogue'],
+      ['g m', 'Carte'],
       ['g s', 'Sources'],
     ],
   ],
@@ -74,6 +76,17 @@ const SECTIONS: [string, [string, string][]][] = [
       ['b', 'Briefing'],
       ['m', 'À chaud : les affaires en cours'],
       ['j', 'Le fil du jour'],
+    ],
+  ],
+  [
+    'Sur la carte',
+    [
+      ['j  ↓', 'Zone suivante'],
+      ['k  ↑', 'Zone précédente'],
+      ['↵', 'Chronologie du grand dossier'],
+      ['a', 'Ses articles (catalogue)'],
+      ['0', 'Revenir au monde entier'],
+      ['r', 'Actualiser les volumes'],
     ],
   ],
   [

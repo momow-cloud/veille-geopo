@@ -1,0 +1,41 @@
+/**
+ * Géographie des grands dossiers, pour le globe de l'onglet Carte.
+ *
+ * Sans dépendance : le front l'importe via « @veille/shared/geo ».
+ *
+ * `pays` : le théâtre, en codes ADM0_A3 de Natural Earth (ISO alpha-3 sauf exceptions :
+ * Palestine = PSX, Soudan du Sud = SDS, Kosovo = KOS). Seul le théâtre est coloré, pas
+ * tous les acteurs : colorer la Russie entière pour l'Ukraine noierait la carte.
+ * `centre` : [longitude, latitude] du cadrage ; `zoom` : celui qui montre le théâtre en entier.
+ */
+export interface Zone {
+  id: string;
+  pays: string[];
+  centre: [number, number];
+  zoom: number;
+}
+
+export const ZONES: Zone[] = [
+  { id: 'f-ukraine', pays: ['UKR'], centre: [33, 48.5], zoom: 3.7 },
+  { id: 'f-gaza', pays: ['ISR', 'PSX', 'LBN'], centre: [35.4, 32.3], zoom: 4.3 },
+  { id: 'f-iran', pays: ['IRN', 'YEM'], centre: [51, 25], zoom: 2.9 },
+  { id: 'f-chine-usa', pays: ['CHN', 'USA'], centre: [-170, 38], zoom: 1.2 },
+  { id: 'f-taiwan', pays: ['TWN'], centre: [117, 17], zoom: 3.4 },
+  { id: 'f-russie-otan', pays: ['EST', 'LVA', 'LTU', 'POL', 'FIN', 'BLR'], centre: [25, 57], zoom: 3.2 },
+  { id: 'f-soudan', pays: ['SDN'], centre: [30, 15], zoom: 3.7 },
+  { id: 'f-rdc', pays: ['COD', 'RWA'], centre: [27, -2], zoom: 3.9 },
+  { id: 'f-sahel', pays: ['MLI', 'BFA', 'NER'], centre: [1, 16], zoom: 3.5 },
+  { id: 'f-coree-nord', pays: ['PRK'], centre: [127.5, 39.5], zoom: 4.3 },
+  { id: 'f-birmanie', pays: ['MMR'], centre: [96.5, 20], zoom: 4 },
+];
+
+export const zoneParId = (id: string): Zone | undefined => ZONES.find((z) => z.id === id);
+
+/**
+ * Accélération d'une zone : articles des dernières 24 h rapportés à la moyenne quotidienne
+ * des 7 derniers jours. `null` tant que la semaine est trop maigre pour dire quoi que ce soit.
+ */
+export function acceleration(jour: number, semaine: number): number | null {
+  if (semaine < 7) return null;
+  return jour / (semaine / 7);
+}

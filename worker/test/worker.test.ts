@@ -176,6 +176,13 @@ describe('fil d’articles', () => {
     expect(statut).toBe(200);
     expect(corps.comptes).toEqual({ chine: 1, afrique: 1, vide: 0, eco: 1 });
     expect((await api('/catalogue/comptes', json('POST', {}))).statut).toBe(400);
+    // Fenêtre réglable (la carte compare 24 h et 7 jours).
+    await ingerer({ sources: [], sante: [], articles: [await article('https://rfi.fr/pekin-avant-hier', { titre: 'Pékin hausse le ton', publieLe: ilYa(50) })] });
+    const fenetre = async (jours: unknown) => (await api('/catalogue/comptes', json('POST', { cibles: [{ id: 'chine', mots: ['pekin'] }], jours }))).corps.comptes.chine;
+    expect(await fenetre(1)).toBe(1);
+    expect(await fenetre(7)).toBe(2);
+    expect(await fenetre(undefined)).toBe(2);
+    expect(await fenetre(0)).toBe(1); // borné à 1 jour
   });
 
   it('pagine avec un curseur', async () => {

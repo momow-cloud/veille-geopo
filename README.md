@@ -301,6 +301,12 @@ L'onglet **Catalogue** (`g c`) propose une centaine de cibles prêtes, rangées 
 
 Coche-en plusieurs : **dans une même famille, elles s'additionnent** (Chine *ou* Taïwan) ; **entre familles, elles se croisent** (*et* Semi-conducteurs). Le champ du haut cherche aussi dans les mots-clés (« lithium » trouve « Terres rares & minerais critiques ») et `Entrée` coche la première. `+` crée ta propre cible (un libellé, des mots-clés FR et EN), gardée sur l'appareil ; l'icône dossier transforme la sélection en **dossier**, pour que le briefing en tienne compte. Période : 24 h ou tout (`t`). La palette (`⌘K`) permet aussi de viser une cible directement. Les cibles se règlent dans `shared/src/catalogue.ts`.
 
+### La carte : les grands dossiers sur un globe
+
+L'onglet **Carte** (`g m`, ou la tuile « Carte » de l'accueil sur téléphone) pose les grands dossiers sur un globe. Chaque **théâtre** est teinté selon son volume sur 7 jours ; la **pastille** donne le nombre d'articles des dernières 24 h ; un **liseré** signale une zone qui accélère (24 h ≥ 1,5 × sa moyenne quotidienne de la semaine). La liste à gauche les classe par activité du jour, avec ce **rythme** (×1,0 = une journée normale).
+
+Un appui sur une zone, un pays coloré ou une pastille y amène le globe. Sur ordinateur : `j` / `k` passent d'une zone à l'autre, `Entrée` ouvre sa **chronologie**, `a` ses **articles** (catalogue), `0` revient au monde entier, `r` actualise. Les théâtres (pays, cadrage) se règlent dans `shared/src/geo.ts`. Le fond de carte est Natural Earth (1:110m, domaine public), servi par l'app elle-même : aucune tuile, aucune clé.
+
 ### Les sujets et « ce qu'il y a de neuf »
 
 Après chaque collecte, `npm run sujets` (dans le même workflow) regroupe les articles des 96 dernières heures qui parlent du même événement. Le regroupement se fait par mots, sans IA (`shared/src/sujets.ts`). Ensuite, un seul appel Gemini par collecte, plafonné à 30 sujets et 100 articles, rédige pour chaque nouvel article ce qu'il apporte par rapport aux précédents (ou « rien de neuf »), donne un titre court au sujet et fusionne deux sujets qui sont le même événement dans deux langues. Le même passage calcule, sans IA, les **sujets liés** : deux sujets partagent au moins deux noms rares dans leurs titres (le vocabulaire de dépêche comme « tués » ou « frappes » ne compte pas). Sans clé Gemini, ou si le quota est épuisé, le regroupement est quand même enregistré et les apports sont tentés au passage suivant. Le « neuf » est jugé sur le titre et l'extrait (600 caractères au plus), jamais sur l'article entier. Sur téléphone, la pastille « N sources » d'une carte ouvre ce suivi.
@@ -321,7 +327,7 @@ En haut, une barre d'état indique l'heure de Paris, la santé des sources, l'an
 | `t` | Traduire en français titres et extraits (Gemini, mis en cache), ou revenir à l’original |
 | `h` | Ça rappelle… : précédents historiques du sujet sélectionné |
 | `/` | Chercher · `x` effacer les filtres · `r` actualiser |
-| `g` puis `h` `f` `c` `b` `d` `a` `n` `s` | Aller à l'accueil, au fil, au catalogue, au briefing, aux dossiers, à l'atelier, au carnet, aux sources |
+| `g` puis `h` `f` `c` `m` `b` `d` `a` `n` `s` | Aller à l'accueil, au fil, au catalogue, à la carte, au briefing, aux dossiers, à l'atelier, au carnet, aux sources |
 | `c` | Note rapide, de n'importe où |
 | `?` | Liste complète des raccourcis |
 
@@ -352,6 +358,7 @@ L'IA ne rédige pas à ta place. L'export Markdown (copier ou télécharger) ajo
 | Ajouter ou retirer une source | `config/sources.yaml`, puis commit et push : prise en compte à la collecte suivante. Teste d'abord avec `npm run collecter -- --a-sec`. |
 | Améliorer le classement région/thème | `shared/src/taxonomie.ts` (listes de mots-clés commentées) |
 | Ajouter ou régler une cible du catalogue | `shared/src/catalogue.ts` (familles et mots-clés, FR + EN) |
+| Régler le théâtre d'un grand dossier sur la carte | `shared/src/geo.ts` (codes pays Natural Earth, centre, zoom) ; le fond se refait avec `web/scripts/pays.ts` |
 | Régler le regroupement en sujets | `shared/src/sujets.ts` (seuil, alias FR/EN) ; plafonds Gemini dans `collector/src/sujets.ts`. Essai sans rien écrire : `npm run sujets -- --a-sec` |
 | Changer le ton ou la structure du briefing, ou les actions de l'atelier | `shared/src/prompts.ts` |
 | Régler ce qui compte comme jalon d'un grand dossier | `CRITERES_JALON` et `promptJalons`, `shared/src/prompts.ts` ; plafonds dans `collector/src/jalons.ts`. Essai sans rien écrire : `npm run jalons -- --a-sec --forcer` |

@@ -1,5 +1,28 @@
 # HANDOFF — archive du journal
 
+> **16 novembre 2026 (nuit) — lien archive.ph sur les articles payants.** Demande de MOH :
+> passer par archive.md / archive.ph pour lire vraiment les articles payants. Choix (validé par
+> lui) : un **simple lien**, l'outil ne va rien chercher, les règles « RSS seulement » et
+> « jamais le texte intégral » tiennent. `lienArchive()` dans `shared/src/constantes.ts`
+> (`https://archive.ph/newest/<url>`). Partout où un article payant apparaît : icône d'archive
+> sur la carte mobile, bouton « Lire archivé » et touche `l` dans le terminal, « Archivé » dans le
+> suivi d'un sujet, lien dans les lectures d'un grand dossier et les articles d'une pièce, champ
+> `archive` dans `rechercher_articles` (MCP). 121 tests verts, typecheck propre ; vérifié en
+> local (terminal sombre, mobile clair, `l` ouvre la bonne URL). Déployé : Worker `45a0f70c`.
+> **Suite, même nuit : MOH essaie 5-6 articles, aucun ne marche.** Cause : archive.ph ne trouve
+> que l'adresse **exacte**, or la collecte gardait l'URL canonique (sans www, sans slash final ;
+> `?syn-…` du FT gardé). Correctif : `nettoyerUrl()` (pistage retiré, www et slash gardés) pour
+> l'URL stockée, `normaliserUrl()` seulement pour l'identifiant (ids inchangés) ; `lienArchive()`
+> retire les paramètres et rétablit www / slash pour les anciens articles (`SANS_WWW`,
+> `AVEC_SLASH`). Vérifié sur archive.ph : NYT, FT, Foreign Policy, WaPo en entier ; Nikkei,
+> Foreign Affairs, Monde diplo trouvés. **Pas d'instantané** pour Le Monde, Libé, Courrier,
+> Jeune Afrique, Le Temps, SCMP (personne ne les archive) ; Figaro : instantané vide.
+> Correctif déployé : Worker `34202841` ; la collecte (Actions, depuis main) garde l’URL publiée.
+> **Puis, à la demande de MOH : lien gardé seulement là où il marche** (`ARCHIVE_LISIBLE`,
+> `shared/src/constantes.ts`) : NYT, FT, WaPo, Foreign Policy, Foreign Affairs, Nikkei Asia,
+> Monde diplo (article entier vu sur archive.ph, un chacun). Ailleurs, pas de lien ni de touche
+> `l`. The Economist ajouté aux écartés (instantané vide). Déployé : Worker `279c7a62`.
+
 > **16 novembre 2026 (soir) — thèse, indicateurs, grille.** MOH demande comment mieux comprendre
 > les grands dossiers et ne rien oublier ; il choisit « code d'abord ». Migration **0008** (dossiers :
 > `these`, `indicateurs` JSON, `front_id`). Un dossier se **rattache à un grand dossier** (select

@@ -6,6 +6,12 @@
 
 ## Prochaine étape
 
+**Onglet Carte (16/11, soir) : fait en local, ni déployé ni poussé.** Déployer (`npm run deployer`)
+quand MOH le valide, puis vérifier sur la prod que le worker MapLibre se charge (`/assets/maplibre-gl-worker-*.mjs`
+servi en JavaScript) et que les pastilles ont de vrais chiffres. Avis de MOH à prendre : cadrages
+de `shared/src/geo.ts`, seuil d'accélération 1,5, théâtre de « Russie – OTAN » (pays baltes,
+Pologne, Finlande, Biélorussie). Passe `/impeccable critique` ou `/break-ui` possible sur l'écran.
+
 **« Le fond » des grands dossiers (16/11, nuit) : déployé et poussé** (Worker `8d49758f`, table
 `fonds` en prod, page 200, `POST /fronts/f-ukraine/fond` 401 sans session, bundle servi à jour).
 À faire : sur l'Ukraine, « Construire le fond » (`f`) : juger les acteurs, les N.B. historiques (justes ?
@@ -83,7 +89,7 @@ Hors du dossier `worker`, les commandes wrangler demandent `--name veille-geopo`
 - **MCP branché** dans Claude Desktop (connecteur `veille`, URL `/mcp/<jeton>`), appel réel OK.
   `MCP_TOKEN` régénéré par Claude sans affichage, copié dans le presse-papiers de MOH.
 - Prod : 1re collecte 854 articles (40 sources, 0 échec), 1er briefing réel OK
-  (`gemini-3.6-flash`, 350 articles, 0 dossier ; celui du 15/11 est passé en `gemini-3.8-flash`). 120 tests verts au 16/11, typecheck propre.
+  (`gemini-3.6-flash`, 350 articles, 0 dossier ; celui du 15/11 est passé en `gemini-3.8-flash`). 130 tests verts au 16/11 (soir), typecheck propre.
 - **Sujets en production** (migration 0002 appliquée, Worker redéployé) : 84 sujets à plusieurs
   articles au 14/11 au soir, 60 premiers apports écrits par Gemini (18 « rien de neuf »,
   4 fusions FR/EN). Correctifs du 14/11 (nuit, suite) en prod via la collecte. 85 tests
@@ -93,6 +99,22 @@ Hors du dossier `worker`, les commandes wrangler demandent `--name veille-geopo`
   et l'API GitHub en `curl --resolve api.github.com:443:<ip>` avec `gh auth token` (gh seul échoue).
 
 ## Journal
+
+> **16 novembre 2026 (soir) — onglet Carte : les grands dossiers sur un globe.** MOH a vu un
+> globe dans une vidéo X (site d'emploi « Piston ») et le voulait dans le terminal. Site
+> introuvable, donc REA (morluto/rea, MCP de rétro-ingénierie) n'a pas pu l'inspecter ; d'après
+> l'image : MapLibre GL en projection globe. Ajouté : `maplibre-gl` **6.16.0** (chargé à la
+> demande, ~296 ko gzip ; worker copié par Vite via `?url` + `setWorkerUrl`, sinon il est
+> introuvable une fois construit), fond **Natural Earth 1:110m** dans `web/public/pays-110m.geojson`
+> (54 ko gzip, refait par `web/scripts/pays.ts`), `shared/src/geo.ts` (théâtre, centre, zoom de
+> chaque grand dossier ; `acceleration()` = 24 h / moyenne quotidienne 7 j), `jours` (1…30) sur
+> `POST /catalogue/comptes`. Écran `/carte` (`g m`, palette, aide, tuile de l'accueil) : teinte =
+> volume 7 j, pastille = 24 h, liseré = accélération ≥ 1,5 ; `j`/`k`, `Entrée` chronologie,
+> `a` articles, `0` monde. Skills design installés dans `.claude/skills/` (lus avant) :
+> emil-design-eng, review-animations, break-ui (Emil Kowalski), web-design-guidelines (Vercel),
+> impeccable (son lanceur télécharge un binaire au 1er usage : jamais lancé). 130 tests verts,
+> typecheck propre ; vérifié en local (terminal sombre et clair, mobile clair, `Entrée`). Local
+> sans articles depuis le 14/11 : pastilles à 0. **Pas déployé.**
 
 > **16 novembre 2026 (nuit, suite) — « Le fond » des grands dossiers.** MOH n'a pas le temps
 > d'écrire ses dossiers ; il veut que l'outil comprenne lui-même, à partir de Diploweb et des
@@ -118,29 +140,6 @@ Hors du dossier `worker`, les commandes wrangler demandent `--name veille-geopo`
 > 600 ≈ 186 k (~53 k), 796 ≈ 247 k (~70 k). Ajouté : `appelerGemini` renvoie `jetons`
 > (usageMetadata) ; le briefing logge articles écartés, heure de coupure, taille du prompt et
 > tokens réels. 125 tests verts, typecheck propre. Pas d'appel Gemini réel (pas de clé en local).
-
-> **16 novembre 2026 (nuit) — lien archive.ph sur les articles payants.** Demande de MOH :
-> passer par archive.md / archive.ph pour lire vraiment les articles payants. Choix (validé par
-> lui) : un **simple lien**, l'outil ne va rien chercher, les règles « RSS seulement » et
-> « jamais le texte intégral » tiennent. `lienArchive()` dans `shared/src/constantes.ts`
-> (`https://archive.ph/newest/<url>`). Partout où un article payant apparaît : icône d'archive
-> sur la carte mobile, bouton « Lire archivé » et touche `l` dans le terminal, « Archivé » dans le
-> suivi d'un sujet, lien dans les lectures d'un grand dossier et les articles d'une pièce, champ
-> `archive` dans `rechercher_articles` (MCP). 121 tests verts, typecheck propre ; vérifié en
-> local (terminal sombre, mobile clair, `l` ouvre la bonne URL). Déployé : Worker `45a0f70c`.
-> **Suite, même nuit : MOH essaie 5-6 articles, aucun ne marche.** Cause : archive.ph ne trouve
-> que l'adresse **exacte**, or la collecte gardait l'URL canonique (sans www, sans slash final ;
-> `?syn-…` du FT gardé). Correctif : `nettoyerUrl()` (pistage retiré, www et slash gardés) pour
-> l'URL stockée, `normaliserUrl()` seulement pour l'identifiant (ids inchangés) ; `lienArchive()`
-> retire les paramètres et rétablit www / slash pour les anciens articles (`SANS_WWW`,
-> `AVEC_SLASH`). Vérifié sur archive.ph : NYT, FT, Foreign Policy, WaPo en entier ; Nikkei,
-> Foreign Affairs, Monde diplo trouvés. **Pas d'instantané** pour Le Monde, Libé, Courrier,
-> Jeune Afrique, Le Temps, SCMP (personne ne les archive) ; Figaro : instantané vide.
-> Correctif déployé : Worker `34202841` ; la collecte (Actions, depuis main) garde l’URL publiée.
-> **Puis, à la demande de MOH : lien gardé seulement là où il marche** (`ARCHIVE_LISIBLE`,
-> `shared/src/constantes.ts`) : NYT, FT, WaPo, Foreign Policy, Foreign Affairs, Nikkei Asia,
-> Monde diplo (article entier vu sur archive.ph, un chacun). Ailleurs, pas de lien ni de touche
-> `l`. The Economist ajouté aux écartés (instantané vide). Déployé : Worker `279c7a62`.
 
 ## Décisions (et pourquoi)
 

@@ -88,11 +88,13 @@ app.get('/articles', async (c) => {
 
 // Catalogue : volume de chaque cible sur les 7 derniers jours (articles visibles).
 app.post('/catalogue/comptes', async (c) => {
-  const corps = (await c.req.json().catch(() => ({}))) as { cibles?: unknown };
+  const corps = (await c.req.json().catch(() => ({}))) as { cibles?: unknown; jours?: unknown };
   if (!Array.isArray(corps.cibles)) return c.json({ erreur: 'cibles attendues' }, 400);
   const texte = (v: unknown) => (typeof v === 'string' ? v.slice(0, 120) : null);
   const textes = (v: unknown) => (Array.isArray(v) ? v.map(texte).filter((x): x is string => Boolean(x)).slice(0, 80) : undefined);
-  const depuis = new Date(Date.now() - 7 * 86_400_000).toISOString();
+  // Fenêtre en jours : 7 par défaut (catalogue, accueil), 1 pour la carte. Bornée à 1…30.
+  const jours = typeof corps.jours === 'number' && Number.isFinite(corps.jours) ? Math.min(30, Math.max(1, Math.round(corps.jours))) : 7;
+  const depuis = new Date(Date.now() - jours * 86_400_000).toISOString();
   const cibles = corps.cibles.slice(0, 120).flatMap((x) => {
     const o = (x ?? {}) as Record<string, unknown>;
     const id = texte(o.id);

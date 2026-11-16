@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'vitest';
+import { acceleration, ZONES } from '../src/geo.ts';
+import { FRONTS } from '../src/catalogue.ts';
 import {
   lienArchive,
   nettoyerUrl,
@@ -490,5 +492,22 @@ describe('lienArchive : sites retenus seulement', () => {
 describe('nettoyerUrl', () => {
   it('retire le pistage mais garde le www et le slash final', () => {
     expect(nettoyerUrl('http://www.Liberation.fr/a/b/?utm_source=rss#x')).toBe('https://www.liberation.fr/a/b/');
+  });
+});
+
+describe('géographie des grands dossiers', () => {
+  it('donne une zone à chaque grand dossier, sans doublon', () => {
+    expect(ZONES.map((z) => z.id).sort()).toEqual(FRONTS.map((f) => f.id).sort());
+    for (const z of ZONES) {
+      expect(z.pays.length).toBeGreaterThan(0);
+      expect(Math.abs(z.centre[0])).toBeLessThanOrEqual(180);
+      expect(Math.abs(z.centre[1])).toBeLessThanOrEqual(90);
+    }
+  });
+
+  it('mesure l’accélération contre la moyenne quotidienne de la semaine', () => {
+    expect(acceleration(6, 14)).toBe(3);
+    expect(acceleration(2, 14)).toBe(1);
+    expect(acceleration(3, 6)).toBeNull(); // semaine trop maigre pour conclure
   });
 });
