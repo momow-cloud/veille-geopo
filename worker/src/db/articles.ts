@@ -89,6 +89,8 @@ export interface FiltresArticles {
   themes?: string[] | undefined;
   sources?: string[] | undefined;
   favoris?: boolean | undefined;
+  /** Compte dont on lit les favoris (filtre `favoris`). Par défaut : MOH. */
+  compte?: string | undefined;
   /** Groupes de mots-clés (catalogue) : au moins un mot de chaque groupe. */
   mots?: string[][] | undefined;
   /** Identifiant de dossier : restreint aux articles qui correspondent à ses mots-clés. */
@@ -144,7 +146,10 @@ async function conditionsFiltres(db: D1Database, f: FiltresArticles): Promise<{ 
     fts.push(`(${requete})`);
   }
   if (f.dossier) {
-    const ligne = await db.prepare('SELECT mots_cles FROM dossiers WHERE id = ?').bind(f.dossier).first<{ mots_cles: string }>();
+    const ligne = await db
+      .prepare('SELECT mots_cles FROM dossiers WHERE id = ? AND compte_id = ?')
+      .bind(f.dossier, f.compte ?? 'admin')
+      .first<{ mots_cles: string }>();
     const requete = requeteMotsCles(jsonListe(ligne?.mots_cles));
     if (!requete) return null;
     fts.push(`(${requete})`);
@@ -169,7 +174,10 @@ async function conditionsFiltres(db: D1Database, f: FiltresArticles): Promise<{ 
     conditions.push(`a.source_id IN (SELECT id FROM sources WHERE type IN (${f.typesSources.map(() => '?').join(',')}))`);
     params.push(...f.typesSources);
   }
-  if (f.favoris) conditions.push('a.favori = 1');
+  if (f.favoris) {
+    conditions.push('a.id IN (SELECT article_id FROM favoris WHERE compte_id = ?)');
+    params.push(f.compte ?? 'admin');
+  }
   // Les favoris restent visibles même écartés : c'est un choix explicite.
   if (f.ecartes) conditions.push('a.hors_champ = 1');
   else if (!f.favoris) conditions.push(VISIBLE);
@@ -187,7 +195,10 @@ export async function compterCibles(db: D1Database, cibles: { id: string; f: Fil
     const filtres = await conditionsFiltres(db, f);
     if (!filtres) continue;
     const where = filtres.conditions.length ? `WHERE ${filtres.conditions.join(' AND ')}` : '';
-    requetes.push({ id, stmt: db.prepare(`SELECT COUNT(*) AS n FROM articles a ${where}`).bind(...filtres.params) });
+    requetes.push({
+      id,
+      stmt: db.prepare(`SELECT COUNT(*) AS n FROM articles a ${where}`).bind(...filtres.params),
+    });
   }
   const comptes: Record<string, number> = Object.fromEntries(cibles.map((c) => [c.id, 0]));
   if (requetes.length === 0) return comptes;
@@ -223,7 +234,10 @@ export async function listerArticles(db: D1Database, f: FiltresArticles): Promis
   if (!f.grouper) {
     const articles = results.slice(0, limite).map(versVue);
     const dernier = articles.at(-1);
-    return { articles, suivant: results.length > limite && dernier ? `${dernier.publieLe}|${dernier.id}` : null };
+    return {
+      articles,
+      suivant: results.length > limite && dernier ? `${dernier.publieLe}|${dernier.id}` : null,
+    };
   }
 
   // Une tête par sujet. Le client écarte un sujet déjà vu sur une page précédente.
@@ -241,7 +255,10 @@ export async function listerArticles(db: D1Database, f: FiltresArticles): Promis
   const derniere = results[consommees - 1];
   const reste = consommees < results.length;
   await joindreResumes(db, tetes);
-  return { articles: tetes, suivant: reste && derniere ? `${derniere.publie_le}|${derniere.id}` : null };
+  return {
+    articles: tetes,
+    suivant: reste && derniere ? `${derniere.publie_le}|${derniere.id}` : null,
+  };
 }
 
 /** Ajoute à chaque tête de sujet le nombre d'articles et de sources, le titre et le dernier apport. */
@@ -267,17 +284,39 @@ async function joindreResumes(db: D1Database, tetes: ArticleVue[]): Promise<void
   const dernierApport = new Map<string, string>();
   for (const l of (apports?.results ?? []) as { id: string; apport: string }[]) if (!dernierApport.has(l.id)) dernierApport.set(l.id, l.apport);
   const parId = new Map(
-    ((stats?.results ?? []) as { id: string; titre: string | null; nb: number; nb_sources: number; debut: string }[]).map((l) => [l.id, l]),
+    (
+      (stats?.results ?? []) as {
+        id: string;
+        titre: string | null;
+        nb: number;
+        nb_sources: number;
+        debut: string;
+      }[]
+    ).map((l) => [l.id, l]),
   );
   for (const a of tetes) {
     const l = a.sujetId ? parId.get(a.sujetId) : undefined;
     if (!l || !a.sujetId || l.nb < 2) continue; // un article seul n’est pas un sujet à afficher
-    a.sujet = { id: a.sujetId, titre: l.titre, nbArticles: l.nb, nbSources: l.nb_sources, debut: l.debut, dernierApport: dernierApport.get(a.sujetId) ?? null };
+    a.sujet = {
+      id: a.sujetId,
+      titre: l.titre,
+      nbArticles: l.nb,
+      nbSources: l.nb_sources,
+      debut: l.debut,
+      dernierApport: dernierApport.get(a.sujetId) ?? null,
+    };
   }
 }
 
 /** Un sujet et tous ses articles, du plus récent au plus ancien. */
-export async function lireSujet(db: D1Database, id: string): Promise<{ sujet: ResumeSujet; articles: ArticleVue[]; lies: SujetLie[] } | null> {
+export async function lireSujet(
+  db: D1Database,
+  id: string,
+): Promise<{
+  sujet: ResumeSujet;
+  articles: ArticleVue[];
+  lies: SujetLie[];
+} | null> {
   const { results } = await db
     .prepare(
       `SELECT ${COLONNES} FROM articles a LEFT JOIN sources s ON s.id = a.source_id
@@ -315,12 +354,23 @@ async function sujetsLies(db: D1Database, ids: string[]): Promise<SujetLie[]> {
        WHERE su.id IN (${marques}) AND ${VISIBLE} GROUP BY su.id`,
     )
     .bind(...ids)
-    .all<{ id: string; titre: string | null; nb: number; fin: string; titre_article: string }>();
+    .all<{
+      id: string;
+      titre: string | null;
+      nb: number;
+      fin: string;
+      titre_article: string;
+    }>();
   const parId = new Map(results.map((l) => [l.id, l]));
   return ids
     .map((id) => parId.get(id))
     .filter((l): l is NonNullable<typeof l> => Boolean(l))
-    .map((l) => ({ id: l.id, titre: l.titre ?? l.titre_article, nbArticles: l.nb, fin: l.fin }));
+    .map((l) => ({
+      id: l.id,
+      titre: l.titre ?? l.titre_article,
+      nbArticles: l.nb,
+      fin: l.fin,
+    }));
 }
 
 /**
@@ -330,7 +380,10 @@ async function sujetsLies(db: D1Database, ids: string[]): Promise<SujetLie[]> {
  * actives sur 72 h d'abord.
  */
 export async function listerMoment(db: D1Database, f: FiltresArticles, limite = 60): Promise<PageArticles> {
-  const filtres = await conditionsFiltres(db, { ...f, depuis: ilYa(JOURS_MOMENT * 24) });
+  const filtres = await conditionsFiltres(db, {
+    ...f,
+    depuis: ilYa(JOURS_MOMENT * 24),
+  });
   if (!filtres) return { articles: [], suivant: null };
   const where = ['a.sujet_id IS NOT NULL', ...filtres.conditions].join(' AND ');
   const { results } = await db
@@ -354,7 +407,17 @@ export async function listerMoment(db: D1Database, f: FiltresArticles, limite = 
        WHERE t.rang = 1 ORDER BY st.recents DESC, st.fin DESC`,
     )
     .bind(...filtres.params, ilYa(HEURES_RECENTS), limite)
-    .all<LigneArticle & { nb: number; nb_sources: number; debut: string; fin: string; recents: number; titre_sujet: string | null; dernier_apport: string | null }>();
+    .all<
+      LigneArticle & {
+        nb: number;
+        nb_sources: number;
+        debut: string;
+        fin: string;
+        recents: number;
+        titre_sujet: string | null;
+        dernier_apport: string | null;
+      }
+    >();
 
   const articles = results.map((l) => {
     const a = versVue(l);
@@ -386,7 +449,26 @@ export async function articlesParIds(db: D1Database, ids: string[]): Promise<Art
   return ids.map((id) => parId.get(id)).filter((a): a is ArticleVue => Boolean(a));
 }
 
-export async function marquerFavori(db: D1Database, id: string, favori: boolean): Promise<boolean> {
-  const r = await db.prepare('UPDATE articles SET favori = ? WHERE id = ?').bind(favori ? 1 : 0, id).run();
-  return r.meta.changes > 0;
+/** Favori propre à chaque compte ; `articles.favori` = favori d'au moins un compte (protège de la purge). */
+export async function marquerFavori(db: D1Database, compte: string, id: string, favori: boolean): Promise<boolean> {
+  if (!(await db.prepare('SELECT 1 AS x FROM articles WHERE id = ?').bind(id).first('x'))) return false;
+  await db.batch([
+    favori
+      ? db.prepare('INSERT OR IGNORE INTO favoris (compte_id, article_id, cree_le) VALUES (?, ?, ?)').bind(compte, id, new Date().toISOString())
+      : db.prepare('DELETE FROM favoris WHERE compte_id = ? AND article_id = ?').bind(compte, id),
+    db.prepare('UPDATE articles SET favori = EXISTS (SELECT 1 FROM favoris WHERE article_id = ?) WHERE id = ?').bind(id, id),
+  ]);
+  return true;
+}
+
+/** Remplace le drapeau `favori` (« favori de quelqu'un ») par celui du compte connecté. */
+export async function avecFavoris<T extends { id: string; favori: boolean }>(db: D1Database, compte: string, articles: T[]): Promise<T[]> {
+  if (articles.length === 0) return articles;
+  const ids = [...new Set(articles.map((a) => a.id))].slice(0, 400);
+  const { results } = await db
+    .prepare(`SELECT article_id FROM favoris WHERE compte_id = ? AND article_id IN (${ids.map(() => '?').join(',')})`)
+    .bind(compte, ...ids)
+    .all<{ article_id: string }>();
+  const siens = new Set(results.map((r) => r.article_id));
+  return articles.map((a) => ({ ...a, favori: siens.has(a.id) }));
 }

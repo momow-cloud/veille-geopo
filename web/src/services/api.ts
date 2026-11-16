@@ -2,7 +2,29 @@
  * Tous les appels réseau de l'app passent par ici. Un écran n'appelle jamais fetch.
  */
 import type { ActionAtelier, AvisEntrant, DepotRisque, DossierSaisi, FicheRisque, JalonEntrant, NoteEntrante, PieceEntrante } from '@veille/shared';
-import type { Article, Avis, BilanAvis, Briefing, DetailPiece, DetailSujet, Dossier, Essentiel, Jalon, LectureHebdo, Note, PageGrandDossier, PageArticles, Piece, Precedents, SortieIa, Source, Traduction } from './types';
+import type {
+  Article,
+  Avis,
+  BilanAvis,
+  Briefing,
+  CompteVue,
+  DetailPiece,
+  DetailSujet,
+  Dossier,
+  Essentiel,
+  Jalon,
+  LectureHebdo,
+  Note,
+  PageGrandDossier,
+  PageArticles,
+  Piece,
+  Precedents,
+  Publication,
+  SortieIa,
+  Source,
+  Traduction,
+} from './types';
+import type { Compte } from '@/stores';
 
 export interface EtatGeneral {
   maintenant: string;
@@ -36,7 +58,11 @@ async function appel<T>(chemin: string, init: RequestInit = {}): Promise<T> {
   try {
     const entetes = new Headers(init.headers);
     if (init.body) entetes.set('content-type', 'application/json');
-    reponse = await fetch(`/api${chemin}`, { ...init, credentials: 'same-origin', headers: entetes });
+    reponse = await fetch(`/api${chemin}`, {
+      ...init,
+      credentials: 'same-origin',
+      headers: entetes,
+    });
   } catch {
     throw new ErreurApi('Pas de connexion réseau.', 0);
   }
@@ -85,7 +111,7 @@ export function parametres(f: FiltresFil, avant?: string | null): string {
 }
 
 export const api = {
-  etatSession: () => appel<{ connecte: boolean }>('/auth/etat'),
+  etatSession: () => appel<{ connecte: boolean; compte?: Compte }>('/auth/etat'),
   connexion: (phrase: string) => appel<{ ok: true }>('/auth/connexion', envoyer('POST', { phrase })),
   deconnexion: () => appel<{ ok: true }>('/auth/deconnexion', envoyer('POST')),
 
@@ -110,7 +136,11 @@ export const api = {
   bilanAvis: () => appel<BilanAvis>('/avis/bilan'),
   /** Lecture de la semaine (la semaine en cours si `semaine` est absent) et semaines déjà lues. */
   hebdo: (semaine?: string) =>
-    appel<{ courante: string; lecture: LectureHebdo | null; semaines: string[] }>(`/hebdo${semaine ? `?semaine=${encodeURIComponent(semaine)}` : ''}`),
+    appel<{
+      courante: string;
+      lecture: LectureHebdo | null;
+      semaines: string[];
+    }>(`/hebdo${semaine ? `?semaine=${encodeURIComponent(semaine)}` : ''}`),
   /** Écrit (ou réécrit) la lecture de la semaine en cours : un appel Gemini. */
   genererHebdo: () => appel<{ lecture: LectureHebdo }>('/hebdo', envoyer('POST')),
   /** Change un angle en idée de l'atelier (ou renvoie celle déjà créée). */
@@ -126,8 +156,15 @@ export const api = {
   traductions: (ids: string[]) => appel<{ traductions: Record<string, Traduction | null> }>('/traductions', envoyer('POST', { ids })),
   /** Volume de chaque cible du catalogue sur 7 jours. */
   /** Volume de chaque cible sur les `jours` derniers jours (7 par défaut). */
-  comptesCatalogue: (cibles: { id: string; mots?: string[] | undefined; regions?: string[] | undefined; themes?: string[] | undefined }[], jours?: number) =>
-    appel<{ comptes: Record<string, number> }>('/catalogue/comptes', envoyer('POST', { cibles, jours })),
+  comptesCatalogue: (
+    cibles: {
+      id: string;
+      mots?: string[] | undefined;
+      regions?: string[] | undefined;
+      themes?: string[] | undefined;
+    }[],
+    jours?: number,
+  ) => appel<{ comptes: Record<string, number> }>('/catalogue/comptes', envoyer('POST', { cibles, jours })),
 
   /** Fiches de risque pays déposées (PDF lu par Gemini, jamais gardé). */
   risques: () => appel<{ risques: FicheRisque[] }>('/risques'),
@@ -158,4 +195,14 @@ export const api = {
   modifierPiece: (id: string, p: PieceEntrante) => appel<{ piece: Piece }>(`/pieces/${id}`, envoyer('PUT', p)),
   supprimerPiece: (id: string) => appel(`/pieces/${id}`, envoyer('DELETE')),
   ia: (id: string, action: ActionAtelier) => appel<{ sortie: SortieIa }>(`/pieces/${id}/ia`, envoyer('POST', { action })),
+
+  /** Les autres : pièces publiées des autres membres, en lecture seule. */
+  publications: () => appel<{ publications: Publication[] }>('/publications'),
+  publication: (id: string) => appel<{ publication: Publication; articles: Article[] }>(`/publications/${id}`),
+
+  /** Comptes (MOH seul). */
+  comptes: () => appel<{ comptes: CompteVue[] }>('/comptes'),
+  creerCompte: (c: { nom: string; role: 'membre' | 'visiteur'; phrase: string }) => appel<{ compte: CompteVue }>('/comptes', envoyer('POST', c)),
+  modifierCompte: (id: string, c: { nom?: string; phrase?: string }) => appel<{ compte: CompteVue }>(`/comptes/${id}`, envoyer('PUT', c)),
+  supprimerCompte: (id: string) => appel(`/comptes/${id}`, envoyer('DELETE')),
 };

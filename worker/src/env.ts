@@ -19,9 +19,19 @@ export interface Env {
   GEMINI_API_KEY?: string;
 }
 
+export type Role = 'admin' | 'membre' | 'visiteur';
+
+export interface Compte {
+  id: string;
+  nom: string;
+  role: Role;
+}
+
 export interface Variables {
   /** Défini par le middleware d'authentification. */
   authentifie: boolean;
+  /** Compte connecté (défini par exigerSession). */
+  compte: Compte;
 }
 
 export type Contexte = { Bindings: Env; Variables: Variables };

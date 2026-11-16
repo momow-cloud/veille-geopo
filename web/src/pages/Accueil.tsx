@@ -5,14 +5,31 @@
  */
 import { FRONTS } from '@veille/shared/catalogue';
 import { LIBELLES_REGIONS, LIBELLES_THEMES, REGIONS, THEMES } from '@veille/shared/constantes';
-import { Activity, ArrowRight, CalendarRange, Crosshair, Hourglass, FileText, Flame, FolderKanban, Globe, Newspaper, NotebookPen, PenLine } from 'lucide-react';
+import {
+  Activity,
+  ArrowRight,
+  CalendarRange,
+  Crosshair,
+  Hourglass,
+  FileText,
+  Flame,
+  FolderKanban,
+  Globe,
+  KeyRound,
+  LogOut,
+  Newspaper,
+  NotebookPen,
+  PenLine,
+  Users,
+} from 'lucide-react';
 import { useEffect, useState, type ReactNode } from 'react';
 import { Link, useLocation } from 'wouter';
 import { depuis } from '@/lib/dates';
 import { accrocheBriefing } from '@/lib/markdown';
 import { api, type EtatGeneral, type VueFil } from '@/services/api';
 import type { Article, Briefing } from '@/services/types';
-import { useFiltres } from '@/stores';
+import { useDroits, useFiltres, useSession } from '@/stores';
+import { useDeconnexion } from '@/components/Compte';
 import { titreLigne } from '@/components/Sujet';
 
 export function Accueil() {
@@ -23,6 +40,9 @@ export function Accueil() {
   const [chaudes, setChaudes] = useState<Article[] | null>(null);
   const [comptesFronts, setComptesFronts] = useState<Record<string, number> | null>(null);
   const [jalons, setJalons] = useState<Record<string, number>>({});
+  const droits = useDroits();
+  const nom = useSession((s) => s.compte?.nom);
+  const seDeconnecter = useDeconnexion();
 
   useEffect(() => {
     api.etat().then(setEtat, () => {});
@@ -45,7 +65,12 @@ export function Accueil() {
     aller('/fil');
   }
 
-  const aujourdHui = new Date().toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'Europe/Paris' });
+  const aujourdHui = new Date().toLocaleDateString('fr-FR', {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+    timeZone: 'Europe/Paris',
+  });
   const briefingPret = Boolean(etat?.briefingDuJour);
 
   return (
@@ -153,15 +178,29 @@ export function Accueil() {
 
       <Rubrique titre="Aussi">
         <div className="grid grid-cols-2 gap-2.5 lg:grid-cols-7">
-          <Raccourci href="/dossiers" icone={<FolderKanban size={18} />} libelle="Dossiers" />
+          {droits.ecrire && <Raccourci href="/dossiers" icone={<FolderKanban size={18} />} libelle="Dossiers" />}
           <Raccourci href="/catalogue" icone={<Crosshair size={18} />} libelle="Catalogue" />
           <Raccourci href="/carte" icone={<Globe size={18} />} libelle="Carte" />
           <Raccourci href="/semaine" icone={<CalendarRange size={18} />} libelle="Semaine" />
-          <Raccourci href="/atelier" icone={<PenLine size={18} />} libelle="Atelier" />
-          <Raccourci href="/atelier/carnet" icone={<NotebookPen size={18} />} libelle="Carnet" />
-          <Raccourci href="/sources" icone={<Activity size={18} />} libelle="Sources" />
+          {droits.ecrire && (
+            <>
+              <Raccourci href="/atelier" icone={<PenLine size={18} />} libelle="Atelier" />
+              <Raccourci href="/atelier/carnet" icone={<NotebookPen size={18} />} libelle="Carnet" />
+              <Raccourci href="/autres" icone={<Users size={18} />} libelle="Les autres" />
+              <Raccourci href="/sources" icone={<Activity size={18} />} libelle="Sources" />
+            </>
+          )}
+          {droits.admin && <Raccourci href="/comptes" icone={<KeyRound size={18} />} libelle="Comptes" />}
         </div>
       </Rubrique>
+
+      {/* Sur téléphone, la coquille n'a pas de colonne : la déconnexion est ici. */}
+      <p className="flex items-center justify-between gap-3 border-t border-trait pt-4 text-sm text-encre-3 lg:hidden">
+        <span className="truncate">{nom ? `Connecté : ${nom}${droits.visiteur ? ' (lecture)' : ''}` : ''}</span>
+        <button type="button" className="bouton bouton-discret shrink-0" onClick={seDeconnecter}>
+          <LogOut size={16} /> Se déconnecter
+        </button>
+      </p>
     </div>
   );
 }

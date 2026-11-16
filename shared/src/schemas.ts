@@ -65,6 +65,8 @@ export const briefingEntrantSchema = z.object({
   modele: z.string(),
   contenu: z.string().min(1).max(60_000),
   nbArticles: z.number().int().nonnegative(),
+  /** Version des visiteurs (sans les dossiers de MOH). */
+  public: z.boolean().optional(),
 });
 export type BriefingEntrant = z.infer<typeof briefingEntrantSchema>;
 
@@ -97,7 +99,6 @@ export const noteSchema = z.object({
 });
 export type NoteEntrante = z.infer<typeof noteSchema>;
 
-
 export const pieceSchema = z.object({
   titre: z.string().min(1).max(200),
   these: z.string().max(2000).default(''),
@@ -111,20 +112,62 @@ export const pieceSchema = z.object({
 });
 export type PieceEntrante = z.infer<typeof pieceSchema>;
 
-
 /** Résultat du regroupement en sujets, envoyé par le collecteur. */
 export const sujetsEntrantSchema = z.object({
   /** Sujets créés ou dont le titre change. */
-  sujets: z.array(z.object({ id: z.string().min(1).max(40), titre: z.string().max(200).nullable() })).max(1000).default([]),
-  attributions: z.array(z.object({ articleId: z.string().length(16), sujetId: z.string().min(1).max(40) })).max(1000).default([]),
+  sujets: z
+    .array(
+      z.object({
+        id: z.string().min(1).max(40),
+        titre: z.string().max(200).nullable(),
+      }),
+    )
+    .max(1000)
+    .default([]),
+  attributions: z
+    .array(
+      z.object({
+        articleId: z.string().length(16),
+        sujetId: z.string().min(1).max(40),
+      }),
+    )
+    .max(1000)
+    .default([]),
   /** Sujet `de` absorbé par `vers` (même événement, souvent dans une autre langue). */
-  fusions: z.array(z.object({ de: z.string().min(1).max(40), vers: z.string().min(1).max(40) })).max(200).default([]),
+  fusions: z
+    .array(
+      z.object({
+        de: z.string().min(1).max(40),
+        vers: z.string().min(1).max(40),
+      }),
+    )
+    .max(200)
+    .default([]),
   /** apport null = l'article n'apporte rien de neuf. */
-  apports: z.array(z.object({ articleId: z.string().length(16), apport: z.string().max(600).nullable() })).max(500).default([]),
+  apports: z
+    .array(
+      z.object({
+        articleId: z.string().length(16),
+        apport: z.string().max(600).nullable(),
+      }),
+    )
+    .max(500)
+    .default([]),
   /** Sujets liés (mêmes acteurs, autre épisode) : remplace la liste enregistrée du sujet. */
-  liens: z.array(z.object({ id: z.string().min(1).max(40), lies: z.array(z.string().min(1).max(40)).max(5) })).max(1000).default([]),
+  liens: z
+    .array(
+      z.object({
+        id: z.string().min(1).max(40),
+        lies: z.array(z.string().min(1).max(40)).max(5),
+      }),
+    )
+    .max(1000)
+    .default([]),
   /** Tri géopolitique : horsChamp = faits divers, sport, culture… (masqué du fil, jamais supprimé). */
-  tri: z.array(z.object({ articleId: z.string().length(16), horsChamp: z.boolean() })).max(1000).default([]),
+  tri: z
+    .array(z.object({ articleId: z.string().length(16), horsChamp: z.boolean() }))
+    .max(1000)
+    .default([]),
 });
 export type SujetsEntrant = z.infer<typeof sujetsEntrantSchema>;
 
@@ -201,12 +244,19 @@ export type RattrapageEntrant = z.infer<typeof rattrapageEntrantSchema>;
  * avis) ; `contenu` en garde une copie, car les fiches en cache sont écrasées quand on les refait.
  */
 export const avisSchema = z.object({
-  cle: z.string().min(3).max(200).regex(/^[a-z]+:[\w:.\-]+$/),
+  cle: z
+    .string()
+    .min(3)
+    .max(200)
+    .regex(/^[a-z]+:[\w:.\-]+$/),
   type: z.enum(TYPES_AVIS),
   /** Action de l'atelier, grand dossier, sujet, date… : de quoi regrouper. */
   detail: z.string().max(120).default(''),
   verdict: z.union([z.literal(1), z.literal(-1)]),
-  motifs: z.array(z.enum([...MOTIFS_UTILE, ...MOTIFS_INUTILE])).max(6).default([]),
+  motifs: z
+    .array(z.enum([...MOTIFS_UTILE, ...MOTIFS_INUTILE]))
+    .max(6)
+    .default([]),
   commentaire: z.string().max(1000).default(''),
   modele: z.string().max(80).default(''),
   contenu: z.string().max(40_000).default(''),

@@ -176,6 +176,22 @@ export interface Piece {
   majLe: string;
 }
 
+/** Pièce publiée d'un autre membre (« Les autres »). */
+export interface Publication extends Piece {
+  auteur: string;
+}
+
+/** Compte, vu par MOH sur la page « Comptes ». */
+export interface CompteVue {
+  id: string;
+  nom: string;
+  role: 'admin' | 'membre' | 'visiteur';
+  creeLe: string;
+  dossiers: number;
+  pieces: number;
+  publiees: number;
+}
+
 export interface SortieIa {
   id: number;
   action: ActionAtelier;
@@ -232,6 +248,11 @@ export interface Avis {
 }
 
 export interface BilanAvis {
-  types: { type: string; utiles: number; inutiles: number; motifs: { motif: string; n: number }[] }[];
+  types: {
+    type: string;
+    utiles: number;
+    inutiles: number;
+    motifs: { motif: string; n: number }[];
+  }[];
   derniersInutiles: Avis[];
 }

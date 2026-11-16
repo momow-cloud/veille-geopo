@@ -88,8 +88,208 @@ describe('authentification', () => {
   it('accepte la bonne phrase et un cookie valide, refuse un cookie falsifié', async () => {
     const cookie = await seConnecter();
     expect((await requete('/api/articles', { headers: { cookie } })).status).toBe(200);
-    const falsifie = cookie.replace(/=(\d+)\./, (_, n: string) => `=${Number(n) + 1}.`);
+    const falsifie = cookie.replace(/\.(\d+)\./, (_, n: string) => `.${Number(n) + 1}.`);
+    expect(falsifie).not.toBe(cookie);
     expect((await requete('/api/articles', { headers: { cookie: falsifie } })).status).toBe(401);
+    // Changer le compte du jeton casse la signature.
+    expect(
+      (
+        await requete('/api/articles', {
+          headers: { cookie: cookie.replace('v2.admin.', 'v2.autre.') },
+        })
+      ).status,
+    ).toBe(401);
+  });
+
+  it('garde valides les cookies d’avant les comptes (v1 = MOH)', async () => {
+    const { creerJetonSession } = await import('../src/auth.ts');
+    const expiration = Date.now() + 86_400_000;
+    // Format v1 : « expiration.signature(v1.expiration) ».
+    const v2 = await creerJetonSession(env.SESSION_SECRET, 'admin');
+    expect(v2.startsWith('v2.admin.')).toBe(true);
+    const cle = await crypto.subtle.importKey('raw', new TextEncoder().encode(env.SESSION_SECRET), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+    const sig = btoa(String.fromCharCode(...new Uint8Array(await crypto.subtle.sign('HMAC', cle, new TextEncoder().encode(`v1.${expiration}`)))))
+      .replace(/\+/g, '-')
+      .replace(/\//g, '_')
+      .replace(/=+$/, '');
+    const r = await requete('/api/auth/etat', {
+      headers: { cookie: `veille_session=${expiration}.${sig}` },
+    });
+    expect(await r.json()).toMatchObject({
+      connecte: true,
+      compte: { id: 'admin', role: 'admin' },
+    });
+  });
+});
+
+describe('comptes', () => {
+  async function connecter(phrase: string): Promise<string> {
+    const r = await requete('/api/auth/connexion', json('POST', { phrase }));
+    expect(r.status).toBe(200);
+    return (r.headers.get('set-cookie') ?? '').split(';')[0] as string;
+  }
+  async function en(cookie: string, chemin: string, init: RequestInit = {}) {
+    const r = await requete(`/api${chemin}`, {
+      ...init,
+      headers: { ...(init.headers as Record<string, string>), cookie },
+    });
+    return { statut: r.status, corps: (await r.json()) as Record<string, any> };
+  }
+  async function creer(nom: string, role: 'membre' | 'visiteur', phrase: string) {
+    const r = await api('/comptes', json('POST', { nom, role, phrase }));
+    expect(r.statut).toBe(201);
+    return r.corps.compte as { id: string };
+  }
+
+  it('la phrase désigne le compte et son rôle', async () => {
+    await creer('Inès', 'membre', 'phrase du membre ines');
+    await creer('Public', 'visiteur', 'phrase des visiteurs');
+    const membre = await connecter('phrase du membre ines');
+    expect((await en(membre, '/auth/etat')).corps).toMatchObject({
+      connecte: true,
+      compte: { nom: 'Inès', role: 'membre' },
+    });
+    const visiteur = await connecter('phrase des visiteurs');
+    expect((await en(visiteur, '/auth/etat')).corps.compte.role).toBe('visiteur');
+    // Phrase déjà prise (par un compte ou par MOH) : refusée.
+    expect(
+      (
+        await api(
+          '/comptes',
+          json('POST', {
+            nom: 'X',
+            role: 'membre',
+            phrase: 'phrase du membre ines',
+          }),
+        )
+      ).statut,
+    ).toBe(409);
+    expect(
+      (
+        await api(
+          '/comptes',
+          json('POST', {
+            nom: 'X',
+            role: 'membre',
+            phrase: 'phrase de passe de test',
+          }),
+        )
+      ).statut,
+    ).toBe(409);
+    expect((await api('/comptes', json('POST', { nom: 'X', role: 'membre', phrase: 'courte' }))).statut).toBe(400);
+  });
+
+  it('chacun ses dossiers, ses pièces, ses notes et ses favoris', async () => {
+    const r0 = await requete(
+      '/api/ingest',
+      json('POST', await jeuDeDonnees(), {
+        authorization: `Bearer ${JETON_INGEST}`,
+      }),
+    );
+    expect(r0.status).toBe(200);
+    await creer('Inès', 'membre', 'phrase du membre ines');
+    const membre = await connecter('phrase du membre ines');
+    const dossierMoh = (await api('/dossiers', json('POST', { titre: 'Ukraine' }))).corps.dossier;
+    await en(membre, '/dossiers', json('POST', { titre: 'Sahel' }));
+    expect((await api('/dossiers')).corps.dossiers.map((d: any) => d.titre)).toEqual(['Ukraine']);
+    expect((await en(membre, '/dossiers')).corps.dossiers.map((d: any) => d.titre)).toEqual(['Sahel']);
+    expect((await en(membre, `/dossiers/${dossierMoh.id}`)).statut).toBe(404);
+    expect((await en(membre, `/dossiers/${dossierMoh.id}`, { method: 'DELETE' })).statut).toBe(404);
+    expect((await api('/dossiers')).corps.dossiers).toHaveLength(1);
+
+    const piece = (await api('/pieces', json('POST', { titre: 'Brouillon de MOH' }))).corps.piece;
+    expect((await en(membre, `/pieces/${piece.id}`)).statut).toBe(404);
+    expect((await en(membre, '/pieces')).corps.pieces).toEqual([]);
+
+    const [a1] = (await api('/articles?vue=tout&brut=1')).corps.articles;
+    await api(`/articles/${a1.id}/favori`, json('POST', { favori: true }));
+    expect((await api('/articles?favoris=1')).corps.articles).toHaveLength(1);
+    expect((await en(membre, '/articles?favoris=1')).corps.articles).toHaveLength(0);
+    const vuParMembre = (await en(membre, '/articles?vue=tout&brut=1')).corps.articles.find((a: any) => a.id === a1.id);
+    expect(vuParMembre.favori).toBe(false);
+  });
+
+  it('« Les autres » : seulement les pièces publiées des autres', async () => {
+    await creer('Inès', 'membre', 'phrase du membre ines');
+    const membre = await connecter('phrase du membre ines');
+    await api('/pieces', json('POST', { titre: 'Idée de MOH' }));
+    const publiee = (
+      await api(
+        '/pieces',
+        json('POST', {
+          titre: 'Analyse publiée',
+          statut: 'publie',
+          brouillon: 'Texte.',
+        }),
+      )
+    ).corps.piece;
+    await en(membre, '/pieces', json('POST', { titre: 'Sa propre analyse', statut: 'publie' }));
+    const liste = (await en(membre, '/publications')).corps.publications;
+    expect(liste.map((p: any) => [p.titre, p.auteur])).toEqual([['Analyse publiée', 'MOH']]);
+    expect((await en(membre, `/publications/${publiee.id}`)).corps.publication.brouillon).toBe('Texte.');
+    // En lecture seule : la pièce de MOH n'est pas modifiable par le membre.
+    expect((await en(membre, `/pieces/${publiee.id}`, json('PUT', { titre: 'Piraté' }))).statut).toBe(404);
+    expect((await api('/publications')).corps.publications.map((p: any) => p.titre)).toEqual(['Sa propre analyse']);
+  });
+
+  it('un visiteur lit le fil et le briefing neutre, rien des dossiers', async () => {
+    await creer('Public', 'visiteur', 'phrase des visiteurs');
+    const visiteur = await connecter('phrase des visiteurs');
+    await api('/dossiers', json('POST', { titre: 'Ukraine' }));
+    const ingest = (corps: unknown) => requete('/api/ingest/briefing', json('POST', corps, { authorization: `Bearer ${JETON_INGEST}` }));
+    await ingest({
+      date: '2026-11-17',
+      modele: 'm',
+      contenu: '## Dossiers suivis\nUkraine…',
+      nbArticles: 3,
+    });
+    await ingest({
+      date: '2026-11-17',
+      modele: 'm',
+      contenu: '## L’essentiel\nNeutre.',
+      nbArticles: 3,
+      public: true,
+    });
+    expect((await en(visiteur, '/briefings/dernier')).corps.briefing.contenu).toContain('Neutre');
+    expect((await api('/briefings/dernier')).corps.briefing.contenu).toContain('Ukraine');
+    expect((await en(visiteur, '/articles')).statut).toBe(200);
+    expect((await en(visiteur, '/etat')).corps.dossiers).toEqual([]);
+    for (const [methode, chemin] of [
+      ['GET', '/dossiers'],
+      ['GET', '/pieces'],
+      ['GET', '/notes'],
+      ['GET', '/publications'],
+      ['GET', '/export'],
+      ['GET', '/comptes'],
+      ['PUT', '/avis'],
+      ['POST', '/articles/x/favori'],
+      ['POST', '/fronts/f-ukraine/essentiel'],
+      ['DELETE', '/jalons/1'],
+    ] as const) {
+      expect((await en(visiteur, chemin, { method: methode })).statut, `${methode} ${chemin}`).toBe(403);
+    }
+    const page = await en(visiteur, '/fronts/f-ukraine/page');
+    expect(page.statut).toBe(200);
+    expect(page.corps.lecture).toEqual([]);
+  });
+
+  it('la gestion des comptes et les avis sont réservés à MOH ; supprimer un compte coupe sa session', async () => {
+    const ines = await creer('Inès', 'membre', 'phrase du membre ines');
+    const membre = await connecter('phrase du membre ines');
+    expect((await en(membre, '/comptes')).statut).toBe(403);
+    expect((await en(membre, '/avis/bilan')).statut).toBe(403);
+    await en(membre, '/dossiers', json('POST', { titre: 'Sahel' }));
+    expect((await api('/comptes')).corps.comptes.map((c: any) => [c.nom, c.role, c.dossiers])).toEqual([
+      ['MOH', 'admin', 0],
+      ['Inès', 'membre', 1],
+    ]);
+    // Nouvelle phrase : l'ancienne ne marche plus.
+    expect((await api(`/comptes/${ines.id}`, json('PUT', { phrase: 'nouvelle phrase ines' }))).statut).toBe(200);
+    expect((await requete('/api/auth/connexion', json('POST', { phrase: 'phrase du membre ines' }))).status).toBe(401);
+    expect((await api('/comptes/admin', { method: 'DELETE' })).statut).toBe(404);
+    expect((await api(`/comptes/${ines.id}`, { method: 'DELETE' })).statut).toBe(200);
+    expect((await en(membre, '/dossiers')).statut).toBe(401);
+    expect(await env.DB.prepare('SELECT COUNT(*) AS n FROM dossiers').first('n')).toBe(0);
   });
 });
 

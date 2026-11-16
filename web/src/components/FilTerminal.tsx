@@ -5,7 +5,23 @@
  *   droite  : le sujet sélectionné, ses articles (seul le neuf est montré), tes notes
  */
 import { LIBELLES_REGIONS, LIBELLES_THEMES, REGIONS, THEMES, lienArchive, type Region, type Theme } from '@veille/shared/constantes';
-import { Archive, Bookmark, ChevronRight, ExternalLink, Languages, Maximize2, Minimize2, PanelRightClose, PanelRightOpen, FilePlus2, Lock, NotebookPen, RotateCw, Search, X } from 'lucide-react';
+import {
+  Archive,
+  Bookmark,
+  ChevronRight,
+  ExternalLink,
+  Languages,
+  Maximize2,
+  Minimize2,
+  PanelRightClose,
+  PanelRightOpen,
+  FilePlus2,
+  Lock,
+  NotebookPen,
+  RotateCw,
+  Search,
+  X,
+} from 'lucide-react';
 import { Fragment, useEffect, useRef, useState } from 'react';
 import { cleDuJour, depuis, heureDe, joursDepuis, libelleJour } from '@/lib/dates';
 import { useDiffere, useVisible } from '@/lib/hooks';
@@ -13,7 +29,7 @@ import { basculerTraduction, useTraduits } from '@/lib/traduction';
 import { useFil } from '@/lib/useFil';
 import { api, type EtatGeneral } from '@/services/api';
 import type { Article, Note } from '@/services/types';
-import { signalerErreur, useFiltres, useMiseEnPage } from '@/stores';
+import { signalerErreur, useDroits, useFiltres, useMiseEnPage } from '@/stores';
 import { FeuilleAjoutPiece, FeuilleNote } from './articles';
 import { SuiviSujet, titreLigne } from './Sujet';
 import { OngletsVue } from './VuesFil';
@@ -21,7 +37,16 @@ import { OngletsVue } from './VuesFil';
 export function FilTerminal() {
   const filtres = useFiltres();
   const q = useDiffere(filtres.q, 300);
-  const fil = useFil({ vue: filtres.vue, ecartes: filtres.ecartes, q, regions: filtres.regions, themes: filtres.themes, sources: filtres.sources, favoris: filtres.favoris, ...(filtres.dossier ? { dossier: filtres.dossier } : {}) });
+  const fil = useFil({
+    vue: filtres.vue,
+    ecartes: filtres.ecartes,
+    q,
+    regions: filtres.regions,
+    themes: filtres.themes,
+    sources: filtres.sources,
+    favoris: filtres.favoris,
+    ...(filtres.dossier ? { dossier: filtres.dossier } : {}),
+  });
   const [selection, setSelection] = useState(0);
   const [feuille, setFeuille] = useState<'note' | 'piece' | null>(null);
   const [etat, setEtat] = useState<EtatGeneral | null>(null);
@@ -52,7 +77,6 @@ export function FilTerminal() {
       signalerErreur(e);
     }
   }
-
 
   return (
     <div
@@ -122,11 +146,43 @@ function FiltresActifs({ etat }: { etat: EtatGeneral | null }) {
   const f = useFiltres();
   const dossier = etat?.dossiers.find((d) => d.id === f.dossier);
   const puces = [
-    ...(dossier ? [{ cle: 'd', libelle: `Dossier : ${dossier.titre}`, retirer: () => f.modifier({ dossier: null }) }] : []),
-    ...(f.favoris ? [{ cle: 'fav', libelle: 'Favoris', retirer: () => f.modifier({ favoris: false }) }] : []),
-    ...(f.ecartes ? [{ cle: 'ecartes', libelle: 'Écartés par le tri', retirer: () => f.modifier({ ecartes: false }) }] : []),
-    ...f.regions.map((r) => ({ cle: r, libelle: LIBELLES_REGIONS[r as Region], retirer: () => f.basculer('regions', r) })),
-    ...f.themes.map((t) => ({ cle: t, libelle: LIBELLES_THEMES[t as Theme], retirer: () => f.basculer('themes', t) })),
+    ...(dossier
+      ? [
+          {
+            cle: 'd',
+            libelle: `Dossier : ${dossier.titre}`,
+            retirer: () => f.modifier({ dossier: null }),
+          },
+        ]
+      : []),
+    ...(f.favoris
+      ? [
+          {
+            cle: 'fav',
+            libelle: 'Favoris',
+            retirer: () => f.modifier({ favoris: false }),
+          },
+        ]
+      : []),
+    ...(f.ecartes
+      ? [
+          {
+            cle: 'ecartes',
+            libelle: 'Écartés par le tri',
+            retirer: () => f.modifier({ ecartes: false }),
+          },
+        ]
+      : []),
+    ...f.regions.map((r) => ({
+      cle: r,
+      libelle: LIBELLES_REGIONS[r as Region],
+      retirer: () => f.basculer('regions', r),
+    })),
+    ...f.themes.map((t) => ({
+      cle: t,
+      libelle: LIBELLES_THEMES[t as Theme],
+      retirer: () => f.basculer('themes', t),
+    })),
   ];
   if (puces.length === 0) return null;
   return (
@@ -168,7 +224,8 @@ function ListeDense({
   if (fil.articles.length === 0)
     return (
       <p className="p-6 text-sm text-encre-3">
-        {moment ? 'Aucune affaire en cours ne correspond (3 articles de 2 sources au moins, actifs ces 7 jours).' : 'Aucun article ne correspond.'} Élargis les filtres ou change de vue.
+        {moment ? 'Aucune affaire en cours ne correspond (3 articles de 2 sources au moins, actifs ces 7 jours).' : 'Aucun article ne correspond.'} Élargis les
+        filtres ou change de vue.
       </p>
     );
 
@@ -213,7 +270,10 @@ function ListeDense({
               className="grid cursor-default grid-cols-[2.6rem_minmax(0,1fr)_auto] items-baseline gap-x-3 border-b border-l-2 border-b-trait/50 border-l-transparent px-3 py-[0.45rem] hover:bg-surface-2/60 aria-selected:border-l-accent aria-selected:bg-accent-doux"
             >
               {moment ? (
-                <span className="font-mono text-[0.72rem] text-encre-3 tabular-nums" title={`Suivi depuis ${duree} jour${duree > 1 ? 's' : ''} ; ${a.sujet?.recents ?? 0} articles en 72 h`}>
+                <span
+                  className="font-mono text-[0.72rem] text-encre-3 tabular-nums"
+                  title={`Suivi depuis ${duree} jour${duree > 1 ? 's' : ''} ; ${a.sujet?.recents ?? 0} articles en 72 h`}
+                >
                   J+{duree}
                 </span>
               ) : (
@@ -231,7 +291,10 @@ function ListeDense({
                 )}
                 {moment && a.sujet?.recents ? <span title="Articles des dernières 72 h">+{a.sujet.recents}</span> : null}
                 {a.sujet ? (
-                  <span className="rounded bg-surface-2 px-1.5 py-px font-semibold text-encre-2 tabular-nums" title={`${a.sujet.nbArticles} articles, ${a.sujet.nbSources} sources`}>
+                  <span
+                    className="rounded bg-surface-2 px-1.5 py-px font-semibold text-encre-2 tabular-nums"
+                    title={`${a.sujet.nbArticles} articles, ${a.sujet.nbSources} sources`}
+                  >
                     {a.sujet.nbSources > 1 ? `${a.sujet.nbSources} src` : `${a.sujet.nbArticles} art`}
                   </span>
                 ) : (
@@ -275,14 +338,18 @@ function Detail({
   const traduits = useTraduits([article && !article.sujet ? id : undefined]);
   const traduction = article && !article.sujet ? traduits.de(article.id) : undefined;
 
+  const { ecrire } = useDroits();
   useEffect(() => {
-    if (!id) return;
+    if (!id || !ecrire) return;
     let actif = true;
-    api.notes({ article: id }).then((r) => actif && setNotes(r.notes), () => {});
+    api.notes({ article: id }).then(
+      (r) => actif && setNotes(r.notes),
+      () => {},
+    );
     return () => {
       actif = false;
     };
-  }, [id]);
+  }, [id, ecrire]);
 
   const boutonReplier = (
     <div className="absolute top-2 right-2 flex gap-0.5">
@@ -310,7 +377,14 @@ function Detail({
       </aside>
     );
 
-  const date = new Date(article.publieLe).toLocaleString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Paris' });
+  const date = new Date(article.publieLe).toLocaleString('fr-FR', {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+    hour: '2-digit',
+    minute: '2-digit',
+    timeZone: 'Europe/Paris',
+  });
   const bouton = (libelle: string, Icone: typeof Bookmark, action: () => void, actifEtat = false) => (
     <button
       onClick={action}
@@ -324,69 +398,73 @@ function Detail({
     <aside className="relative min-w-0 overflow-y-auto bg-surface px-7 py-6" aria-label="Sujet sélectionné">
       {boutonReplier}
       <div className={agrandi ? 'mx-auto max-w-3xl' : ''}>
-      <div className="pr-16 text-[0.8rem] text-encre-3">
-        {article.sujet ? (
-          <>
-            <span className="font-semibold text-encre-2">{article.sujet.nbSources} sources</span> · {article.sujet.nbArticles} articles · depuis {depuis(article.sujet.debut)}
-          </>
-        ) : (
-          <>
-            <span className="font-semibold text-encre-2">{article.sourceNom}</span> · {date}
-            {article.payant && (
-              <>
-                {' · '}
-                <Lock size={10} className="inline" aria-hidden /> abonné
-              </>
-            )}
-          </>
+        <div className="pr-16 text-[0.8rem] text-encre-3">
+          {article.sujet ? (
+            <>
+              <span className="font-semibold text-encre-2">{article.sujet.nbSources} sources</span> · {article.sujet.nbArticles} articles · depuis{' '}
+              {depuis(article.sujet.debut)}
+            </>
+          ) : (
+            <>
+              <span className="font-semibold text-encre-2">{article.sourceNom}</span> · {date}
+              {article.payant && (
+                <>
+                  {' · '}
+                  <Lock size={10} className="inline" aria-hidden /> abonné
+                </>
+              )}
+            </>
+          )}
+        </div>
+        <h2 className="mt-2.5 font-texte text-[1.4rem] leading-snug font-semibold tracking-[-0.01em]">{traduction?.titre ?? titreLigne(article)}</h2>
+        {!article.sujet &&
+          (article.resume ? (
+            <p className="mt-3 font-texte text-[1rem] leading-relaxed text-encre-2">{traduction?.resume || article.resume}</p>
+          ) : (
+            <p className="mt-3 text-sm text-encre-3">Pas de chapô dans le flux.</p>
+          ))}
+        {traduction && (
+          <p className="mt-2 text-[0.8rem] leading-snug text-encre-3">
+            <span className="font-mono text-[0.66rem] font-semibold tracking-wider text-accent uppercase">Traduit · original </span>
+            {article.titre}
+          </p>
         )}
-      </div>
-      <h2 className="mt-2.5 font-texte text-[1.4rem] leading-snug font-semibold tracking-[-0.01em]">{traduction?.titre ?? titreLigne(article)}</h2>
-      {!article.sujet &&
-        (article.resume ? (
-          <p className="mt-3 font-texte text-[1rem] leading-relaxed text-encre-2">{traduction?.resume || article.resume}</p>
-        ) : (
-          <p className="mt-3 text-sm text-encre-3">Pas de chapô dans le flux.</p>
-        ))}
-      {traduction && (
-        <p className="mt-2 text-[0.8rem] leading-snug text-encre-3">
-          <span className="font-mono text-[0.66rem] font-semibold tracking-wider text-accent uppercase">Traduit · original </span>
-          {article.titre}
-        </p>
-      )}
-      {!article.sujet && traduits.attente && <p className="mt-2 font-mono text-[0.68rem] text-encre-3">TRADUCTION…</p>}
-      <div className="-ml-2 mt-3 flex flex-wrap gap-0.5">
-        {bouton('Voir l’original', ExternalLink, () => window.open(article.url, '_blank', 'noopener,noreferrer'))}
-        {article.payant && lienArchive(article.url) && bouton('Lire archivé', Archive, () => window.open(lienArchive(article.url), '_blank', 'noopener,noreferrer'))}
-        {bouton('Favori', Bookmark, () => void basculerFavori(article), article.favori)}
-        {bouton('Note', NotebookPen, () => actionFeuille('note'))}
-        {bouton('Analyse', FilePlus2, () => actionFeuille('piece'))}
-        {bouton('Traduire', Languages, basculerTraduction, traduits.actif)}
-      </div>
+        {!article.sujet && traduits.attente && <p className="mt-2 font-mono text-[0.68rem] text-encre-3">TRADUCTION…</p>}
+        <div className="-ml-2 mt-3 flex flex-wrap gap-0.5">
+          {bouton('Voir l’original', ExternalLink, () => window.open(article.url, '_blank', 'noopener,noreferrer'))}
+          {article.payant &&
+            lienArchive(article.url) &&
+            bouton('Lire archivé', Archive, () => window.open(lienArchive(article.url), '_blank', 'noopener,noreferrer'))}
+          {ecrire && bouton('Favori', Bookmark, () => void basculerFavori(article), article.favori)}
+          {ecrire && bouton('Note', NotebookPen, () => actionFeuille('note'))}
+          {ecrire && bouton('Analyse', FilePlus2, () => actionFeuille('piece'))}
+          {bouton('Traduire', Languages, basculerTraduction, traduits.actif)}
+        </div>
 
-      {article.sujet && (
-        <section className="mt-6">{sujetId ? <SuiviSujet id={sujetId} courant={article.id} /> : <p className="font-mono text-xs text-encre-3">…</p>}</section>
-      )}
+        {article.sujet && (
+          <section className="mt-6">{sujetId ? <SuiviSujet id={sujetId} courant={article.id} /> : <p className="font-mono text-xs text-encre-3">…</p>}</section>
+        )}
 
-      {notes.length > 0 && (
-        <section className="mt-8">
-          <h3 className="text-[0.8rem] font-semibold text-encre-3">Tes notes · {notes.length}</h3>
-          <ul className="mt-2 space-y-2">
-            {notes.map((n) => (
-              <li key={n.id} className="border-l-2 border-accent pl-3 font-texte text-[0.95rem] leading-relaxed">
-                {n.texte}
-                <span className="ml-2 font-mono text-[0.68rem] text-encre-3">{depuis(n.creeLe)}</span>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
+        {notes.length > 0 && (
+          <section className="mt-8">
+            <h3 className="text-[0.8rem] font-semibold text-encre-3">Tes notes · {notes.length}</h3>
+            <ul className="mt-2 space-y-2">
+              {notes.map((n) => (
+                <li key={n.id} className="border-l-2 border-accent pl-3 font-texte text-[0.95rem] leading-relaxed">
+                  {n.texte}
+                  <span className="ml-2 font-mono text-[0.68rem] text-encre-3">{depuis(n.creeLe)}</span>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
       </div>
     </aside>
   );
 }
 
 function PanneauFiltresTerminal({ etat }: { etat: EtatGeneral | null }) {
+  const { ecrire } = useDroits();
   const f = useFiltres();
   const [ouverts, setOuverts] = useState({ regions: false, themes: false });
   const ligne = (cle: string, libelle: string, compte: number | undefined, actif: boolean, action: () => void) => (
@@ -408,7 +486,13 @@ function PanneauFiltresTerminal({ etat }: { etat: EtatGeneral | null }) {
   );
 
   // Régions et thèmes : repliés par défaut, et seulement ce qui a bougé en 24 h (ou ce qui est coché).
-  const repliable = (cle: 'regions' | 'themes', t: string, valeurs: readonly string[], libelles: Record<string, string>, comptes: Record<string, number> | undefined) => {
+  const repliable = (
+    cle: 'regions' | 'themes',
+    t: string,
+    valeurs: readonly string[],
+    libelles: Record<string, string>,
+    comptes: Record<string, number> | undefined,
+  ) => {
     const actifs = f[cle];
     const visibles = valeurs.filter((v) => (comptes?.[v] ?? 0) > 0 || actifs.includes(v));
     const ouvert = ouverts[cle] || actifs.length > 0;
@@ -421,7 +505,11 @@ function PanneauFiltresTerminal({ etat }: { etat: EtatGeneral | null }) {
         >
           <ChevronRight size={12} className={`transition-transform ${ouvert ? 'rotate-90' : ''}`} />
           {t}
-          {actifs.length > 0 && <span className="ml-auto font-normal text-accent normal-case">{actifs.length} actif{actifs.length > 1 ? 's' : ''}</span>}
+          {actifs.length > 0 && (
+            <span className="ml-auto font-normal text-accent normal-case">
+              {actifs.length} actif{actifs.length > 1 ? 's' : ''}
+            </span>
+          )}
         </button>
         {ouvert && <div className="mt-1">{visibles.map((v) => ligne(v, libelles[v] ?? v, comptes?.[v], actifs.includes(v), () => f.basculer(cle, v)))}</div>}
       </div>
@@ -430,16 +518,18 @@ function PanneauFiltresTerminal({ etat }: { etat: EtatGeneral | null }) {
 
   return (
     <nav aria-label="Filtres du fil" className="overflow-y-auto border-r border-trait px-2 py-3">
-      {titre('Dossiers', '24 h')}
-      {etat?.dossiers.length ? (
-        etat.dossiers.map((d) =>
-          ligne(d.id, d.titre, d.nouveaux24h, f.dossier === d.id, () => f.modifier({ dossier: f.dossier === d.id ? null : d.id })),
-        )
-      ) : (
-        <p className="px-2 text-xs text-encre-3">Aucun dossier suivi.</p>
+      {ecrire && (
+        <>
+          {titre('Dossiers', '24 h')}
+          {etat?.dossiers.length ? (
+            etat.dossiers.map((d) => ligne(d.id, d.titre, d.nouveaux24h, f.dossier === d.id, () => f.modifier({ dossier: f.dossier === d.id ? null : d.id })))
+          ) : (
+            <p className="px-2 text-xs text-encre-3">Aucun dossier suivi.</p>
+          )}
+        </>
       )}
-      <div className="mt-2">
-        {ligne('favoris', 'Favoris', undefined, f.favoris, () => f.modifier({ favoris: !f.favoris, ecartes: false }))}
+      <div className={ecrire ? 'mt-2' : ''}>
+        {ecrire && ligne('favoris', 'Favoris', undefined, f.favoris, () => f.modifier({ favoris: !f.favoris, ecartes: false }))}
         <span title="Faits divers, sport, culture… écartés du fil par le tri géopolitique (24 h). Pour vérifier le tri.">
           {ligne('ecartes', 'Écartés', etat?.ecartes24h, f.ecartes, () => f.modifier({ ecartes: !f.ecartes, favoris: false }))}
         </span>

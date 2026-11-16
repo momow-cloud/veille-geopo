@@ -7,12 +7,13 @@ import { useChargement } from '@/lib/hooks';
 import { basculerTraduction, useTraduits } from '@/lib/traduction';
 import { api } from '@/services/api';
 import type { Article } from '@/services/types';
-import { signaler, signalerErreur } from '@/stores';
+import { signaler, signalerErreur, useDroits } from '@/stores';
 import { SuiviSujet, titreLigne } from './Sujet';
 import { Feuille } from './ui';
 
 export function CarteArticle({ article, surChangement, compacte = false }: { article: Article; surChangement?: (a: Article) => void; compacte?: boolean }) {
   const [favori, setFavori] = useState(article.favori);
+  const { ecrire } = useDroits();
   const [feuille, setFeuille] = useState<'note' | 'piece' | 'sujet' | null>(null);
   // Le titre d'un sujet et son « neuf » sont déjà en français : on ne traduit que l'article seul.
   const traduits = useTraduits([article.sujet ? undefined : article.id]);
@@ -98,21 +99,25 @@ export function CarteArticle({ article, surChangement, compacte = false }: { art
           >
             <Languages size={19} />
           </button>
-          <button className="bouton-icone" onClick={() => setFeuille('note')} aria-label="Noter une idée sur cet article" title="Noter une idée">
-            <NotebookPen size={19} />
-          </button>
-          <button className="bouton-icone" onClick={() => setFeuille('piece')} aria-label="Ajouter à une analyse" title="Ajouter à une analyse">
-            <FilePlus2 size={19} />
-          </button>
-          <button
-            className={`bouton-icone ${favori ? 'text-accent' : ''}`}
-            onClick={basculerFavori}
-            aria-pressed={favori}
-            aria-label={favori ? 'Retirer des favoris' : 'Ajouter aux favoris'}
-            title="Favori"
-          >
-            <Bookmark size={19} fill={favori ? 'currentColor' : 'none'} />
-          </button>
+          {ecrire && (
+            <>
+              <button className="bouton-icone" onClick={() => setFeuille('note')} aria-label="Noter une idée sur cet article" title="Noter une idée">
+                <NotebookPen size={19} />
+              </button>
+              <button className="bouton-icone" onClick={() => setFeuille('piece')} aria-label="Ajouter à une analyse" title="Ajouter à une analyse">
+                <FilePlus2 size={19} />
+              </button>
+              <button
+                className={`bouton-icone ${favori ? 'text-accent' : ''}`}
+                onClick={basculerFavori}
+                aria-pressed={favori}
+                aria-label={favori ? 'Retirer des favoris' : 'Ajouter aux favoris'}
+                title="Favori"
+              >
+                <Bookmark size={19} fill={favori ? 'currentColor' : 'none'} />
+              </button>
+            </>
+          )}
         </div>
       </div>
       {feuille === 'note' && <FeuilleNote articles={[article]} fermer={() => setFeuille(null)} />}
@@ -154,7 +159,12 @@ export function FeuilleNote({
     if (!texte.trim()) return;
     setEnvoi(true);
     try {
-      await api.creerNote({ texte: texte.trim(), articleIds: articles.map((a) => a.id), dossierId: dossier || null, pieceId });
+      await api.creerNote({
+        texte: texte.trim(),
+        articleIds: articles.map((a) => a.id),
+        dossierId: dossier || null,
+        pieceId,
+      });
       signaler('Note enregistrée');
       surCreation?.();
       fermer();
@@ -211,7 +221,10 @@ export function FeuilleAjoutPiece({ article, fermer }: { article: Article; ferme
     try {
       const { piece } = await api.piece(id);
       if (!piece.articleIds.includes(article.id)) {
-        await api.modifierPiece(id, { ...piece, articleIds: [...piece.articleIds, article.id].slice(-40) });
+        await api.modifierPiece(id, {
+          ...piece,
+          articleIds: [...piece.articleIds, article.id].slice(-40),
+        });
       }
       signaler(`Ajouté à « ${piece.titre} »`);
       fermer();

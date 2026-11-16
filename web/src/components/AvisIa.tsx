@@ -8,12 +8,25 @@ import { ThumbsDown, ThumbsUp } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { api } from '@/services/api';
 import type { Avis } from '@/services/types';
-import { signalerErreur } from '@/stores';
+import { signalerErreur, useDroits } from '@/stores';
 
 /** Clé d'avis : type, puis ce qui distingue la sortie et sa version (caractères sûrs seulement). */
 export const cleAvis = (type: TypeAvis, ...parties: (string | number)[]) => `${type}:${parties.map((p) => String(p).replace(/[^\w:.-]/g, '-')).join(':')}`;
 
-export function AvisIa({ type, cle, detail = '', modele = '', contenu }: { type: TypeAvis; cle: string; detail?: string; modele?: string; contenu: string }) {
+type ProprietesAvis = {
+  type: TypeAvis;
+  cle: string;
+  detail?: string;
+  modele?: string;
+  contenu: string;
+};
+
+/** Les avis règlent les prompts de MOH : affichés pour lui seul. */
+export function AvisIa(p: ProprietesAvis) {
+  return useDroits().admin ? <AvisIaAdmin {...p} /> : null;
+}
+
+function AvisIaAdmin({ type, cle, detail = '', modele = '', contenu }: ProprietesAvis) {
   const [avis, setAvis] = useState<Avis | null | undefined>(undefined);
   const [commentaire, setCommentaire] = useState('');
   const [ouvert, setOuvert] = useState(false);
@@ -36,7 +49,16 @@ export function AvisIa({ type, cle, detail = '', modele = '', contenu }: { type:
 
   async function envoyer(verdict: 1 | -1, motifs: string[], texte = commentaire) {
     const precedent = avis;
-    setAvis({ cle, type, detail, verdict, motifs, commentaire: texte, modele, majLe: '' });
+    setAvis({
+      cle,
+      type,
+      detail,
+      verdict,
+      motifs,
+      commentaire: texte,
+      modele,
+      majLe: '',
+    });
     try {
       // Le contenu n'est copié qu'au premier avis (ou au changement de verdict) : inutile de le renvoyer à chaque motif.
       const avecContenu = !precedent || precedent.verdict !== verdict;

@@ -23,9 +23,7 @@ export async function ingerer(db: D1Database, donnees: Ingestion, retentionJours
   if (donnees.sources.length) {
     // Une source retirée de sources.yaml est désactivée (ses articles restent).
     const ids = donnees.sources.map((s) => s.id);
-    instructions.push(
-      db.prepare(`UPDATE sources SET actif = 0, maj_le = ? WHERE id NOT IN (${ids.map(() => '?').join(',')})`).bind(maintenant, ...ids),
-    );
+    instructions.push(db.prepare(`UPDATE sources SET actif = 0, maj_le = ? WHERE id NOT IN (${ids.map(() => '?').join(',')})`).bind(maintenant, ...ids));
   }
 
   for (const s of donnees.sante) {
@@ -89,7 +87,7 @@ export async function ingerer(db: D1Database, donnees: Ingestion, retentionJours
 export async function enregistrerBriefing(db: D1Database, b: BriefingEntrant): Promise<void> {
   await db
     .prepare(
-      `INSERT INTO briefings (date, modele, contenu, nb_articles, cree_le) VALUES (?, ?, ?, ?, ?)
+      `INSERT INTO ${b.public ? 'briefings_publics' : 'briefings'} (date, modele, contenu, nb_articles, cree_le) VALUES (?, ?, ?, ?, ?)
        ON CONFLICT (date) DO UPDATE SET modele = excluded.modele, contenu = excluded.contenu,
          nb_articles = excluded.nb_articles, cree_le = excluded.cree_le`,
     )
@@ -102,7 +100,7 @@ export async function contexteBriefing(db: D1Database, heures: number) {
   const depuis = new Date(Date.now() - heures * 3_600_000).toISOString();
   // Un article collecté récemment mais publié il y a longtemps (flux réordonné) est écarté.
   const publieDepuis = new Date(Date.now() - (heures + 24) * 3_600_000).toISOString();
-  const [articles, dossiers, precedent, dernier, risques] = await db.batch([
+  const [articles, dossiers, precedent, dernier, risques, precedentPublic, dernierPublic] = await db.batch([
     db
       .prepare(
         `SELECT a.id, s.nom AS source, a.url, a.titre, a.resume, a.publie_le AS publieLe
@@ -111,28 +109,57 @@ export async function contexteBriefing(db: D1Database, heures: number) {
          ORDER BY a.publie_le DESC LIMIT 600`,
       )
       .bind(depuis, publieDepuis),
-    db.prepare('SELECT id, titre, etat, mots_cles, these, indicateurs FROM dossiers WHERE actif = 1 ORDER BY titre'),
+    // Le briefing commun part des dossiers de MOH ; les visiteurs ont leur version, sans dossiers.
+    db.prepare("SELECT id, titre, etat, mots_cles, these, indicateurs FROM dossiers WHERE actif = 1 AND compte_id = 'admin' ORDER BY titre"),
     db.prepare('SELECT contenu FROM briefings WHERE date < ? ORDER BY date DESC LIMIT 1').bind(dateParis()),
     db.prepare('SELECT date FROM briefings ORDER BY date DESC LIMIT 1'),
     db.prepare('SELECT nom, organisme, date_fiche, notes, tendance, points FROM risques_pays ORDER BY nom COLLATE NOCASE'),
+    db.prepare('SELECT contenu FROM briefings_publics WHERE date < ? ORDER BY date DESC LIMIT 1').bind(dateParis()),
+    db.prepare('SELECT date FROM briefings_publics ORDER BY date DESC LIMIT 1'),
   ]);
   return {
-    articles: (articles?.results ?? []) as { id: string; source: string; url: string; titre: string; resume: string; publieLe: string }[],
-    dossiers: ((dossiers?.results ?? []) as { id: string; titre: string; etat: string; mots_cles: string; these: string; indicateurs: string }[]).map(
-      (d) => ({
-        id: d.id,
-        titre: d.titre,
-        etat: d.etat,
-        motsCles: jsonListe(d.mots_cles),
-        these: d.these,
-        indicateurs: jsonListe(d.indicateurs),
-      }),
-    ),
+    articles: (articles?.results ?? []) as {
+      id: string;
+      source: string;
+      url: string;
+      titre: string;
+      resume: string;
+      publieLe: string;
+    }[],
+    dossiers: (
+      (dossiers?.results ?? []) as {
+        id: string;
+        titre: string;
+        etat: string;
+        mots_cles: string;
+        these: string;
+        indicateurs: string;
+      }[]
+    ).map((d) => ({
+      id: d.id,
+      titre: d.titre,
+      etat: d.etat,
+      motsCles: jsonListe(d.mots_cles),
+      these: d.these,
+      indicateurs: jsonListe(d.indicateurs),
+    })),
     briefingPrecedent: ((precedent?.results ?? [])[0] as { contenu?: string } | undefined)?.contenu ?? null,
     /** Pour que le collecteur ne refasse pas le briefing du jour (rattrapage d'un cron sauté). */
     dernierBriefing: ((dernier?.results ?? [])[0] as { date?: string } | undefined)?.date ?? null,
+    /** Même chose pour la version des visiteurs. */
+    briefingPrecedentPublic: ((precedentPublic?.results ?? [])[0] as { contenu?: string } | undefined)?.contenu ?? null,
+    dernierBriefingPublic: ((dernierPublic?.results ?? [])[0] as { date?: string } | undefined)?.date ?? null,
     /** Fiches de risque pays déposées par MOH (sans les points longs : le briefing n'en a pas besoin). */
-    risques: ((risques?.results ?? []) as { nom: string; organisme: string; date_fiche: string; notes: string; tendance: string; points: string }[]).map((r) => ({
+    risques: (
+      (risques?.results ?? []) as {
+        nom: string;
+        organisme: string;
+        date_fiche: string;
+        notes: string;
+        tendance: string;
+        points: string;
+      }[]
+    ).map((r) => ({
       nom: r.nom,
       organisme: r.organisme,
       dateFiche: r.date_fiche,
@@ -156,9 +183,7 @@ export async function contexteSujets(db: D1Database, heures: number) {
          WHERE a.publie_le >= ? ORDER BY a.publie_le`,
       )
       .bind(depuis),
-    db
-      .prepare('SELECT id, titre FROM sujets WHERE id IN (SELECT DISTINCT sujet_id FROM articles WHERE publie_le >= ? AND sujet_id IS NOT NULL)')
-      .bind(depuis),
+    db.prepare('SELECT id, titre FROM sujets WHERE id IN (SELECT DISTINCT sujet_id FROM articles WHERE publie_le >= ? AND sujet_id IS NOT NULL)').bind(depuis),
   ]);
   return {
     articles: (articles?.results ?? []) as {

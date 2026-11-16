@@ -19,7 +19,10 @@ export function configDepuisEnv(env = process.env): ConfigApi | null {
 async function appeler<T>(config: ConfigApi, chemin: string, init: RequestInit = {}): Promise<T> {
   const reponse = await (config.fetch ?? fetch)(`${config.url}${chemin}`, {
     ...init,
-    headers: { authorization: `Bearer ${config.jeton}`, 'content-type': 'application/json' },
+    headers: {
+      authorization: `Bearer ${config.jeton}`,
+      'content-type': 'application/json',
+    },
   });
   const texte = await reponse.text();
   if (!reponse.ok) throw new Error(`${init.method ?? 'GET'} ${chemin} → HTTP ${reponse.status} ${texte.slice(0, 300)}`);
@@ -36,7 +39,10 @@ export async function envoyerIngestion(config: ConfigApi, donnees: Ingestion): P
   if (lots.length === 0) lots.push([]);
   for (const [i, articles] of lots.entries()) {
     const corps: Ingestion = i === 0 ? { sources: donnees.sources, sante: donnees.sante, articles } : { sources: [], sante: [], articles };
-    const r = await appeler<{ inseres: number }>(config, '/api/ingest', { method: 'POST', body: JSON.stringify(corps) });
+    const r = await appeler<{ inseres: number }>(config, '/api/ingest', {
+      method: 'POST',
+      body: JSON.stringify(corps),
+    });
     inseres += r.inseres;
   }
   return { inseres };
@@ -44,13 +50,37 @@ export async function envoyerIngestion(config: ConfigApi, donnees: Ingestion): P
 
 export interface ContexteBriefing {
   date: string;
-  articles: { id: string; source: string; url: string; titre: string; resume: string; publieLe: string }[];
-  dossiers: { id: string; titre: string; etat: string; motsCles: string[]; these?: string; indicateurs?: string[] }[];
+  articles: {
+    id: string;
+    source: string;
+    url: string;
+    titre: string;
+    resume: string;
+    publieLe: string;
+  }[];
+  dossiers: {
+    id: string;
+    titre: string;
+    etat: string;
+    motsCles: string[];
+    these?: string;
+    indicateurs?: string[];
+  }[];
   briefingPrecedent: string | null;
   /** Date (AAAA-MM-JJ) du briefing le plus récent ; absente d'un Worker antérieur au 15/11/2026. */
   dernierBriefing?: string | null;
+  /** Version des visiteurs (sans dossiers) ; absentes d'un Worker antérieur au 17/11/2026. */
+  briefingPrecedentPublic?: string | null;
+  dernierBriefingPublic?: string | null;
   /** Fiches de risque pays ; absentes d'un Worker antérieur au 16/11/2026. */
-  risques?: { nom: string; organisme: string; dateFiche: string; notes: { libelle: string; valeur: string }[]; tendance: string; points: string[] }[];
+  risques?: {
+    nom: string;
+    organisme: string;
+    dateFiche: string;
+    notes: { libelle: string; valeur: string }[];
+    tendance: string;
+    points: string[];
+  }[];
 }
 
 export function lireContexte(config: ConfigApi, heures: number): Promise<ContexteBriefing> {
@@ -58,7 +88,10 @@ export function lireContexte(config: ConfigApi, heures: number): Promise<Context
 }
 
 export function envoyerBriefing(config: ConfigApi, briefing: BriefingEntrant): Promise<unknown> {
-  return appeler(config, '/api/ingest/briefing', { method: 'POST', body: JSON.stringify(briefing) });
+  return appeler(config, '/api/ingest/briefing', {
+    method: 'POST',
+    body: JSON.stringify(briefing),
+  });
 }
 
 export function lireContexteSujets(config: ConfigApi, heures: number): Promise<ContexteSujets> {
@@ -73,7 +106,10 @@ export async function envoyerSujets(config: ConfigApi, d: SujetsEntrant): Promis
   for (let i = 0; i < Math.max(d.sujets.length, d.attributions.length); i += MORCEAU) {
     const r = await appeler<{ ecritures: number }>(config, '/api/ingest/sujets', {
       method: 'POST',
-      body: JSON.stringify({ sujets: d.sujets.slice(i, i + MORCEAU), attributions: d.attributions.slice(i, i + MORCEAU) }),
+      body: JSON.stringify({
+        sujets: d.sujets.slice(i, i + MORCEAU),
+        attributions: d.attributions.slice(i, i + MORCEAU),
+      }),
     });
     ecritures += r.ecritures;
   }
@@ -83,7 +119,12 @@ export async function envoyerSujets(config: ConfigApi, d: SujetsEntrant): Promis
   if (d.fusions.length || d.apports.length || liens.length || tri.length) {
     const r = await appeler<{ ecritures: number }>(config, '/api/ingest/sujets', {
       method: 'POST',
-      body: JSON.stringify({ fusions: d.fusions, apports: d.apports, liens, tri }),
+      body: JSON.stringify({
+        fusions: d.fusions,
+        apports: d.apports,
+        liens,
+        tri,
+      }),
     });
     ecritures += r.ecritures;
   }
@@ -95,18 +136,32 @@ export function lireContexteJalons(config: ConfigApi): Promise<ContexteJalons> {
 }
 
 export function envoyerJalons(config: ConfigApi, d: JalonsEntrant): Promise<unknown> {
-  return appeler(config, '/api/ingest/jalons', { method: 'POST', body: JSON.stringify(d) });
+  return appeler(config, '/api/ingest/jalons', {
+    method: 'POST',
+    body: JSON.stringify(d),
+  });
 }
 
 export function envoyerHistoire(config: ConfigApi, d: HistoireEntrante): Promise<{ ajoutes: number }> {
-  return appeler(config, '/api/ingest/jalons/histoire', { method: 'POST', body: JSON.stringify(d) });
+  return appeler(config, '/api/ingest/jalons/histoire', {
+    method: 'POST',
+    body: JSON.stringify(d),
+  });
 }
 
 export function envoyerRattrapage(config: ConfigApi, d: RattrapageEntrant): Promise<{ ajoutes: number }> {
-  return appeler(config, '/api/ingest/jalons/rattrapage', { method: 'POST', body: JSON.stringify(d) });
+  return appeler(config, '/api/ingest/jalons/rattrapage', {
+    method: 'POST',
+    body: JSON.stringify(d),
+  });
 }
 
 /** Secours de Gemini (Workers AI) par le Worker : le collecteur n'a pas besoin d'autre secret. */
 export function secoursParWorker(config: ConfigApi): Secours {
-  return (d) => appeler(config, '/api/ingest/ia', { method: 'POST', body: JSON.stringify(d), signal: AbortSignal.timeout(120_000) });
+  return (d) =>
+    appeler(config, '/api/ingest/ia', {
+      method: 'POST',
+      body: JSON.stringify(d),
+      signal: AbortSignal.timeout(120_000),
+    });
 }

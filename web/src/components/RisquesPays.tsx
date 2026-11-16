@@ -8,7 +8,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Feuille } from '@/components/ui';
 import { cleDuJour, libelleDateJalon } from '@/lib/dates';
 import { api } from '@/services/api';
-import { signaler, signalerErreur } from '@/stores';
+import { signaler, signalerErreur, useDroits } from '@/stores';
 
 /** Contenu base64 d'un fichier (sans le préfixe data:). */
 function lireBase64(fichier: File): Promise<string> {
@@ -43,6 +43,7 @@ export function RisquesPays({
   enTete?: string[];
 }) {
   const [depot, setDepot] = useState(false);
+  const { ecrire } = useDroits();
   // Dépôt en série : chaque fiche s'ajoute à la liste la plus récente, pas à celle du premier rendu.
   const courant = useRef(fiches);
   courant.current = fiches;
@@ -82,9 +83,11 @@ export function RisquesPays({
       ) : (
         vide && <p className="text-[0.88rem] leading-relaxed text-encre-3">{vide}</p>
       )}
-      <button className="bouton bouton-discret mt-3 h-9 px-3 text-sm" onClick={() => setDepot(true)}>
-        <FileUp size={16} /> Déposer des fiches risque (PDF)
-      </button>
+      {ecrire && (
+        <button className="bouton bouton-discret mt-3 h-9 px-3 text-sm" onClick={() => setDepot(true)}>
+          <FileUp size={16} /> Déposer des fiches risque (PDF)
+        </button>
+      )}
       {depot && <FeuilleDepot fermer={() => setDepot(false)} ajouter={ajouter} />}
     </div>
   );
@@ -154,6 +157,7 @@ function CarteRisque({ fiche: f, supprimer }: { fiche: FicheRisque; supprimer: (
 
 /** Notes, points, lien et suppression : le corps d'une fiche, en carte ou dépliée. */
 function ContenuRisque({ fiche: f, supprimer }: { fiche: FicheRisque; supprimer: () => void }) {
+  const { ecrire } = useDroits();
   return (
     <>
       {(f.notes.length > 0 || f.tendance) && (
@@ -180,9 +184,11 @@ function ContenuRisque({ fiche: f, supprimer }: { fiche: FicheRisque; supprimer:
           </a>
         )}
         <span>Points reformulés par {f.modele || 'Gemini'} : à vérifier sur la fiche</span>
-        <button className="ml-auto flex items-center gap-1 hover:text-panne" onClick={supprimer} aria-label={`Supprimer la fiche ${f.nom}`}>
-          <Trash2 size={11} /> Supprimer
-        </button>
+        {ecrire && (
+          <button className="ml-auto flex items-center gap-1 hover:text-panne" onClick={supprimer} aria-label={`Supprimer la fiche ${f.nom}`}>
+            <Trash2 size={11} /> Supprimer
+          </button>
+        )}
       </div>
     </>
   );
@@ -206,7 +212,11 @@ function FeuilleDepot({ fermer, ajouter }: { fermer: () => void; ajouter: (f: Fi
   const [fichiers, setFichiers] = useState<File[]>([]);
   const [lien, setLien] = useState('');
   const [envoi, setEnvoi] = useState(false);
-  const [avancement, setAvancement] = useState<{ fait: number; enCours: string; attente?: string } | null>(null);
+  const [avancement, setAvancement] = useState<{
+    fait: number;
+    enCours: string;
+    attente?: string;
+  } | null>(null);
   const [reussies, setReussies] = useState<string[]>([]);
   const [echecs, setEchecs] = useState<Echec[]>([]);
   const [fini, setFini] = useState(false);
@@ -222,7 +232,13 @@ function FeuilleDepot({ fermer, ajouter }: { fermer: () => void; ajouter: (f: Fi
       return (await api.deposerRisque(corps)).fiche;
     } catch (e) {
       if (!estPassager(e) || arret.current) throw e;
-      setAvancement((a) => a && { ...a, attente: 'Quota Gemini atteint : nouvel essai dans une minute…' });
+      setAvancement(
+        (a) =>
+          a && {
+            ...a,
+            attente: 'Quota Gemini atteint : nouvel essai dans une minute…',
+          },
+      );
       await attendre(PAUSE_QUOTA_MS);
       setAvancement((a) => a && { fait: a.fait, enCours: a.enCours });
       return (await api.deposerRisque(corps)).fiche;
@@ -244,7 +260,13 @@ function FeuilleDepot({ fermer, ajouter }: { fermer: () => void; ajouter: (f: Fi
         ajouter(fiche);
         setReussies((r) => [...r, fiche.nom]);
       } catch (e) {
-        setEchecs((x) => [...x, { fichier: fichier.name, raison: e instanceof Error ? e.message : String(e) }]);
+        setEchecs((x) => [
+          ...x,
+          {
+            fichier: fichier.name,
+            raison: e instanceof Error ? e.message : String(e),
+          },
+        ]);
       }
       if (i < aTraiter.length - 1 && !arret.current) await attendre(PAUSE_MS);
     }

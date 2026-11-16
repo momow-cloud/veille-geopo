@@ -20,6 +20,10 @@ import { lireEssentiel, lireFond, listerJalons } from './db/jalons.ts';
 import { lireBriefing, listerSources } from './db/lecture.ts';
 import { listerRisques } from './db/risques.ts';
 import type { Contexte, Env } from './env.ts';
+import { ID_ADMIN } from './auth.ts';
+
+/** Le MCP (jeton de MOH) lit et écrit les dossiers et notes de MOH. */
+const MOH = ID_ADMIN;
 
 const VERSIONS_PROTOCOLE = ['2025-11-25', '2025-06-18', '2025-03-26', '2024-11-05'];
 
@@ -78,16 +82,29 @@ export const OUTILS = {
         avant: a.curseur,
         limite: a.limite,
       });
-      return { articles: page.articles.map(articleCompact), suivant: page.suivant };
+      return {
+        articles: page.articles.map(articleCompact),
+        suivant: page.suivant,
+      };
     },
   }),
 
   lire_briefing: definir({
     description: 'Renvoie le briefing quotidien (Markdown) du jour indiqué, ou le plus récent.',
-    entree: z.object({ date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional().describe('AAAA-MM-JJ') }),
+    entree: z.object({
+      date: z
+        .string()
+        .regex(/^\d{4}-\d{2}-\d{2}$/)
+        .optional()
+        .describe('AAAA-MM-JJ'),
+    }),
     lectureSeule: true,
     async executer(env, a) {
-      return (await lireBriefing(env.DB, a.date)) ?? { message: 'Aucun briefing pour cette date.' };
+      return (
+        (await lireBriefing(env.DB, a.date)) ?? {
+          message: 'Aucun briefing pour cette date.',
+        }
+      );
     },
   }),
 
@@ -97,7 +114,9 @@ export const OUTILS = {
       'contraintes ; enjeux ; N.B. historiques), sa fiche de situation « L’essentiel » et ses grands moments. ' +
       'Les éléments marqués « (mémoire) » ou « à vérifier » viennent de la mémoire d’un modèle, pas d’un article. ' +
       `Grands dossiers : ${FRONTS.map((f) => `${f.id} (${f.libelle})`).join(', ')}.`,
-    entree: z.object({ id: z.enum(FRONTS.map((f) => f.id) as [string, ...string[]]) }),
+    entree: z.object({
+      id: z.enum(FRONTS.map((f) => f.id) as [string, ...string[]]),
+    }),
     lectureSeule: true,
     async executer(env, a) {
       const front = FRONTS.find((f) => f.id === a.id);
@@ -111,7 +130,12 @@ export const OUTILS = {
         grands_moments: jalons
           .filter((j) => j.majeur)
           .reverse()
-          .map((j) => ({ date: j.date, texte: j.texte, portee: j.portee || undefined, a_verifier: j.aVerifier || undefined })),
+          .map((j) => ({
+            date: j.date,
+            texte: j.texte,
+            portee: j.portee || undefined,
+            a_verifier: j.aVerifier || undefined,
+          })),
       };
     },
   }),
@@ -122,12 +146,21 @@ export const OUTILS = {
       'date de la fiche, tendance, points de vigilance reformulés et lien vers le PDF. C’est un point de comparaison, pas une source de faits : ' +
       'utile pour confronter l’actualité ou son analyse à l’évaluation officielle, et signaler une fiche ancienne. Sans argument : toutes les fiches.',
     entree: z.object({
-      pays: z.array(z.string().regex(/^[A-Za-z]{3}$/)).optional().describe('Codes ISO 3166 alpha-3, ex. ["UKR", "RUS"]'),
+      pays: z
+        .array(z.string().regex(/^[A-Za-z]{3}$/))
+        .optional()
+        .describe('Codes ISO 3166 alpha-3, ex. ["UKR", "RUS"]'),
     }),
     lectureSeule: true,
     async executer(env, a) {
-      const fiches = await listerRisques(env.DB, a.pays?.map((p) => p.toUpperCase()));
-      if (fiches.length === 0) return { message: 'Aucune fiche risque pays déposée pour ces pays (dépôt depuis l’écran Sources de l’app).' };
+      const fiches = await listerRisques(
+        env.DB,
+        a.pays?.map((p) => p.toUpperCase()),
+      );
+      if (fiches.length === 0)
+        return {
+          message: 'Aucune fiche risque pays déposée pour ces pays (dépôt depuis l’écran Sources de l’app).',
+        };
       return {
         fiches: fiches.map((f) => ({
           pays: f.pays,
@@ -151,9 +184,13 @@ export const OUTILS = {
     entree: z.object({ semaine: z.iso.date().optional() }),
     lectureSeule: true,
     async executer(env, a) {
-      const semaine = a.semaine ? lundiDe(a.semaine) : (await semainesLues(env.DB, 1))[0];
-      const lecture = semaine ? await lireHebdo(env.DB, semaine) : null;
-      return lecture ?? { message: 'Pas de lecture pour cette semaine : elle se fait depuis l’écran « La semaine » de l’app.' };
+      const semaine = a.semaine ? lundiDe(a.semaine) : (await semainesLues(env.DB, MOH, 1))[0];
+      const lecture = semaine ? await lireHebdo(env.DB, MOH, semaine) : null;
+      return (
+        lecture ?? {
+          message: 'Pas de lecture pour cette semaine : elle se fait depuis l’écran « La semaine » de l’app.',
+        }
+      );
     },
   }),
 
@@ -164,29 +201,39 @@ export const OUTILS = {
     entree: z.object({}),
     lectureSeule: true,
     async executer(env) {
-      return { dossiers: await listerDossiers(env.DB) };
+      return { dossiers: await listerDossiers(env.DB, MOH) };
     },
   }),
 
   lire_dossier: definir({
-    description: "Un dossier, ses notes et ses articles les plus récents.",
-    entree: z.object({ id: z.string(), limite_articles: z.number().int().min(1).max(50).optional() }),
+    description: 'Un dossier, ses notes et ses articles les plus récents.',
+    entree: z.object({
+      id: z.string(),
+      limite_articles: z.number().int().min(1).max(50).optional(),
+    }),
     lectureSeule: true,
     async executer(env, a) {
-      const dossier = await lireDossier(env.DB, a.id);
+      const dossier = await lireDossier(env.DB, MOH, a.id);
       if (!dossier) throw new Error('Dossier introuvable.');
       const [articles, notes] = await Promise.all([
-        listerArticles(env.DB, { dossier: a.id, limite: a.limite_articles ?? 20 }),
-        listerNotes(env.DB, { dossier: a.id, limite: 50 }),
+        listerArticles(env.DB, {
+          dossier: a.id,
+          limite: a.limite_articles ?? 20,
+        }),
+        listerNotes(env.DB, MOH, { dossier: a.id, limite: 50 }),
       ]);
-      return { dossier, notes, articles: articles.articles.map(articleCompact) };
+      return {
+        dossier,
+        notes,
+        articles: articles.articles.map(articleCompact),
+      };
     },
   }),
 
   creer_dossier: definir({
     description:
       "Crée un dossier suivi. L'état des lieux est le texte de l'utilisateur (ce qu'il sait, sa thèse, ses questions ouvertes) : " +
-      "reprends ses mots, ne le rédige pas à sa place. Le briefing ne lui signale que le delta par rapport à cet état. " +
+      'reprends ses mots, ne le rédige pas à sa place. Le briefing ne lui signale que le delta par rapport à cet état. ' +
       'Mots-clés en français ET en anglais : ils rattachent les articles au dossier. Vérifie avec lister_dossiers qu’il n’existe pas déjà. ' +
       `Pour l'état des lieux, pose-lui les questions de la grille, une dimension à la fois : ${GRILLE_ANALYSE.map((g) => g.libelle).join(', ')}. ` +
       'Demande-lui aussi sa thèse (2 à 5 lignes) et 3 à 5 indicateurs concrets et observables qui le feraient changer d’avis : ' +
@@ -206,7 +253,7 @@ export const OUTILS = {
     }),
     lectureSeule: false,
     async executer(env, a) {
-      const doublon = (await listerDossiers(env.DB)).find((d) => d.titre.trim().toLowerCase() === a.titre.trim().toLowerCase());
+      const doublon = (await listerDossiers(env.DB, MOH)).find((d) => d.titre.trim().toLowerCase() === a.titre.trim().toLowerCase());
       if (doublon) throw new Error(`Un dossier porte déjà ce titre (id ${doublon.id}) : utilise modifier_dossier.`);
       const verifie = dossierSchema.safeParse({
         titre: a.titre,
@@ -218,7 +265,7 @@ export const OUTILS = {
         frontId: a.front_id ?? null,
       });
       if (!verifie.success) throw new Error(`Dossier invalide : ${verifie.error.issues.map((i) => `${i.path.join('.')} ${i.message}`).join(' ; ')}`);
-      return { dossier: await creerDossier(env.DB, verifie.data) };
+      return { dossier: await creerDossier(env.DB, MOH, verifie.data) };
     },
   }),
 
@@ -241,7 +288,7 @@ export const OUTILS = {
     }),
     lectureSeule: false,
     async executer(env, a) {
-      const actuel = await lireDossier(env.DB, a.id);
+      const actuel = await lireDossier(env.DB, MOH, a.id);
       if (!actuel) throw new Error('Dossier introuvable.');
       const cle = (m: string) => m.trim().toLowerCase();
       const retires = new Set((a.retirer_mots_cles ?? []).map(cle));
@@ -258,13 +305,15 @@ export const OUTILS = {
         frontId: a.front_id === undefined ? actuel.frontId : a.front_id,
       });
       if (!verifie.success) throw new Error(`Dossier invalide : ${verifie.error.issues.map((i) => `${i.path.join('.')} ${i.message}`).join(' ; ')}`);
-      return { dossier: await modifierDossier(env.DB, a.id, verifie.data) };
+      return {
+        dossier: await modifierDossier(env.DB, MOH, a.id, verifie.data),
+      };
     },
   }),
 
   supprimer_dossier: definir({
     description:
-      "Supprime définitivement un dossier (irréversible). Ses notes sont conservées, détachées du dossier ; " +
+      'Supprime définitivement un dossier (irréversible). Ses notes sont conservées, détachées du dossier ; ' +
       "les articles ne sont pas touchés. À n'utiliser que sur demande explicite de l'utilisateur ; " +
       'pour une simple mise en sommeil, préférer modifier_dossier avec actif=false. ' +
       'Le titre exact est demandé en confirmation, pour ne pas supprimer le mauvais dossier.',
@@ -275,13 +324,19 @@ export const OUTILS = {
     lectureSeule: false,
     destructif: true,
     async executer(env, a) {
-      const actuel = await lireDossier(env.DB, a.id);
+      const actuel = await lireDossier(env.DB, MOH, a.id);
       if (!actuel) throw new Error('Dossier introuvable.');
       if (actuel.titre.trim().toLowerCase() !== a.titre.trim().toLowerCase())
         throw new Error(`Le titre ne correspond pas : ce dossier s'appelle « ${actuel.titre} ». Rien n'a été supprimé.`);
-      const notes = await listerNotes(env.DB, { dossier: a.id, limite: 200 });
-      await supprimerDossier(env.DB, a.id);
-      return { supprime: { id: actuel.id, titre: actuel.titre }, notes_detachees: notes.length };
+      const notes = await listerNotes(env.DB, MOH, {
+        dossier: a.id,
+        limite: 200,
+      });
+      await supprimerDossier(env.DB, MOH, a.id);
+      return {
+        supprime: { id: actuel.id, titre: actuel.titre },
+        notes_detachees: notes.length,
+      };
     },
   }),
 
@@ -294,14 +349,20 @@ export const OUTILS = {
     }),
     lectureSeule: true,
     async executer(env, a) {
-      return { notes: await listerNotes(env.DB, { dossier: a.dossier_id, article: a.article_id, limite: a.limite ?? 50 }) };
+      return {
+        notes: await listerNotes(env.DB, MOH, {
+          dossier: a.dossier_id,
+          article: a.article_id,
+          limite: a.limite ?? 50,
+        }),
+      };
     },
   }),
 
   ajouter_note: definir({
     description:
       "Ajoute une note dans le carnet de l'utilisateur (visible dans l'app, marquée « MCP »). " +
-      "Rattache-la si possible à des articles (ids de rechercher_articles) et/ou à un dossier.",
+      'Rattache-la si possible à des articles (ids de rechercher_articles) et/ou à un dossier.',
     entree: z.object({
       texte: z.string().min(1).max(10_000),
       article_ids: z.array(z.string().length(16)).max(50).optional(),
@@ -309,10 +370,16 @@ export const OUTILS = {
     }),
     lectureSeule: false,
     async executer(env, a) {
-      if (a.dossier_id && !(await lireDossier(env.DB, a.dossier_id))) throw new Error('Dossier introuvable.');
+      if (a.dossier_id && !(await lireDossier(env.DB, MOH, a.dossier_id))) throw new Error('Dossier introuvable.');
       const note = await creerNote(
         env.DB,
-        { texte: a.texte, articleIds: a.article_ids ?? [], dossierId: a.dossier_id ?? null, pieceId: null },
+        MOH,
+        {
+          texte: a.texte,
+          articleIds: a.article_ids ?? [],
+          dossierId: a.dossier_id ?? null,
+          pieceId: null,
+        },
         'mcp',
       );
       return { note };
@@ -324,7 +391,11 @@ export const OUTILS = {
     entree: z.object({}),
     lectureSeule: true,
     async executer(env) {
-      return { sources: await listerSources(env.DB), regions: LIBELLES_REGIONS, themes: LIBELLES_THEMES };
+      return {
+        sources: await listerSources(env.DB),
+        regions: LIBELLES_REGIONS,
+        themes: LIBELLES_THEMES,
+      };
     },
   }),
 };
@@ -338,8 +409,16 @@ interface RequeteJsonRpc {
   params?: Record<string, unknown>;
 }
 
-const resultat = (id: RequeteJsonRpc['id'], result: unknown) => ({ jsonrpc: '2.0', id: id ?? null, result });
-const erreur = (id: RequeteJsonRpc['id'], code: number, message: string) => ({ jsonrpc: '2.0', id: id ?? null, error: { code, message } });
+const resultat = (id: RequeteJsonRpc['id'], result: unknown) => ({
+  jsonrpc: '2.0',
+  id: id ?? null,
+  result,
+});
+const erreur = (id: RequeteJsonRpc['id'], code: number, message: string) => ({
+  jsonrpc: '2.0',
+  id: id ?? null,
+  error: { code, message },
+});
 
 export async function traiterMessage(env: Env, m: RequeteJsonRpc): Promise<object | null> {
   // Une notification (pas d'id) n'appelle pas de réponse.
@@ -350,7 +429,11 @@ export async function traiterMessage(env: Env, m: RequeteJsonRpc): Promise<objec
       return resultat(m.id, {
         protocolVersion: VERSIONS_PROTOCOLE.includes(demandee) ? demandee : VERSIONS_PROTOCOLE[0],
         capabilities: { tools: { listChanged: false } },
-        serverInfo: { name: 'veille-geopo', title: 'Veille géopolitique', version: '1.0.0' },
+        serverInfo: {
+          name: 'veille-geopo',
+          title: 'Veille géopolitique',
+          version: '1.0.0',
+        },
         instructions:
           "Base de veille géopolitique personnelle d'un analyste confirmé. Commence par lister_dossiers pour connaître ce qu'il sait déjà ; " +
           'ne lui répète pas le contexte connu, concentre-toi sur le nouveau, les signaux faibles et les désaccords entre sources. ' +
@@ -366,7 +449,11 @@ export async function traiterMessage(env: Env, m: RequeteJsonRpc): Promise<objec
           name: nom,
           description: o.description,
           inputSchema: z.toJSONSchema(o.entree, { io: 'input' }),
-          annotations: { readOnlyHint: o.lectureSeule, destructiveHint: o.destructif ?? false, openWorldHint: false },
+          annotations: {
+            readOnlyHint: o.lectureSeule,
+            destructiveHint: o.destructif ?? false,
+            openWorldHint: false,
+          },
         })),
       });
     case 'tools/call': {
@@ -377,7 +464,12 @@ export async function traiterMessage(env: Env, m: RequeteJsonRpc): Promise<objec
       if (!args.success) {
         return resultat(m.id, {
           isError: true,
-          content: [{ type: 'text', text: `Arguments invalides : ${args.error.issues.map((i) => `${i.path.join('.')} ${i.message}`).join(' ; ')}` }],
+          content: [
+            {
+              type: 'text',
+              text: `Arguments invalides : ${args.error.issues.map((i) => `${i.path.join('.')} ${i.message}`).join(' ; ')}`,
+            },
+          ],
         });
       }
       try {
@@ -387,7 +479,10 @@ export async function traiterMessage(env: Env, m: RequeteJsonRpc): Promise<objec
           structuredContent: donnees,
         });
       } catch (e) {
-        return resultat(m.id, { isError: true, content: [{ type: 'text', text: (e as Error).message }] });
+        return resultat(m.id, {
+          isError: true,
+          content: [{ type: 'text', text: (e as Error).message }],
+        });
       }
     }
     default:
@@ -398,7 +493,7 @@ export async function traiterMessage(env: Env, m: RequeteJsonRpc): Promise<objec
 export const mcp = new Hono<Contexte>();
 
 mcp.all('/:jeton?', async (c) => {
-  const autorise = await bearerValide(c, c.env.MCP_TOKEN, c.req.param('jeton') ?? undefined) || (await bearerValide(c, c.env.MCP_TOKEN));
+  const autorise = (await bearerValide(c, c.env.MCP_TOKEN, c.req.param('jeton') ?? undefined)) || (await bearerValide(c, c.env.MCP_TOKEN));
   if (!autorise) return c.json(erreur(null, -32001, 'Non autorisé'), 401);
   if (c.req.method === 'DELETE') return c.body(null, 204);
   // Pas de flux SSE côté serveur : mode sans état.

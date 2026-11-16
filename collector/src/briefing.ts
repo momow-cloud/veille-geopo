@@ -8,7 +8,7 @@
  *                                      (rattrapage lancé après chaque collecte, voir creneau.ts)
  */
 import { appelerGemini, blocRisques, SECOND_TOUR_COLLECTEUR_MS, dateParis, lireModeles, promptBriefing, resoudreReferences, retirerSection } from '@veille/shared';
-import { configDepuisEnv, envoyerBriefing, lireContexte, secoursParWorker } from './api.ts';
+import { configDepuisEnv, envoyerBriefing, lireContexte, secoursParWorker, type ContexteBriefing } from './api.ts';
 import { raisonDeSauter } from './creneau.ts';
 
 /** Au-delà, on garde les plus récents : le palier gratuit n'aime pas les très longs prompts. */
@@ -23,13 +23,19 @@ if (!config || !cle) {
 const aSec = process.argv.includes('--a-sec');
 
 const contexte = await lireContexte(config, 24);
+// Deux versions : la commune (membres, avec les dossiers de MOH) et celle des visiteurs (sans).
+let faireCommun = true;
+let fairePublic = true;
 if (process.argv.includes('--si-absent')) {
   const raison = raisonDeSauter(contexte.dernierBriefing);
-  if (raison) {
-    console.log(`Pas de briefing : ${raison}.`);
+  const raisonPublic = raisonDeSauter(contexte.dernierBriefingPublic);
+  faireCommun = !raison;
+  fairePublic = !raisonPublic;
+  if (raison && raisonPublic) {
+    console.log(`Pas de briefing : ${raison} ; version visiteurs : ${raisonPublic}.`);
     process.exit(0);
   }
-  console.log('Briefing du jour absent : rattrapage.');
+  console.log(`Briefing du jour absent : rattrapage (${[faireCommun && 'commun', fairePublic && 'visiteurs'].filter(Boolean).join(', ')}).`);
 }
 const articles = contexte.articles.slice(0, MAX_ARTICLES);
 if (articles.length === 0) {
@@ -40,13 +46,6 @@ if (articles.length === 0) {
 const date = dateParis();
 // Fiches de risque pays : notes et dates seulement (les points pèseraient sur un prompt déjà long).
 const risques = (contexte.risques ?? []).map((r) => ({ ...r, points: [] }));
-const prompt = promptBriefing({
-  date,
-  articles,
-  dossiers: contexte.dossiers,
-  briefingPrecedent: contexte.briefingPrecedent,
-  risques: risques.length ? blocRisques(risques, date) : undefined,
-});
 console.log(`Briefing du ${date} : ${articles.length} articles, ${contexte.dossiers.length} dossiers, ${risques.length} fiches risque pays.`);
 // Mesure : combien d'articles le plafond écarte, et la taille du prompt (le Worker en renvoie 600 au plus).
 const ecartes = contexte.articles.length - articles.length;
@@ -55,25 +54,56 @@ if (ecartes > 0) {
   const coupure = articles.at(-1)?.publieLe ?? '?';
   console.log(`Fenêtre de 24 h : ${total} articles, ${ecartes} écartés (gardés : publiés après ${coupure}).`);
 }
-console.log(`Prompt : ${(prompt.systeme.length + prompt.message.length).toLocaleString('fr-FR')} caractères.`);
 
-const { texte, modele, jetons } = await appelerGemini({
-  secondTourApresMs: SECOND_TOUR_COLLECTEUR_MS,
-  cle,
-  modeles: lireModeles(process.env.GEMINI_MODELS),
-  secours: secoursParWorker(config),
-  systeme: prompt.systeme,
-  message: prompt.message,
-  temperature: 0.3,
-});
-if (jetons) console.log(`Tokens Gemini : ${jetons.entree} en entrée, ${jetons.sortie} en sortie.`);
-const brut = resoudreReferences(texte, prompt.refs);
-// Garde-fou : sans dossier, le modèle a déjà inventé une section « Dossiers suivis ».
-const contenu = contexte.dossiers.length > 0 ? brut : retirerSection(brut, 'Dossiers suivis');
+async function generer(dossiers: ContexteBriefing['dossiers'], briefingPrecedent: string | null): Promise<{ contenu: string; modele: string }> {
+  const prompt = promptBriefing({
+    date,
+    articles,
+    dossiers,
+    briefingPrecedent,
+    risques: risques.length ? blocRisques(risques, date) : undefined,
+  });
+  console.log(`Prompt : ${(prompt.systeme.length + prompt.message.length).toLocaleString('fr-FR')} caractères.`);
+  const { texte, modele, jetons } = await appelerGemini({
+    secondTourApresMs: SECOND_TOUR_COLLECTEUR_MS,
+    cle: cle as string,
+    modeles: lireModeles(process.env.GEMINI_MODELS),
+    secours: secoursParWorker(config!),
+    systeme: prompt.systeme,
+    message: prompt.message,
+    temperature: 0.3,
+  });
+  if (jetons) console.log(`Tokens Gemini : ${jetons.entree} en entrée, ${jetons.sortie} en sortie.`);
+  const brut = resoudreReferences(texte, prompt.refs);
+  // Garde-fou : sans dossier, le modèle a déjà inventé une section « Dossiers suivis ».
+  return {
+    contenu: dossiers.length > 0 ? brut : retirerSection(brut, 'Dossiers suivis'),
+    modele,
+  };
+}
 
-if (aSec) {
-  console.log(`\n(modèle : ${modele})\n\n${contenu}`);
-} else {
-  await envoyerBriefing(config, { date, modele, contenu, nbArticles: articles.length });
-  console.log(`Briefing enregistré (modèle : ${modele}).`);
+async function publier(contenu: string, modele: string, publique: boolean) {
+  const libelle = publique ? 'Briefing des visiteurs' : 'Briefing';
+  if (aSec) console.log(`\n── ${libelle} (modèle : ${modele})\n\n${contenu}`);
+  else {
+    await envoyerBriefing(config!, {
+      date,
+      modele,
+      contenu,
+      nbArticles: articles.length,
+      ...(publique ? { public: true } : {}),
+    });
+    console.log(`${libelle} enregistré (modèle : ${modele}).`);
+  }
+}
+
+let commun: { contenu: string; modele: string } | null = null;
+if (faireCommun) {
+  commun = await generer(contexte.dossiers, contexte.briefingPrecedent);
+  await publier(commun.contenu, commun.modele, false);
+}
+if (fairePublic) {
+  // Sans dossier chez MOH, la version commune est déjà neutre : pas d'appel de plus.
+  const neutre = commun && contexte.dossiers.length === 0 ? commun : await generer([], contexte.briefingPrecedentPublic ?? null);
+  await publier(neutre.contenu, neutre.modele, true);
 }

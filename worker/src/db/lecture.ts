@@ -85,15 +85,18 @@ export interface BriefingVue {
   creeLe: string;
 }
 
-export async function lireBriefing(db: D1Database, date?: string): Promise<BriefingVue | null> {
+/** `publique` : la version des visiteurs, sans la section des dossiers de MOH. */
+export async function lireBriefing(db: D1Database, date?: string, publique = false): Promise<BriefingVue | null> {
+  const table = publique ? 'briefings_publics' : 'briefings';
+  const colonnes = 'date, modele, contenu, nb_articles AS nbArticles, cree_le AS creeLe';
   const requete = date
-    ? db.prepare('SELECT date, modele, contenu, nb_articles AS nbArticles, cree_le AS creeLe FROM briefings WHERE date = ?').bind(date)
-    : db.prepare('SELECT date, modele, contenu, nb_articles AS nbArticles, cree_le AS creeLe FROM briefings ORDER BY date DESC LIMIT 1');
+    ? db.prepare(`SELECT ${colonnes} FROM ${table} WHERE date = ?`).bind(date)
+    : db.prepare(`SELECT ${colonnes} FROM ${table} ORDER BY date DESC LIMIT 1`);
   return requete.first<BriefingVue>();
 }
 
-export async function datesBriefings(db: D1Database): Promise<string[]> {
-  const { results } = await db.prepare('SELECT date FROM briefings ORDER BY date DESC LIMIT 60').all<{ date: string }>();
+export async function datesBriefings(db: D1Database, publique = false): Promise<string[]> {
+  const { results } = await db.prepare(`SELECT date FROM ${publique ? 'briefings_publics' : 'briefings'} ORDER BY date DESC LIMIT 60`).all<{ date: string }>();
   return results.map((r) => r.date);
 }
 
@@ -111,7 +114,7 @@ export interface EtatGeneral {
 }
 
 /** Vue d'ensemble pour la barre d'état et le panneau latéral du mode terminal. */
-export async function etatGeneral(db: D1Database, aujourdhui: string): Promise<EtatGeneral> {
+export async function etatGeneral(db: D1Database, aujourdhui: string, compte: string): Promise<EtatGeneral> {
   const depuis = new Date(Date.now() - 86_400_000).toISOString();
   // Les noms de colonnes viennent des constantes du code, jamais de l'utilisateur.
   const somme = (colonne: string, valeurs: readonly string[]) =>
@@ -130,12 +133,20 @@ export async function etatGeneral(db: D1Database, aujourdhui: string): Promise<E
       )
       .bind(depuis),
     db.prepare('SELECT date FROM briefings WHERE date = ?').bind(aujourdhui),
-    db.prepare('SELECT id, titre, mots_cles FROM dossiers WHERE actif = 1 ORDER BY titre'),
+    db.prepare('SELECT id, titre, mots_cles FROM dossiers WHERE actif = 1 AND compte_id = ? ORDER BY titre').bind(compte),
   ]);
 
-  const s = (sante?.results[0] ?? {}) as { derniere?: string | null; panne?: number | null; total?: number };
+  const s = (sante?.results[0] ?? {}) as {
+    derniere?: string | null;
+    panne?: number | null;
+    total?: number;
+  };
   const c = (compteurs?.results[0] ?? {}) as Record<string, number | null>;
-  const listeDossiers = (dossiers?.results ?? []) as { id: string; titre: string; mots_cles: string }[];
+  const listeDossiers = (dossiers?.results ?? []) as {
+    id: string;
+    titre: string;
+    mots_cles: string;
+  }[];
 
   // Sources actives sans article récent : « silencieuses ».
   const vides = await db
@@ -147,7 +158,10 @@ export async function etatGeneral(db: D1Database, aujourdhui: string): Promise<E
     .bind(new Date(Date.now() - 7 * 86_400_000).toISOString())
     .first<number>('n');
 
-  const requetes = listeDossiers.map((d) => ({ d, q: requeteMotsCles(jsonListe(d.mots_cles)) }));
+  const requetes = listeDossiers.map((d) => ({
+    d,
+    q: requeteMotsCles(jsonListe(d.mots_cles)),
+  }));
   const comptes = requetes.some((r) => r.q)
     ? await db.batch(
         requetes
@@ -168,25 +182,35 @@ export async function etatGeneral(db: D1Database, aujourdhui: string): Promise<E
   return {
     maintenant: new Date().toISOString(),
     derniereCollecte: s.derniere ?? null,
-    sources: { ok: Number(s.total ?? 0) - panne - Number(vides ?? 0), vide: Number(vides ?? 0), panne },
+    sources: {
+      ok: Number(s.total ?? 0) - panne - Number(vides ?? 0),
+      vide: Number(vides ?? 0),
+      panne,
+    },
     articles24h: Number(c.total ?? 0),
     ecartes24h: Number(c.ecartes ?? 0),
     briefingDuJour: ((briefing?.results[0] as { date?: string }) ?? {}).date ?? null,
     regions24h: Object.fromEntries(REGIONS.map((r) => [r, Number(c[r] ?? 0)])),
     themes24h: Object.fromEntries(THEMES.map((t) => [t, Number(c[t] ?? 0)])),
-    dossiers: listeDossiers.map((d) => ({ id: d.id, titre: d.titre, nouveaux24h: parDossier.get(d.id) ?? 0 })),
+    dossiers: listeDossiers.map((d) => ({
+      id: d.id,
+      titre: d.titre,
+      nouveaux24h: parDossier.get(d.id) ?? 0,
+    })),
   };
 }
 
 /** Sauvegarde complète de ce que l'utilisateur a écrit (pas des articles). */
-export async function exporter(db: D1Database) {
+export async function exporter(db: D1Database, compte: string, avecAvis: boolean) {
   const [dossiers, notes, pieces, ia, favoris, avis] = await db.batch([
-    db.prepare('SELECT * FROM dossiers'),
-    db.prepare('SELECT * FROM notes'),
-    db.prepare('SELECT * FROM pieces'),
-    db.prepare('SELECT * FROM pieces_ia'),
-    db.prepare('SELECT id, url, titre, source_id, publie_le FROM articles WHERE favori = 1'),
-    db.prepare('SELECT * FROM avis ORDER BY maj_le DESC'),
+    db.prepare('SELECT * FROM dossiers WHERE compte_id = ?').bind(compte),
+    db.prepare('SELECT * FROM notes WHERE compte_id = ?').bind(compte),
+    db.prepare('SELECT * FROM pieces WHERE compte_id = ?').bind(compte),
+    db.prepare('SELECT * FROM pieces_ia WHERE piece_id IN (SELECT id FROM pieces WHERE compte_id = ?)').bind(compte),
+    db
+      .prepare('SELECT a.id, a.url, a.titre, a.source_id, a.publie_le FROM articles a JOIN favoris f ON f.article_id = a.id WHERE f.compte_id = ?')
+      .bind(compte),
+    db.prepare(avecAvis ? 'SELECT * FROM avis ORDER BY maj_le DESC' : 'SELECT * FROM avis WHERE 0'),
   ]);
   return {
     exporteLe: new Date().toISOString(),

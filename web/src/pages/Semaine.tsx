@@ -12,10 +12,18 @@ import { depuis } from '@/lib/dates';
 import { useChargement } from '@/lib/hooks';
 import { api } from '@/services/api';
 import type { AngleHebdo } from '@/services/types';
-import { signaler, signalerErreur } from '@/stores';
+import { signaler, signalerErreur, useDroits } from '@/stores';
 
-const formatCourt = new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'short', timeZone: 'UTC' });
-const formatLong = new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'long', timeZone: 'UTC' });
+const formatCourt = new Intl.DateTimeFormat('fr-FR', {
+  day: 'numeric',
+  month: 'short',
+  timeZone: 'UTC',
+});
+const formatLong = new Intl.DateTimeFormat('fr-FR', {
+  day: 'numeric',
+  month: 'long',
+  timeZone: 'UTC',
+});
 const jour = (j: string) => new Date(`${j}T12:00:00Z`);
 const periode = (debut: string, fin: string) => `Du ${formatCourt.format(jour(debut))} au ${formatLong.format(jour(fin))}`;
 
@@ -24,6 +32,8 @@ export function Semaine({ semaine }: { semaine?: string | undefined }) {
   const [ecriture, setEcriture] = useState(false);
   const [creation, setCreation] = useState<number | null>(null);
   const [, aller] = useLocation();
+  // Visiteurs : une lecture commune, sans dossiers ; le premier la fait, personne ne la refait.
+  const { visiteur } = useDroits();
 
   const lecture = donnees?.lecture ?? null;
   const courante = donnees ? (semaine ?? donnees.courante) === donnees.courante : true;
@@ -33,7 +43,15 @@ export function Semaine({ semaine }: { semaine?: string | undefined }) {
     setEcriture(true);
     try {
       const { lecture: neuve } = await api.genererHebdo();
-      setDonnees((d) => (d ? { ...d, lecture: neuve, semaines: d.semaines.includes(neuve.semaine) ? d.semaines : [neuve.semaine, ...d.semaines] } : d));
+      setDonnees((d) =>
+        d
+          ? {
+              ...d,
+              lecture: neuve,
+              semaines: d.semaines.includes(neuve.semaine) ? d.semaines : [neuve.semaine, ...d.semaines],
+            }
+          : d,
+      );
     } catch (e) {
       signalerErreur(e);
     } finally {
@@ -67,7 +85,7 @@ export function Semaine({ semaine }: { semaine?: string | undefined }) {
             : 'Ce qui relie les sept derniers jours, et trois angles à écrire'
         }
         actions={
-          courante && lecture ? (
+          courante && lecture && !visiteur ? (
             <button className="bouton bouton-discret" onClick={() => void ecrire()} disabled={ecriture} title="Refaire la lecture (un appel Gemini)">
               {ecriture ? <Loader2 size={17} className="animate-spin" /> : <RefreshCw size={17} />}
               <span className="hidden sm:inline">Refaire</span>
@@ -81,11 +99,15 @@ export function Semaine({ semaine }: { semaine?: string | undefined }) {
       ) : erreur ? (
         <Erreur message={erreur} reessayer={recharger} />
       ) : !lecture ? (
-        <EtatVide icone={<CalendarRange size={36} strokeWidth={1.5} />} titre={courante ? 'Pas encore de lecture cette semaine' : 'Pas de lecture pour cette semaine'}>
+        <EtatVide
+          icone={<CalendarRange size={36} strokeWidth={1.5} />}
+          titre={courante ? 'Pas encore de lecture cette semaine' : 'Pas de lecture pour cette semaine'}
+        >
           {courante ? (
             <>
-              Gemini relit les affaires les plus couvertes des sept derniers jours et les analyses de fond, face à tes dossiers et à tes analyses en
-              cours : ce qui relie la semaine, les signaux faibles, ce que les sources ne disent pas, puis trois angles à écrire.
+              {visiteur
+                ? 'Gemini relit les affaires les plus couvertes des sept derniers jours et les analyses de fond : ce qui relie la semaine, les signaux faibles, ce que les sources ne disent pas, puis trois angles à écrire.'
+                : 'Gemini relit les affaires les plus couvertes des sept derniers jours et les analyses de fond, face à tes dossiers et à tes analyses en cours : ce qui relie la semaine, les signaux faibles, ce que les sources ne disent pas, puis trois angles à écrire.'}
               <span className="mt-5 flex justify-center">
                 <button className="bouton bouton-plein" onClick={() => void ecrire()} disabled={ecriture}>
                   {ecriture ? <Loader2 size={17} className="animate-spin" /> : <CalendarRange size={17} />}
@@ -120,9 +142,13 @@ export function Semaine({ semaine }: { semaine?: string | undefined }) {
               <Lightbulb size={14} /> Angles à écrire
             </h2>
             {lecture.angles.length === 0 ? (
-              <p className="text-sm text-encre-3">{courante ? 'Aucun angle exploitable dans la réponse : refais la lecture.' : 'Aucun angle retenu cette semaine-là.'}</p>
+              <p className="text-sm text-encre-3">
+                {courante ? 'Aucun angle exploitable dans la réponse : refais la lecture.' : 'Aucun angle retenu cette semaine-là.'}
+              </p>
             ) : (
-              lecture.angles.map((a, n) => <CarteAngle key={n} angle={a} enCours={creation === n} desactive={creation !== null} versIdee={() => void versIdee(n)} />)
+              lecture.angles.map((a, n) => (
+                <CarteAngle key={n} angle={a} enCours={creation === n} desactive={creation !== null} versIdee={visiteur ? undefined : () => void versIdee(n)} />
+              ))
             )}
           </aside>
         </div>
@@ -146,7 +172,7 @@ export function Semaine({ semaine }: { semaine?: string | undefined }) {
   );
 }
 
-function CarteAngle({ angle, enCours, desactive, versIdee }: { angle: AngleHebdo; enCours: boolean; desactive: boolean; versIdee: () => void }) {
+function CarteAngle({ angle, enCours, desactive, versIdee }: { angle: AngleHebdo; enCours: boolean; desactive: boolean; versIdee?: (() => void) | undefined }) {
   return (
     <section className="rounded-2xl border border-trait/70 bg-surface p-4 shadow-carte">
       <h3 className="font-texte text-[1.06rem] leading-snug font-semibold">{angle.titre}</h3>
@@ -164,10 +190,12 @@ function CarteAngle({ angle, enCours, desactive, versIdee }: { angle: AngleHebdo
             Ouvrir l’idée <ArrowRight size={16} />
           </Link>
         ) : (
-          <button className="bouton bouton-plein ml-auto" onClick={versIdee} disabled={desactive}>
-            {enCours ? <Loader2 size={16} className="animate-spin" /> : <Lightbulb size={16} />}
-            Créer l’idée
-          </button>
+          versIdee && (
+            <button className="bouton bouton-plein ml-auto" onClick={versIdee} disabled={desactive}>
+              {enCours ? <Loader2 size={16} className="animate-spin" /> : <Lightbulb size={16} />}
+              Créer l’idée
+            </button>
+          )
         )}
       </div>
     </section>

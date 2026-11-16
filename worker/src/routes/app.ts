@@ -31,13 +31,26 @@ import {
   promptPropositionsJalons,
   promptTraduction,
   resoudreReferences,
+  retirerSection,
   type ActionAtelier,
   type ArticleContexte,
 } from '@veille/shared';
 import { frontParId, frontsDe } from '@veille/shared/catalogue';
 import { PAYS_RISQUE, zoneParId } from '@veille/shared/geo';
-import { connexion, deconnexion, etatSession, exigerSession } from '../auth.ts';
-import { articlesParIds, compterCibles, HEURES_JOUR, lireSujet, listerArticles, listerMoment, marquerFavori, type ArticleVue } from '../db/articles.ts';
+import { connexion, deconnexion, etatSession, exigerDroits, exigerSession } from '../auth.ts';
+import * as comptes from '../db/comptes.ts';
+import {
+  articlesParIds,
+  avecFavoris,
+  compterCibles,
+  HEURES_JOUR,
+  lireSujet,
+  listerArticles,
+  listerMoment,
+  marquerFavori,
+  type ArticleVue,
+  type PageArticles,
+} from '../db/articles.ts';
 import * as atelier from '../db/atelier.ts';
 import { datesBriefings, etatGeneral, exporter, lireBriefing, listerSources } from '../db/lecture.ts';
 import { secoursIa } from '../secours.ts';
@@ -46,7 +59,7 @@ import * as hebdo from '../db/hebdo.ts';
 import * as avis from '../db/avis.ts';
 import * as risques from '../db/risques.ts';
 import { enregistrerTraductions, preparerTraductions } from '../db/traductions.ts';
-import type { Contexte } from '../env.ts';
+import type { Compte, Contexte } from '../env.ts';
 
 export const app = new Hono<Contexte>();
 
@@ -55,20 +68,53 @@ app.post('/auth/deconnexion', deconnexion);
 app.get('/auth/etat', etatSession);
 
 app.use('*', exigerSession);
+app.use('*', exigerDroits);
+
+/** Compte connecté (posé par exigerSession). */
+const moi = (c: Context<Contexte>): Compte => c.get('compte');
+const estVisiteur = (c: Context<Contexte>) => moi(c).role === 'visiteur';
+/** « Face à ta lecture » confronte l'actualité aux dossiers de MOH : à lui seul. */
+const SECTION_LECTURE = 'Face à ta lecture';
+const pourLecteur = <T extends { contenu: string } | null>(c: Context<Contexte>, fiche: T): T =>
+  fiche && moi(c).role !== 'admin' ? { ...fiche, contenu: retirerSection(fiche.contenu, SECTION_LECTURE) } : fiche;
+const pageAvecFavoris = async (c: Context<Contexte>, page: PageArticles): Promise<PageArticles> => ({
+  ...page,
+  articles: await avecFavoris(c.env.DB, moi(c).id, page.articles),
+});
 
 async function corpsValide<S extends z.ZodType>(c: Context, schema: S): Promise<z.infer<S> | Response> {
   const brut: unknown = await c.req.json().catch(() => undefined);
   const r = schema.safeParse(brut);
   if (!r.success) {
-    return c.json({ erreur: 'données invalides', details: r.error.issues.map((i) => `${i.path.join('.')} : ${i.message}`) }, 400);
+    return c.json(
+      {
+        erreur: 'données invalides',
+        details: r.error.issues.map((i) => `${i.path.join('.')} : ${i.message}`),
+      },
+      400,
+    );
   }
   return r.data;
 }
 
-const liste = (v: string | undefined) => (v ? v.split(',').map((x) => x.trim()).filter(Boolean) : undefined);
+const liste = (v: string | undefined) =>
+  v
+    ? v
+        .split(',')
+        .map((x) => x.trim())
+        .filter(Boolean)
+    : undefined;
 /** « mots=a|b&mots=c » : au moins un mot de chaque groupe. */
 const groupesMots = (valeurs: string[] | undefined) => {
-  const groupes = (valeurs ?? []).map((v) => v.split('|').map((x) => x.trim()).filter(Boolean).slice(0, 80)).filter((g) => g.length);
+  const groupes = (valeurs ?? [])
+    .map((v) =>
+      v
+        .split('|')
+        .map((x) => x.trim())
+        .filter(Boolean)
+        .slice(0, 80),
+    )
+    .filter((g) => g.length);
   return groupes.length ? groupes.slice(0, 6) : undefined;
 };
 
@@ -84,9 +130,10 @@ app.get('/articles', async (c) => {
     sources: liste(q.sources),
     dossier: q.dossier || undefined,
     mots: groupesMots(c.req.queries('mots')),
+    compte: moi(c).id,
   };
   const ecartes = q.ecartes === '1';
-  if (q.vue === 'moment' && q.favoris !== '1' && !ecartes) return c.json(await listerMoment(c.env.DB, filtres));
+  if (q.vue === 'moment' && q.favoris !== '1' && !ecartes) return c.json(await pageAvecFavoris(c, await listerMoment(c.env.DB, filtres)));
   const page = await listerArticles(c.env.DB, {
     ...filtres,
     favoris: q.favoris === '1',
@@ -97,15 +144,24 @@ app.get('/articles', async (c) => {
     // Une ligne par sujet, sauf pour les favoris (on les veut tous) ou si on demande le fil brut.
     grouper: q.favoris !== '1' && q.brut !== '1' && !ecartes,
   });
-  return c.json(page);
+  return c.json(await pageAvecFavoris(c, page));
 });
 
 // Catalogue : volume de chaque cible sur les 7 derniers jours (articles visibles).
 app.post('/catalogue/comptes', async (c) => {
-  const corps = (await c.req.json().catch(() => ({}))) as { cibles?: unknown; jours?: unknown };
+  const corps = (await c.req.json().catch(() => ({}))) as {
+    cibles?: unknown;
+    jours?: unknown;
+  };
   if (!Array.isArray(corps.cibles)) return c.json({ erreur: 'cibles attendues' }, 400);
   const texte = (v: unknown) => (typeof v === 'string' ? v.slice(0, 120) : null);
-  const textes = (v: unknown) => (Array.isArray(v) ? v.map(texte).filter((x): x is string => Boolean(x)).slice(0, 80) : undefined);
+  const textes = (v: unknown) =>
+    Array.isArray(v)
+      ? v
+          .map(texte)
+          .filter((x): x is string => Boolean(x))
+          .slice(0, 80)
+      : undefined;
   // Fenêtre en jours : 7 par défaut (catalogue, accueil), 1 pour la carte. Bornée à 1…30.
   const jours = typeof corps.jours === 'number' && Number.isFinite(corps.jours) ? Math.min(30, Math.max(1, Math.round(corps.jours))) : 7;
   const depuis = new Date(Date.now() - jours * 86_400_000).toISOString();
@@ -114,7 +170,17 @@ app.post('/catalogue/comptes', async (c) => {
     const id = texte(o.id);
     if (!id) return [];
     const mots = textes(o.mots);
-    return [{ id, f: { regions: textes(o.regions), themes: textes(o.themes), mots: mots?.length ? [mots] : undefined, depuis } }];
+    return [
+      {
+        id,
+        f: {
+          regions: textes(o.regions),
+          themes: textes(o.themes),
+          mots: mots?.length ? [mots] : undefined,
+          depuis,
+        },
+      },
+    ];
   });
   return c.json({ comptes: await compterCibles(c.env.DB, cibles) });
 });
@@ -123,12 +189,23 @@ app.get('/sujets/:id', async (c) => {
   const r = await lireSujet(c.env.DB, c.req.param('id'));
   if (!r) return c.json({ erreur: 'sujet introuvable' }, 404);
   // Grands dossiers dont relève le sujet : un lien vers leur chronologie.
-  const fronts = frontsDe(r.articles.map((a) => a.titre), r.articles.map((a) => a.resume)).map((f) => ({ id: f.id, libelle: f.libelle }));
-  return c.json({ ...r, fronts });
+  const fronts = frontsDe(
+    r.articles.map((a) => a.titre),
+    r.articles.map((a) => a.resume),
+  ).map((f) => ({ id: f.id, libelle: f.libelle }));
+  return c.json({
+    ...r,
+    articles: await avecFavoris(c.env.DB, moi(c).id, r.articles),
+    fronts,
+  });
 });
 
 // « Ça rappelle… » : précédents historiques du sujet (mis en cache ; refaire = nouvel appel).
-app.get('/sujets/:id/precedents', async (c) => c.json({ precedents: await jalons.lirePrecedents(c.env.DB, c.req.param('id')) }));
+app.get('/sujets/:id/precedents', async (c) =>
+  c.json({
+    precedents: await jalons.lirePrecedents(c.env.DB, c.req.param('id')),
+  }),
+);
 
 app.post('/sujets/:id/precedents', async (c) => {
   if (!c.env.GEMINI_API_KEY) return c.json({ erreur: 'GEMINI_API_KEY n’est pas configurée sur le Worker.' }, 503);
@@ -137,10 +214,21 @@ app.post('/sujets/:id/precedents', async (c) => {
   const r = await lireSujet(db, id);
   if (!r) return c.json({ erreur: 'sujet introuvable' }, 404);
   const articles = r.articles.slice(0, 20).reverse();
-  const fronts = frontsDe(articles.map((a) => a.titre), articles.map((a) => a.resume));
+  const fronts = frontsDe(
+    articles.map((a) => a.titre),
+    articles.map((a) => a.resume),
+  );
   const prompt = promptPrecedents({
     titre: r.sujet.titre ?? r.articles[0]?.titre ?? '',
-    articles: articles.map((a) => ({ id: a.id, source: a.sourceNom, url: a.url, titre: a.titre, resume: a.resume, publieLe: a.publieLe, apport: a.apport })),
+    articles: articles.map((a) => ({
+      id: a.id,
+      source: a.sourceNom,
+      url: a.url,
+      titre: a.titre,
+      resume: a.resume,
+      publieLe: a.publieLe,
+      apport: a.apport,
+    })),
     chronologies: await jalons.chronologies(db, fronts),
   });
   try {
@@ -153,7 +241,9 @@ app.post('/sujets/:id/precedents', async (c) => {
       temperature: 0.5,
       maxSortie: 4096,
     });
-    return c.json({ precedents: await jalons.enregistrerPrecedents(db, id, resoudreReferences(texte, prompt.refs), modele) });
+    return c.json({
+      precedents: await jalons.enregistrerPrecedents(db, id, resoudreReferences(texte, prompt.refs), modele),
+    });
   } catch (e) {
     const message = e instanceof ErreurGemini ? e.message : 'Erreur inattendue pendant l’appel à Gemini.';
     return c.json({ erreur: message }, 502);
@@ -166,7 +256,9 @@ app.get('/jalons/comptes', async (c) => c.json({ comptes: await jalons.compterJa
 
 app.get('/fronts/:id/jalons', async (c) => {
   if (!frontParId(c.req.param('id'))) return c.json({ erreur: 'grand dossier inconnu' }, 404);
-  return c.json({ jalons: await jalons.listerJalons(c.env.DB, c.req.param('id')) });
+  return c.json({
+    jalons: await jalons.listerJalons(c.env.DB, c.req.param('id')),
+  });
 });
 
 app.post('/fronts/:id/jalons', async (c) => {
@@ -213,23 +305,53 @@ const ilYaJours = (jours: number) => new Date(Date.now() - jours * 86_400_000).t
 /** Fiches de risque pays des grands dossiers donnés : le théâtre (codes de la carte → ISO), puis voisins et acteurs. */
 const risquesDesFronts = (db: D1Database, fronts: string[]) =>
   risques.listerRisques(db, [...new Set(fronts.flatMap((f) => [...(zoneParId(f)?.pays ?? []).map(versIso), ...(PAYS_RISQUE[f] ?? [])]))]);
-const versContexte = (a: ArticleVue): ArticleContexte => ({ id: a.id, source: a.sourceNom, url: a.url, titre: a.titre, resume: a.resume, publieLe: a.publieLe });
+const versContexte = (a: ArticleVue): ArticleContexte => ({
+  id: a.id,
+  source: a.sourceNom,
+  url: a.url,
+  titre: a.titre,
+  resume: a.resume,
+  publieLe: a.publieLe,
+});
 
 app.get('/fronts/:id/page', async (c) => {
   const front = frontParId(c.req.param('id'));
   if (!front?.mots) return c.json({ erreur: 'grand dossier inconnu' }, 404);
   const db = c.env.DB;
   const mots = [front.mots];
+  const compte = moi(c);
+  const visiteur = compte.role === 'visiteur';
   const [essentiel, fond, affaires, analyses, favoris, lecture, fiches] = await Promise.all([
     jalons.lireEssentiel(db, front.id),
     jalons.lireFond(db, front.id),
     listerMoment(db, { mots }, 8),
-    listerArticles(db, { mots, typesSources: TYPES_ANALYSE, depuis: ilYaJours(90), limite: 8 }),
-    listerArticles(db, { mots, favoris: true, limite: 12 }),
-    atelier.dossiersDuFront(db, [front.id]),
+    listerArticles(db, {
+      mots,
+      typesSources: TYPES_ANALYSE,
+      depuis: ilYaJours(90),
+      limite: 8,
+    }),
+    visiteur
+      ? Promise.resolve({ articles: [], suivant: null })
+      : listerArticles(db, {
+          mots,
+          favoris: true,
+          compte: compte.id,
+          limite: 12,
+        }),
+    visiteur ? Promise.resolve([]) : atelier.dossiersDuFront(db, compte.id, [front.id]),
     risquesDesFronts(db, [front.id]),
   ]);
-  return c.json({ essentiel, fond, affaires: affaires.articles, analyses: analyses.articles, favoris: favoris.articles, lecture, risques: fiches });
+  const [aff, ana, fav] = await Promise.all([affaires, analyses, favoris].map((p) => avecFavoris(db, compte.id, p.articles)));
+  return c.json({
+    essentiel: pourLecteur(c, essentiel),
+    fond,
+    affaires: aff,
+    analyses: ana,
+    favoris: fav,
+    lecture,
+    risques: fiches,
+  });
 });
 
 // « L'essentiel » : fiche de situation écrite par Gemini (mise en cache ; refaire = nouvel appel).
@@ -240,10 +362,21 @@ app.post('/fronts/:id/essentiel', async (c) => {
   const db = c.env.DB;
   const mots = [front.mots];
   const [recents, analyses, [chrono], lecture, fiches] = await Promise.all([
-    listerArticles(db, { mots, depuis: ilYaJours(21), grouper: true, limite: 80 }),
-    listerArticles(db, { mots, typesSources: TYPES_ANALYSE, depuis: ilYaJours(90), limite: 10 }),
+    listerArticles(db, {
+      mots,
+      depuis: ilYaJours(21),
+      grouper: true,
+      limite: 80,
+    }),
+    listerArticles(db, {
+      mots,
+      typesSources: TYPES_ANALYSE,
+      depuis: ilYaJours(90),
+      limite: 10,
+    }),
     jalons.chronologies(db, [front], 60),
-    atelier.dossiersDuFront(db, [front.id]),
+    // Sa lecture n'entre que pour MOH : la fiche est partagée, et « Face à ta lecture » lui est retirée chez les autres.
+    moi(c).role === 'admin' ? atelier.dossiersDuFront(db, moi(c).id, [front.id]) : Promise.resolve([]),
     risquesDesFronts(db, [front.id]),
   ]);
   // Les affaires les plus couvertes d'abord, puis remises dans l'ordre du temps.
@@ -279,7 +412,7 @@ app.post('/fronts/:id/essentiel', async (c) => {
       maxSortie: 4096,
     });
     const essentiel = await jalons.enregistrerEssentiel(db, front.id, resoudreReferences(texte, prompt.refs), modele, affaires.length + fond.length);
-    return c.json({ essentiel });
+    return c.json({ essentiel: pourLecteur(c, essentiel) });
   } catch (e) {
     const message = e instanceof ErreurGemini ? e.message : 'Erreur inattendue pendant l’appel à Gemini.';
     return c.json({ erreur: message }, 502);
@@ -295,8 +428,18 @@ app.post('/fronts/:id/fond', async (c) => {
   const db = c.env.DB;
   const mots = [front.mots];
   const [analyses, recents, [chrono]] = await Promise.all([
-    listerArticles(db, { mots, typesSources: TYPES_ANALYSE, depuis: ilYaJours(365), limite: 40 }),
-    listerArticles(db, { mots, depuis: ilYaJours(30), grouper: true, limite: 60 }),
+    listerArticles(db, {
+      mots,
+      typesSources: TYPES_ANALYSE,
+      depuis: ilYaJours(365),
+      limite: 40,
+    }),
+    listerArticles(db, {
+      mots,
+      depuis: ilYaJours(30),
+      grouper: true,
+      limite: 60,
+    }),
     jalons.chronologies(db, [front], 60),
   ]);
   const vus = new Set(analyses.articles.map((a) => a.id));
@@ -335,13 +478,15 @@ app.post('/fronts/:id/fond', async (c) => {
 // Sept derniers jours glissants, rangés sous le lundi de la semaine en cours (heure de Paris).
 
 const SEMAINE = /^\d{4}-\d{2}-\d{2}$/;
+/** Une lecture par compte ; une seule, sans dossiers, pour tous les visiteurs. */
+const cleHebdo = (c: Context<Contexte>) => (estVisiteur(c) ? hebdo.HEBDO_PUBLIC : moi(c).id);
 
 app.get('/hebdo', async (c) => {
   const db = c.env.DB;
   const courante = hebdo.lundiDe(dateParis());
   const demandee = c.req.query('semaine');
   if (demandee && !SEMAINE.test(demandee)) return c.json({ erreur: 'semaine invalide' }, 400);
-  const [lecture, semaines] = await Promise.all([hebdo.lireHebdo(db, demandee ?? courante), hebdo.semainesLues(db)]);
+  const [lecture, semaines] = await Promise.all([hebdo.lireHebdo(db, cleHebdo(c), demandee ?? courante), hebdo.semainesLues(db, cleHebdo(c))]);
   return c.json({ courante, lecture, semaines });
 });
 
@@ -350,11 +495,20 @@ app.post('/hebdo', async (c) => {
   const db = c.env.DB;
   const fin = dateParis();
   const debut = dateParis(new Date(Date.now() - 6 * 86_400_000));
+  const visiteur = estVisiteur(c);
+  // Les visiteurs partagent une lecture : la première de la semaine reste, pas de « Refaire ».
+  if (visiteur && (await hebdo.lireHebdo(db, hebdo.HEBDO_PUBLIC, hebdo.lundiDe(fin)))) {
+    return c.json({ erreur: 'La lecture de cette semaine est déjà faite.' }, 409);
+  }
   const [recents, analyses, dossiers, pieces] = await Promise.all([
     listerArticles(db, { depuis: ilYaJours(7), grouper: true, limite: 120 }),
-    listerArticles(db, { typesSources: TYPES_ANALYSE, depuis: ilYaJours(7), limite: 15 }),
-    atelier.listerDossiers(db),
-    atelier.listerPieces(db),
+    listerArticles(db, {
+      typesSources: TYPES_ANALYSE,
+      depuis: ilYaJours(7),
+      limite: 15,
+    }),
+    visiteur ? Promise.resolve([]) : atelier.listerDossiers(db, moi(c).id),
+    visiteur ? Promise.resolve([]) : atelier.listerPieces(db, moi(c).id),
   ]);
   const vus = new Set(analyses.articles.map((a) => a.id));
   // Les affaires les plus couvertes de la semaine, remises dans l'ordre du temps.
@@ -376,7 +530,10 @@ app.post('/hebdo', async (c) => {
     analyses: analyses.articles.map(versContexte),
     dossiers: dossiers.filter((d) => d.actif),
     enCours: pieces.filter((p) => p.statut !== 'publie').slice(0, 12),
-    publiees: pieces.filter((p) => p.statut === 'publie' && (p.publieLe ?? '') >= il90j).map((p) => p.titre).slice(0, 15),
+    publiees: pieces
+      .filter((p) => p.statut === 'publie' && (p.publieLe ?? '') >= il90j)
+      .map((p) => p.titre)
+      .slice(0, 15),
   });
   try {
     const { texte, modele } = await appelerGemini({
@@ -389,7 +546,7 @@ app.post('/hebdo', async (c) => {
       maxSortie: 6144,
     });
     const { contenu, angles } = lireReponseHebdo(texte, prompt.refs);
-    const lecture = await hebdo.enregistrerHebdo(db, {
+    const lecture = await hebdo.enregistrerHebdo(db, cleHebdo(c), {
       semaine: hebdo.lundiDe(fin),
       debut,
       fin,
@@ -408,16 +565,28 @@ app.post('/hebdo', async (c) => {
 // Un angle devient une idée de l'atelier (titre, thèse, articles d'appui) ; une seule fois.
 app.post('/hebdo/:semaine/angles/:n/piece', async (c) => {
   const db = c.env.DB;
-  const lecture = await hebdo.lireHebdo(db, c.req.param('semaine'));
+  const compte = moi(c).id;
+  const lecture = await hebdo.lireHebdo(db, compte, c.req.param('semaine'));
   const n = Number(c.req.param('n'));
   const angle = lecture?.angles[n];
   if (!lecture || !angle) return c.json({ erreur: 'angle introuvable' }, 404);
-  if (angle.pieceId && (await atelier.lirePiece(db, angle.pieceId))) return c.json({ piece: await atelier.lirePiece(db, angle.pieceId), existante: true });
+  const existante = angle.pieceId ? await atelier.lirePiece(db, compte, angle.pieceId) : null;
+  if (existante) return c.json({ piece: existante, existante: true });
   const piece = await atelier.creerPiece(
     db,
-    pieceSchema.parse({ titre: angle.titre.slice(0, 200), these: angle.these, articleIds: angle.articleIds.slice(0, 40) }),
+    compte,
+    pieceSchema.parse({
+      titre: angle.titre.slice(0, 200),
+      these: angle.these,
+      articleIds: angle.articleIds.slice(0, 40),
+    }),
   );
-  await hebdo.lierAngle(db, lecture.semaine, lecture.angles.map((a, i) => (i === n ? { ...a, pieceId: piece.id } : a)));
+  await hebdo.lierAngle(
+    db,
+    compte,
+    lecture.semaine,
+    lecture.angles.map((a, i) => (i === n ? { ...a, pieceId: piece.id } : a)),
+  );
   return c.json({ piece, existante: false }, 201);
 });
 
@@ -434,12 +603,14 @@ app.delete('/jalons/:id', async (c) =>
 
 app.get('/articles/par-ids', async (c) => {
   const ids = (liste(c.req.query('ids')) ?? []).slice(0, 100);
-  return c.json({ articles: await articlesParIds(c.env.DB, ids) });
+  return c.json({
+    articles: await avecFavoris(c.env.DB, moi(c).id, await articlesParIds(c.env.DB, ids)),
+  });
 });
 
 app.post('/articles/:id/favori', async (c) => {
   const corps = (await c.req.json().catch(() => ({}))) as { favori?: unknown };
-  const ok = await marquerFavori(c.env.DB, c.req.param('id'), corps.favori === true);
+  const ok = await marquerFavori(c.env.DB, moi(c).id, c.req.param('id'), corps.favori === true);
   return ok ? c.json({ ok: true }) : c.json({ erreur: 'article introuvable' }, 404);
 });
 
@@ -467,7 +638,9 @@ app.post('/traductions', async (c) => {
     });
     const nouvelles = lireReponseTraduction(texte, prompt);
     await enregistrerTraductions(db, nouvelles, modele);
-    return c.json({ traductions: { ...connues, ...Object.fromEntries(nouvelles) } });
+    return c.json({
+      traductions: { ...connues, ...Object.fromEntries(nouvelles) },
+    });
   } catch (e) {
     const message = e instanceof ErreurGemini ? e.message : 'Erreur inattendue pendant l’appel à Gemini.';
     return c.json({ erreur: message }, 502);
@@ -529,7 +702,11 @@ app.post('/risques', async (c) => {
   }
   const lu = lireReponseRisque(texte);
   if (!lu.ok) return c.json({ erreur: lu.erreur }, 422);
-  const fiche = await risques.enregistrerRisque(c.env.DB, { ...lu.fiche, lien: corps.lien, modele });
+  const fiche = await risques.enregistrerRisque(c.env.DB, {
+    ...lu.fiche,
+    lien: corps.lien,
+    modele,
+  });
   return c.json({ fiche });
 });
 
@@ -548,19 +725,20 @@ app.delete('/risques/:pays', async (c) =>
 
 app.get('/sources', async (c) => c.json({ sources: await listerSources(c.env.DB) }));
 
-app.get('/etat', async (c) => c.json(await etatGeneral(c.env.DB, dateParis())));
+app.get('/etat', async (c) => c.json(await etatGeneral(c.env.DB, dateParis(), moi(c).id)));
 
-app.get('/briefings', async (c) => c.json({ dates: await datesBriefings(c.env.DB) }));
+// Les visiteurs lisent la version sans les dossiers de MOH.
+app.get('/briefings', async (c) => c.json({ dates: await datesBriefings(c.env.DB, estVisiteur(c)) }));
 
-app.get('/briefings/dernier', async (c) => c.json({ briefing: await lireBriefing(c.env.DB) }));
+app.get('/briefings/dernier', async (c) => c.json({ briefing: await lireBriefing(c.env.DB, undefined, estVisiteur(c)) }));
 
 app.get('/briefings/:date', async (c) => {
-  const briefing = await lireBriefing(c.env.DB, c.req.param('date'));
+  const briefing = await lireBriefing(c.env.DB, c.req.param('date'), estVisiteur(c));
   return briefing ? c.json({ briefing }) : c.json({ erreur: 'aucun briefing à cette date' }, 404);
 });
 
 app.get('/export', async (c) => {
-  const donnees = await exporter(c.env.DB);
+  const donnees = await exporter(c.env.DB, moi(c).id, moi(c).role === 'admin');
   return c.json(donnees, 200, {
     'content-disposition': `attachment; filename="veille-export-${donnees.exporteLe.slice(0, 10)}.json"`,
   });
@@ -568,71 +746,77 @@ app.get('/export', async (c) => {
 
 // ── Dossiers ──────────────────────────────────────────────────────────
 
-app.get('/dossiers', async (c) => c.json({ dossiers: await atelier.listerDossiers(c.env.DB) }));
+app.get('/dossiers', async (c) => c.json({ dossiers: await atelier.listerDossiers(c.env.DB, moi(c).id) }));
 
 app.post('/dossiers', async (c) => {
   const d = await corpsValide(c, dossierSchema);
   if (d instanceof Response) return d;
-  return c.json({ dossier: await atelier.creerDossier(c.env.DB, d) }, 201);
+  return c.json({ dossier: await atelier.creerDossier(c.env.DB, moi(c).id, d) }, 201);
 });
 
 app.get('/dossiers/:id', async (c) => {
-  const dossier = await atelier.lireDossier(c.env.DB, c.req.param('id'));
+  const dossier = await atelier.lireDossier(c.env.DB, moi(c).id, c.req.param('id'));
   return dossier ? c.json({ dossier }) : c.json({ erreur: 'dossier introuvable' }, 404);
 });
 
 app.put('/dossiers/:id', async (c) => {
   const d = await corpsValide(c, dossierSchema);
   if (d instanceof Response) return d;
-  const dossier = await atelier.modifierDossier(c.env.DB, c.req.param('id'), d);
+  const dossier = await atelier.modifierDossier(c.env.DB, moi(c).id, c.req.param('id'), d);
   return dossier ? c.json({ dossier }) : c.json({ erreur: 'dossier introuvable' }, 404);
 });
 
 app.delete('/dossiers/:id', async (c) =>
-  (await atelier.supprimerDossier(c.env.DB, c.req.param('id'))) ? c.json({ ok: true }) : c.json({ erreur: 'dossier introuvable' }, 404),
+  (await atelier.supprimerDossier(c.env.DB, moi(c).id, c.req.param('id'))) ? c.json({ ok: true }) : c.json({ erreur: 'dossier introuvable' }, 404),
 );
 
 // ── Notes ─────────────────────────────────────────────────────────────
 
 app.get('/notes', async (c) => {
   const q = c.req.query();
-  return c.json({ notes: await atelier.listerNotes(c.env.DB, { dossier: q.dossier, piece: q.piece, article: q.article }) });
+  return c.json({
+    notes: await atelier.listerNotes(c.env.DB, moi(c).id, {
+      dossier: q.dossier,
+      piece: q.piece,
+      article: q.article,
+    }),
+  });
 });
 
 app.post('/notes', async (c) => {
   const n = await corpsValide(c, noteSchema);
   if (n instanceof Response) return n;
-  return c.json({ note: await atelier.creerNote(c.env.DB, n) }, 201);
+  return c.json({ note: await atelier.creerNote(c.env.DB, moi(c).id, n) }, 201);
 });
 
 app.put('/notes/:id', async (c) => {
   const n = await corpsValide(c, noteSchema);
   if (n instanceof Response) return n;
-  const note = await atelier.modifierNote(c.env.DB, c.req.param('id'), n);
+  const note = await atelier.modifierNote(c.env.DB, moi(c).id, c.req.param('id'), n);
   return note ? c.json({ note }) : c.json({ erreur: 'note introuvable' }, 404);
 });
 
 app.delete('/notes/:id', async (c) =>
-  (await atelier.supprimerNote(c.env.DB, c.req.param('id'))) ? c.json({ ok: true }) : c.json({ erreur: 'note introuvable' }, 404),
+  (await atelier.supprimerNote(c.env.DB, moi(c).id, c.req.param('id'))) ? c.json({ ok: true }) : c.json({ erreur: 'note introuvable' }, 404),
 );
 
 // ── Pièces ────────────────────────────────────────────────────────────
 
-app.get('/pieces', async (c) => c.json({ pieces: await atelier.listerPieces(c.env.DB) }));
+app.get('/pieces', async (c) => c.json({ pieces: await atelier.listerPieces(c.env.DB, moi(c).id) }));
 
 app.post('/pieces', async (c) => {
   const p = await corpsValide(c, pieceSchema);
   if (p instanceof Response) return p;
-  return c.json({ piece: await atelier.creerPiece(c.env.DB, p) }, 201);
+  return c.json({ piece: await atelier.creerPiece(c.env.DB, moi(c).id, p) }, 201);
 });
 
 app.get('/pieces/:id', async (c) => {
   const db = c.env.DB;
-  const piece = await atelier.lirePiece(db, c.req.param('id'));
+  const piece = await atelier.lirePiece(db, moi(c).id, c.req.param('id'));
   if (!piece) return c.json({ erreur: 'pièce introuvable' }, 404);
   const [articles, notes, ia] = await Promise.all([
-    articlesParIds(db, piece.articleIds),
-    atelier.listerNotes(db, { piece: piece.id }),
+    articlesParIds(db, piece.articleIds).then((a) => avecFavoris(db, moi(c).id, a)),
+    atelier.listerNotes(db, moi(c).id, { piece: piece.id }),
     atelier.listerSortiesIa(db, piece.id),
   ]);
   return c.json({ piece, articles, notes, ia });
@@ -641,12 +825,12 @@ app.get('/pieces/:id', async (c) => {
 app.put('/pieces/:id', async (c) => {
   const p = await corpsValide(c, pieceSchema);
   if (p instanceof Response) return p;
-  const piece = await atelier.modifierPiece(c.env.DB, c.req.param('id'), p);
+  const piece = await atelier.modifierPiece(c.env.DB, moi(c).id, c.req.param('id'), p);
   return piece ? c.json({ piece }) : c.json({ erreur: 'pièce introuvable' }, 404);
 });
 
 app.delete('/pieces/:id', async (c) =>
-  (await atelier.supprimerPiece(c.env.DB, c.req.param('id'))) ? c.json({ ok: true }) : c.json({ erreur: 'pièce introuvable' }, 404),
+  (await atelier.supprimerPiece(c.env.DB, moi(c).id, c.req.param('id'))) ? c.json({ ok: true }) : c.json({ erreur: 'pièce introuvable' }, 404),
 );
 
 app.post('/pieces/:id/ia', async (c) => {
@@ -656,23 +840,42 @@ app.post('/pieces/:id/ia', async (c) => {
   if (!c.env.GEMINI_API_KEY) return c.json({ erreur: 'GEMINI_API_KEY n’est pas configurée sur le Worker.' }, 503);
 
   const db = c.env.DB;
-  const piece = await atelier.lirePiece(db, c.req.param('id'));
+  const piece = await atelier.lirePiece(db, moi(c).id, c.req.param('id'));
   if (!piece) return c.json({ erreur: 'pièce introuvable' }, 404);
-  const [articles, notes] = await Promise.all([articlesParIds(db, piece.articleIds), atelier.listerNotes(db, { piece: piece.id })]);
+  const [articles, notes] = await Promise.all([articlesParIds(db, piece.articleIds), atelier.listerNotes(db, moi(c).id, { piece: piece.id })]);
 
   // Les grands dossiers dont parle la pièce : chronologie (précédents), lecture de l'utilisateur (oublis).
-  const fronts = frontsDe([piece.titre, piece.these, ...articles.map((a) => a.titre)], articles.map((a) => a.resume));
+  const fronts = frontsDe(
+    [piece.titre, piece.these, ...articles.map((a) => a.titre)],
+    articles.map((a) => a.resume),
+  );
   const [chronologies, fiches] = await Promise.all([
     action === 'precedents' ? jalons.chronologies(db, fronts) : Promise.resolve([]),
-    action === 'oublis' || action === 'angles-morts' || action === 'contradiction' ? risquesDesFronts(db, fronts.map((f) => f.id)) : Promise.resolve([]),
+    action === 'oublis' || action === 'angles-morts' || action === 'contradiction'
+      ? risquesDesFronts(
+          db,
+          fronts.map((f) => f.id),
+        )
+      : Promise.resolve([]),
   ]);
   let couverture: string | undefined;
   let lecture: atelier.DossierVue[] = [];
   if (action === 'oublis') {
-    const [sources, dossiers] = await Promise.all([listerSources(db), atelier.dossiersDuFront(db, fronts.map((f) => f.id))]);
+    const [sources, dossiers] = await Promise.all([
+      listerSources(db),
+      atelier.dossiersDuFront(
+        db,
+        moi(c).id,
+        fronts.map((f) => f.id),
+      ),
+    ]);
     const parId = new Map(sources.map((s) => [s.id, s]));
     couverture = decrireCouverture(
-      articles.map((a) => ({ source: a.sourceNom, langue: parId.get(a.sourceId)?.langue ?? '?', type: parId.get(a.sourceId)?.type ?? '?' })),
+      articles.map((a) => ({
+        source: a.sourceNom,
+        langue: parId.get(a.sourceId)?.langue ?? '?',
+        type: parId.get(a.sourceId)?.type ?? '?',
+      })),
     );
     lecture = dossiers;
   }
@@ -682,7 +885,14 @@ app.post('/pieces/:id/ia', async (c) => {
     these: piece.these,
     brouillon: piece.brouillon,
     notes: notes.map((n) => n.texte),
-    articles: articles.map((a) => ({ id: a.id, source: a.sourceNom, url: a.url, titre: a.titre, resume: a.resume, publieLe: a.publieLe })),
+    articles: articles.map((a) => ({
+      id: a.id,
+      source: a.sourceNom,
+      url: a.url,
+      titre: a.titre,
+      resume: a.resume,
+      publieLe: a.publieLe,
+    })),
     chronologies,
     couverture,
     dossiers: lecture,
@@ -705,3 +915,44 @@ app.post('/pieces/:id/ia', async (c) => {
     return c.json({ erreur: message }, 502);
   }
 });
+
+// ── Les autres : pièces publiées des autres membres (lecture seule) ───
+
+app.get('/publications', async (c) =>
+  c.json({
+    publications: await atelier.listerPublications(c.env.DB, moi(c).id),
+  }),
+);
+
+app.get('/publications/:id', async (c) => {
+  const db = c.env.DB;
+  const publication = await atelier.lirePublication(db, moi(c).id, c.req.param('id'));
+  if (!publication) return c.json({ erreur: 'pièce introuvable' }, 404);
+  return c.json({
+    publication,
+    articles: await avecFavoris(db, moi(c).id, await articlesParIds(db, publication.articleIds)),
+  });
+});
+
+// ── Comptes (MOH seul : voir exigerDroits) ────────────────────────────
+
+app.get('/comptes', async (c) => c.json({ comptes: await comptes.listerComptes(c.env.DB) }));
+
+app.post('/comptes', async (c) => {
+  const d = await corpsValide(c, comptes.nouveauCompteSchema);
+  if (d instanceof Response) return d;
+  const r = await comptes.creerCompte(c.env, d);
+  return 'erreur' in r ? c.json(r, 409) : c.json({ compte: r }, 201);
+});
+
+app.put('/comptes/:id', async (c) => {
+  const d = await corpsValide(c, comptes.majCompteSchema);
+  if (d instanceof Response) return d;
+  const r = await comptes.modifierCompte(c.env, c.req.param('id'), d);
+  if (r === null) return c.json({ erreur: 'compte introuvable' }, 404);
+  return 'erreur' in r ? c.json(r, 409) : c.json({ compte: r });
+});
+
+app.delete('/comptes/:id', async (c) =>
+  (await comptes.supprimerCompte(c.env.DB, c.req.param('id'))) ? c.json({ ok: true }) : c.json({ erreur: 'compte introuvable' }, 404),
+);

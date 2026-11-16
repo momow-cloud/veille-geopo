@@ -28,10 +28,22 @@ import { useChargement } from '@/lib/hooks';
 import { api } from '@/services/api';
 import type { Article, Dossier, Essentiel, Jalon } from '@/services/types';
 import type { FicheRisque } from '@veille/shared/constantes';
-import { signaler, signalerErreur, useCatalogue } from '@/stores';
+import { signaler, signalerErreur, useCatalogue, useDroits } from '@/stores';
 
-const VIDE: JalonEntrant = { date: '', texte: '', portee: '', aVerifier: false, majeur: false };
-const versEntrant = (j: Jalon): JalonEntrant => ({ date: j.date, texte: j.texte, portee: j.portee, aVerifier: j.aVerifier, majeur: j.majeur });
+const VIDE: JalonEntrant = {
+  date: '',
+  texte: '',
+  portee: '',
+  aVerifier: false,
+  majeur: false,
+};
+const versEntrant = (j: Jalon): JalonEntrant => ({
+  date: j.date,
+  texte: j.texte,
+  portee: j.portee,
+  aVerifier: j.aVerifier,
+  majeur: j.majeur,
+});
 /** Au-delà, la fiche « L'essentiel » est signalée comme à refaire. */
 const JOURS_FRAICHEUR = 3;
 /** « Le fond » bouge lentement : à refaire au bout d'un mois. */
@@ -43,6 +55,7 @@ type Vue = (typeof VUES)[number];
 export function GrandDossier({ id, onglet }: { id: string; onglet?: string | undefined }) {
   const front = frontParId(id);
   const [, aller] = useLocation();
+  const droits = useDroits();
   const { donnees, chargement, erreur, recharger } = useChargement(() => api.jalons(id), [id]);
   const page = useChargement(() => api.pageGrandDossier(id), [id]);
   const [jalons, setJalons] = useState<Jalon[] | null>(null);
@@ -125,7 +138,9 @@ export function GrandDossier({ id, onglet }: { id: string; onglet?: string | und
 
   const vue: Vue = VUES.includes(onglet as Vue) ? (onglet as Vue) : 'situation';
   function changerVue(v: Vue) {
-    aller(`/grands-dossiers/${id}${v === 'situation' ? '' : `/${v}`}`, { replace: true });
+    aller(`/grands-dossiers/${id}${v === 'situation' ? '' : `/${v}`}`, {
+      replace: true,
+    });
     window.scrollTo({ top: 0 });
   }
 
@@ -202,14 +217,18 @@ export function GrandDossier({ id, onglet }: { id: string; onglet?: string | und
                     D’après {fiche.nbArticles} articles · {fiche.modele} · {depuis(fiche.creeLe)}
                   </span>
                   {joursDepuis(fiche.creeLe) >= JOURS_FRAICHEUR && <span className="font-semibold text-attention">à refaire</span>}
-                  <button className="flex items-center gap-1 hover:text-encre" onClick={faireLePoint} title="Refaire le point">
-                    <RotateCw size={11} /> Refaire
-                  </button>
+                  {droits.ecrire && (
+                    <button className="flex items-center gap-1 hover:text-encre" onClick={faireLePoint} title="Refaire le point">
+                      <RotateCw size={11} /> Refaire
+                    </button>
+                  )}
                 </p>
                 <AvisIa type="essentiel" cle={cleAvis('essentiel', id, fiche.creeLe)} detail={id} modele={fiche.modele} contenu={fiche.contenu} />
               </>
             ) : page.chargement ? (
               <Squelettes nombre={1} />
+            ) : !droits.ecrire ? (
+              <p className="text-[0.9rem] text-encre-3">Pas encore de point sur ce dossier.</p>
             ) : (
               <button
                 onClick={faireLePoint}
@@ -219,7 +238,7 @@ export function GrandDossier({ id, onglet }: { id: string; onglet?: string | und
                 <span className="min-w-0 flex-1">Faire le point : où on en est, ce qu’il faut avoir en tête, les désaccords, ce qui vient</span>
               </button>
             )}
-            {page.donnees && !redaction && <BandeauLecture lecture={lecture} fiche={fiche} />}
+            {page.donnees && !redaction && droits.admin && <BandeauLecture lecture={lecture} fiche={fiche} />}
           </Rubrique>
 
           <div className="space-y-9">
@@ -266,12 +285,16 @@ export function GrandDossier({ id, onglet }: { id: string; onglet?: string | und
                 {seulementAVerifier ? `${aVerifier} à vérifier · tout afficher` : `Relire les ${aVerifier} à vérifier`}
               </button>
             )}
-            <button className="bouton bouton-plein h-9 px-3 text-sm" onClick={() => setAjout(true)} title="Ajouter un jalon">
-              <Plus size={16} /> Ajouter un jalon
-            </button>
-            <button className="bouton bouton-discret h-9 px-3 text-sm" onClick={proposer} disabled={proposition}>
-              <Sparkles size={16} /> {proposition ? 'Gemini cherche… (jusqu’à une minute)' : 'Proposer les jalons antérieurs'}
-            </button>
+            {droits.ecrire && (
+              <>
+                <button className="bouton bouton-plein h-9 px-3 text-sm" onClick={() => setAjout(true)} title="Ajouter un jalon">
+                  <Plus size={16} /> Ajouter un jalon
+                </button>
+                <button className="bouton bouton-discret h-9 px-3 text-sm" onClick={proposer} disabled={proposition}>
+                  <Sparkles size={16} /> {proposition ? 'Gemini cherche… (jusqu’à une minute)' : 'Proposer les jalons antérieurs'}
+                </button>
+              </>
+            )}
           </div>
 
           {chargement && !liste ? (
@@ -297,7 +320,8 @@ export function GrandDossier({ id, onglet }: { id: string; onglet?: string | und
                     >
                       <h3 className="font-mono text-[0.8rem] font-semibold tracking-wider text-encre-2">{libelle}</h3>
                       <span className="text-[0.75rem] text-encre-3 tabular-nums">
-                        {jalonsGroupe.length} jalon{jalonsGroupe.length > 1 ? 's' : ''}
+                        {jalonsGroupe.length} jalon
+                        {jalonsGroupe.length > 1 ? 's' : ''}
                         {!seulementAVerifier && jalonsGroupe.some((j) => j.aVerifier) && (
                           <span className="text-attention"> · {jalonsGroupe.filter((j) => j.aVerifier).length} à vérifier</span>
                         )}
@@ -368,14 +392,18 @@ export function GrandDossier({ id, onglet }: { id: string; onglet?: string | und
                     D’après {fond.nbArticles} articles et la mémoire de Gemini (« mémoire » : à vérifier) · {fond.modele} · {depuis(fond.creeLe)}
                   </span>
                   {joursDepuis(fond.creeLe) >= JOURS_FRAICHEUR_FOND && <span className="font-semibold text-attention">à refaire</span>}
-                  <button className="flex items-center gap-1 hover:text-encre" onClick={faireLeFond} title="Refaire la fiche de fond">
-                    <RotateCw size={11} /> Refaire
-                  </button>
+                  {droits.ecrire && (
+                    <button className="flex items-center gap-1 hover:text-encre" onClick={faireLeFond} title="Refaire la fiche de fond">
+                      <RotateCw size={11} /> Refaire
+                    </button>
+                  )}
                 </p>
                 <AvisIa type="fond" cle={cleAvis('fond', id, fond.creeLe)} detail={id} modele={fond.modele} contenu={fond.contenu} />
               </>
             ) : page.chargement ? (
               <Squelettes nombre={1} />
+            ) : !droits.ecrire ? (
+              <p className="text-[0.9rem] text-encre-3">Pas encore de fiche de fond sur ce dossier.</p>
             ) : (
               <button
                 onClick={faireLeFond}
@@ -559,11 +587,19 @@ function Origine({ jalon }: { jalon: Jalon }) {
 }
 
 function LigneJalon({ jalon, remplacer, retirer, voirSujet }: { jalon: Jalon; remplacer: (j: Jalon) => void; retirer: (id: string) => void; voirSujet: (id: string) => void }) {
+  const { ecrire } = useDroits();
   const [edition, setEdition] = useState(false);
 
   async function valider() {
     try {
-      remplacer((await api.modifierJalon(jalon.id, { ...versEntrant(jalon), aVerifier: false })).jalon);
+      remplacer(
+        (
+          await api.modifierJalon(jalon.id, {
+            ...versEntrant(jalon),
+            aVerifier: false,
+          })
+        ).jalon,
+      );
     } catch (e) {
       signalerErreur(e);
     }
@@ -571,7 +607,14 @@ function LigneJalon({ jalon, remplacer, retirer, voirSujet }: { jalon: Jalon; re
 
   async function basculerMajeur() {
     try {
-      remplacer((await api.modifierJalon(jalon.id, { ...versEntrant(jalon), majeur: !jalon.majeur })).jalon);
+      remplacer(
+        (
+          await api.modifierJalon(jalon.id, {
+            ...versEntrant(jalon),
+            majeur: !jalon.majeur,
+          })
+        ).jalon,
+      );
     } catch (e) {
       signalerErreur(e);
     }
@@ -596,19 +639,23 @@ function LigneJalon({ jalon, remplacer, retirer, voirSujet }: { jalon: Jalon; re
       <div className="flex flex-wrap items-center gap-2">
         <span className="font-mono text-[0.72rem] font-semibold text-encre-2">{libelleDateJalon(jalon.date)}</span>
         <Origine jalon={jalon} />
-        <button
-          className={`ml-auto rounded p-0.5 ${jalon.majeur ? 'text-accent' : 'text-encre-3/60 hover:text-encre-2'}`}
-          aria-pressed={jalon.majeur}
-          title={jalon.majeur ? 'Grand moment : retirer' : 'Marquer comme grand moment'}
-          onClick={basculerMajeur}
-        >
-          <Star size={15} fill={jalon.majeur ? 'currentColor' : 'none'} />
-        </button>
+        {ecrire ? (
+          <button
+            className={`ml-auto rounded p-0.5 ${jalon.majeur ? 'text-accent' : 'text-encre-3/60 hover:text-encre-2'}`}
+            aria-pressed={jalon.majeur}
+            title={jalon.majeur ? 'Grand moment : retirer' : 'Marquer comme grand moment'}
+            onClick={basculerMajeur}
+          >
+            <Star size={15} fill={jalon.majeur ? 'currentColor' : 'none'} />
+          </button>
+        ) : (
+          jalon.majeur && <Star size={15} fill="currentColor" className="ml-auto text-accent" aria-label="Grand moment" />
+        )}
       </div>
       <p className={`mt-1 font-texte text-[1rem] leading-snug ${jalon.aVerifier ? 'text-encre-2' : 'text-encre'}`}>{jalon.texte}</p>
       {jalon.portee && <p className="mt-1 text-[0.86rem] leading-relaxed text-encre-3">{jalon.portee}</p>}
       <div className="mt-1.5 flex flex-wrap items-center gap-3 text-[0.78rem] text-encre-3 [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-focus-within:opacity-100 [@media(hover:hover)]:group-hover:opacity-100">
-        {jalon.aVerifier && (
+        {jalon.aVerifier && ecrire && (
           <button className="flex items-center gap-1 font-semibold text-accent hover:underline" onClick={valider}>
             <Check size={14} /> Vérifié
           </button>
@@ -623,12 +670,16 @@ function LigneJalon({ jalon, remplacer, retirer, voirSujet }: { jalon: Jalon; re
             Voir le sujet
           </button>
         )}
-        <button className="flex items-center gap-1 hover:text-encre" onClick={() => setEdition(true)}>
-          <Pencil size={13} /> Modifier
-        </button>
-        <button className="flex items-center gap-1 hover:text-panne" onClick={supprimer}>
-          <Trash2 size={13} /> Supprimer
-        </button>
+        {ecrire && (
+          <>
+            <button className="flex items-center gap-1 hover:text-encre" onClick={() => setEdition(true)}>
+              <Pencil size={13} /> Modifier
+            </button>
+            <button className="flex items-center gap-1 hover:text-panne" onClick={supprimer}>
+              <Trash2 size={13} /> Supprimer
+            </button>
+          </>
+        )}
       </div>
       {edition && (
         <FeuilleJalon
@@ -653,7 +704,12 @@ function FeuilleJalon({ titre, initial, fermer, enregistrer }: { titre: string; 
     if (!valide) return;
     setEnvoi(true);
     try {
-      await enregistrer({ ...valeur, date: valeur.date.trim(), texte: valeur.texte.trim(), portee: valeur.portee.trim() });
+      await enregistrer({
+        ...valeur,
+        date: valeur.date.trim(),
+        texte: valeur.texte.trim(),
+        portee: valeur.portee.trim(),
+      });
       fermer();
     } catch (e) {
       signalerErreur(e);

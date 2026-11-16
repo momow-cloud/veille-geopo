@@ -7,27 +7,69 @@ import type { Traduction } from '@/services/types';
 
 // ── Session ───────────────────────────────────────────────────────────
 
+export type Role = 'admin' | 'membre' | 'visiteur';
+export interface Compte {
+  id: string;
+  nom: string;
+  role: Role;
+}
+
 interface EtatSession {
   connecte: boolean | null;
-  definir: (connecte: boolean) => void;
+  /** Compte connecté ; null hors connexion (ou hors ligne : on suppose MOH). */
+  compte: Compte | null;
+  definir: (connecte: boolean, compte?: Compte | null) => void;
 }
 
 export const useSession = create<EtatSession>((set) => ({
   connecte: null,
-  definir: (connecte) => set({ connecte }),
+  compte: null,
+  definir: (connecte, compte = null) => {
+    // Un visiteur n'a ni favoris ni dossiers : on retire ces filtres mémorisés sur l'appareil.
+    if (compte?.role === 'visiteur') useFiltres.getState().modifier({ favoris: false, dossier: null });
+    set({ connecte, compte: connecte ? compte : null });
+  },
 }));
+
+/**
+ * Ce que le compte connecté peut faire. `ecrire` : dossiers, notes, pièces, favoris, boutons
+ * qui appellent Gemini (pas les visiteurs). `admin` : comptes, avis sur les sorties IA.
+ * Hors ligne (compte inconnu), on suppose MOH : l'app reste utilisable sur ses lectures en cache.
+ */
+export function useDroits() {
+  const role = useSession((s) => s.compte?.role ?? 'admin');
+  return {
+    role,
+    ecrire: role !== 'visiteur',
+    admin: role === 'admin',
+    visiteur: role === 'visiteur',
+  };
+}
 
 // ── Filtres du fil (mémorisés sur l'appareil) ─────────────────────────
 
 interface EtatFiltres extends Required<Omit<FiltresFil, 'dossier' | 'mots'>> {
   /** Dossier sélectionné dans le panneau du mode terminal (non mémorisé). */
   dossier: string | null;
-  modifier: (f: Partial<Omit<FiltresFil, 'dossier' | 'mots'>> & { dossier?: string | null }) => void;
+  modifier: (
+    f: Partial<Omit<FiltresFil, 'dossier' | 'mots'>> & {
+      dossier?: string | null;
+    },
+  ) => void;
   basculer: (cle: 'regions' | 'themes' | 'sources', valeur: string) => void;
   reinitialiser: () => void;
 }
 
-const FILTRES_VIDES = { vue: 'jour' as VueFil, q: '', regions: [] as string[], themes: [] as string[], sources: [] as string[], favoris: false, ecartes: false, dossier: null as string | null };
+const FILTRES_VIDES = {
+  vue: 'jour' as VueFil,
+  q: '',
+  regions: [] as string[],
+  themes: [] as string[],
+  sources: [] as string[],
+  favoris: false,
+  ecartes: false,
+  dossier: null as string | null,
+};
 
 export const useFiltres = create<EtatFiltres>()(
   persist(
@@ -35,11 +77,22 @@ export const useFiltres = create<EtatFiltres>()(
       ...FILTRES_VIDES,
       modifier: (f) => set(f),
       basculer: (cle, valeur) =>
-        set((e) => ({ [cle]: e[cle].includes(valeur) ? e[cle].filter((v) => v !== valeur) : [...e[cle], valeur] })),
+        set((e) => ({
+          [cle]: e[cle].includes(valeur) ? e[cle].filter((v) => v !== valeur) : [...e[cle], valeur],
+        })),
       // La vue choisie (jour, moment, tout) n'est pas un filtre : elle reste.
       reinitialiser: () => set(({ vue }) => ({ ...FILTRES_VIDES, vue })),
     }),
-    { name: 'veille.filtres', partialize: ({ vue, regions, themes, sources, favoris }) => ({ vue, regions, themes, sources, favoris }) },
+    {
+      name: 'veille.filtres',
+      partialize: ({ vue, regions, themes, sources, favoris }) => ({
+        vue,
+        regions,
+        themes,
+        sources,
+        favoris,
+      }),
+    },
   ),
 );
 
@@ -69,8 +122,7 @@ export const useMessages = create<EtatMessages>((set, get) => ({
 }));
 
 export const signaler = (texte: string) => useMessages.getState().afficher(texte);
-export const signalerErreur = (e: unknown) =>
-  useMessages.getState().afficher(e instanceof Error ? e.message : 'Une erreur est survenue.', 'erreur');
+export const signalerErreur = (e: unknown) => useMessages.getState().afficher(e instanceof Error ? e.message : 'Une erreur est survenue.', 'erreur');
 
 // ── Thème ─────────────────────────────────────────────────────────────
 
@@ -124,10 +176,17 @@ export const useMiseEnPage = create<EtatMiseEnPage>()(
       detailReplie: false,
       basculerDetail: () => set((e) => ({ detailReplie: !e.detailReplie, detailAgrandi: false })),
       detailAgrandi: false,
-      montrerDetail: (grand = false) => set((e) => ({ detailReplie: false, detailAgrandi: grand || e.detailAgrandi })),
+      montrerDetail: (grand = false) =>
+        set((e) => ({
+          detailReplie: false,
+          detailAgrandi: grand || e.detailAgrandi,
+        })),
       reduireDetail: () => set({ detailAgrandi: false }),
     }),
-    { name: 'veille.mise-en-page', partialize: ({ detailReplie }) => ({ detailReplie }) },
+    {
+      name: 'veille.mise-en-page',
+      partialize: ({ detailReplie }) => ({ detailReplie }),
+    },
   ),
 );
 
@@ -175,11 +234,22 @@ export const useCatalogue = create<EtatCatalogue>()(
       selection: [],
       perso: [],
       periode: 'tout',
-      basculer: (id) => set((e) => ({ selection: e.selection.includes(id) ? e.selection.filter((x) => x !== id) : [...e.selection, id] })),
+      basculer: (id) =>
+        set((e) => ({
+          selection: e.selection.includes(id) ? e.selection.filter((x) => x !== id) : [...e.selection, id],
+        })),
       choisir: (selection) => set({ selection }),
       vider: () => set({ selection: [] }),
-      ajouterPerso: (c) => set((e) => ({ perso: [...e.perso.filter((x) => x.id !== c.id), c], selection: [...e.selection.filter((x) => x !== c.id), c.id] })),
-      retirerPerso: (id) => set((e) => ({ perso: e.perso.filter((x) => x.id !== id), selection: e.selection.filter((x) => x !== id) })),
+      ajouterPerso: (c) =>
+        set((e) => ({
+          perso: [...e.perso.filter((x) => x.id !== c.id), c],
+          selection: [...e.selection.filter((x) => x !== c.id), c.id],
+        })),
+      retirerPerso: (id) =>
+        set((e) => ({
+          perso: e.perso.filter((x) => x.id !== id),
+          selection: e.selection.filter((x) => x !== id),
+        })),
       definirPeriode: (periode) => set({ periode }),
     }),
     { name: 'veille.catalogue' },

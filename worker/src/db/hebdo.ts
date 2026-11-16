@@ -32,7 +32,13 @@ interface Ligne {
 function lireAngles(json: string): AngleVue[] {
   try {
     const v = JSON.parse(json) as unknown;
-    return Array.isArray(v) ? (v as AngleVue[]).map((a) => ({ ...a, pieceId: a.pieceId ?? null, articleIds: a.articleIds ?? [] })) : [];
+    return Array.isArray(v)
+      ? (v as AngleVue[]).map((a) => ({
+          ...a,
+          pieceId: a.pieceId ?? null,
+          articleIds: a.articleIds ?? [],
+        }))
+      : [];
   } catch {
     return [];
   }
@@ -56,32 +62,61 @@ export function lundiDe(jour: string): string {
   return new Date(ms - decalage * 86_400_000).toISOString().slice(0, 10);
 }
 
-export async function lireHebdo(db: D1Database, semaine: string): Promise<LectureHebdo | null> {
-  const l = await db.prepare('SELECT * FROM hebdos WHERE semaine = ?').bind(semaine).first<Ligne>();
+/** Clé des lectures des visiteurs (sans dossiers ni pièces). */
+export const HEBDO_PUBLIC = 'public';
+
+export async function lireHebdo(db: D1Database, compte: string, semaine: string): Promise<LectureHebdo | null> {
+  const l = await db.prepare('SELECT * FROM hebdos WHERE semaine = ? AND compte_id = ?').bind(semaine, compte).first<Ligne>();
   return l ? versLecture(l) : null;
 }
 
 /** Semaines déjà lues, la plus récente d'abord. */
-export async function semainesLues(db: D1Database, limite = 26): Promise<string[]> {
-  const { results } = await db.prepare('SELECT semaine FROM hebdos ORDER BY semaine DESC LIMIT ?').bind(limite).all<{ semaine: string }>();
+export async function semainesLues(db: D1Database, compte: string, limite = 26): Promise<string[]> {
+  const { results } = await db
+    .prepare('SELECT semaine FROM hebdos WHERE compte_id = ? ORDER BY semaine DESC LIMIT ?')
+    .bind(compte, limite)
+    .all<{ semaine: string }>();
   return results.map((r) => r.semaine);
 }
 
 export async function enregistrerHebdo(
   db: D1Database,
-  h: { semaine: string; debut: string; fin: string; contenu: string; angles: AngleHebdo[]; modele: string; nbArticles: number },
+  compte: string,
+  h: {
+    semaine: string;
+    debut: string;
+    fin: string;
+    contenu: string;
+    angles: AngleHebdo[];
+    modele: string;
+    nbArticles: number;
+  },
 ): Promise<LectureHebdo> {
-  const lecture: LectureHebdo = { ...h, angles: h.angles.map((a) => ({ ...a, pieceId: null })), creeLe: maintenantIso() };
+  const lecture: LectureHebdo = {
+    ...h,
+    angles: h.angles.map((a) => ({ ...a, pieceId: null })),
+    creeLe: maintenantIso(),
+  };
   await db
     .prepare(
-      `INSERT INTO hebdos (semaine, debut, fin, contenu, angles, modele, nb_articles, cree_le) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)
-       ON CONFLICT (semaine) DO UPDATE SET debut = ?2, fin = ?3, contenu = ?4, angles = ?5, modele = ?6, nb_articles = ?7, cree_le = ?8`,
+      `INSERT INTO hebdos (semaine, debut, fin, contenu, angles, modele, nb_articles, cree_le, compte_id) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)
+       ON CONFLICT (semaine, compte_id) DO UPDATE SET debut = ?2, fin = ?3, contenu = ?4, angles = ?5, modele = ?6, nb_articles = ?7, cree_le = ?8`,
     )
-    .bind(lecture.semaine, lecture.debut, lecture.fin, lecture.contenu, JSON.stringify(lecture.angles), lecture.modele, lecture.nbArticles, lecture.creeLe)
+    .bind(
+      lecture.semaine,
+      lecture.debut,
+      lecture.fin,
+      lecture.contenu,
+      JSON.stringify(lecture.angles),
+      lecture.modele,
+      lecture.nbArticles,
+      lecture.creeLe,
+      compte,
+    )
     .run();
   return lecture;
 }
 
-export async function lierAngle(db: D1Database, semaine: string, angles: AngleVue[]): Promise<void> {
-  await db.prepare('UPDATE hebdos SET angles = ? WHERE semaine = ?').bind(JSON.stringify(angles), semaine).run();
+export async function lierAngle(db: D1Database, compte: string, semaine: string, angles: AngleVue[]): Promise<void> {
+  await db.prepare('UPDATE hebdos SET angles = ? WHERE semaine = ? AND compte_id = ?').bind(JSON.stringify(angles), semaine, compte).run();
 }

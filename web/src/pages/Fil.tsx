@@ -8,7 +8,7 @@ import { EnTete, Feuille } from '@/components/ui';
 import { useGrandEcran } from '@/lib/clavier';
 import { useChargement, useDiffere } from '@/lib/hooks';
 import { api } from '@/services/api';
-import { useFiltres } from '@/stores';
+import { useFiltres, useDroits } from '@/stores';
 
 export function Fil() {
   // Sur grand écran : le mode terminal (trois colonnes).
@@ -17,6 +17,7 @@ export function Fil() {
 
 function FilMobile() {
   const filtres = useFiltres();
+  const { ecrire } = useDroits();
   const q = useDiffere(filtres.q, 350);
   const champ = useRef<HTMLInputElement>(null);
   const [panneau, setPanneau] = useState(false);
@@ -53,11 +54,14 @@ function FilMobile() {
 
       <div className="defilement-sans-barre -mx-4 mb-4 flex gap-2 overflow-x-auto px-4">
         <button className="puce" aria-pressed={nbFiltres > 0} onClick={() => setPanneau(true)}>
-          <SlidersHorizontal size={15} /> Filtres{nbFiltres > 0 && ` · ${nbFiltres}`}
+          <SlidersHorizontal size={15} /> Filtres
+          {nbFiltres > 0 && ` · ${nbFiltres}`}
         </button>
-        <button className="puce" aria-pressed={filtres.favoris} onClick={() => filtres.modifier({ favoris: !filtres.favoris, ecartes: false })}>
-          <Bookmark size={15} fill={filtres.favoris ? 'currentColor' : 'none'} /> Favoris
-        </button>
+        {ecrire && (
+          <button className="puce" aria-pressed={filtres.favoris} onClick={() => filtres.modifier({ favoris: !filtres.favoris, ecartes: false })}>
+            <Bookmark size={15} fill={filtres.favoris ? 'currentColor' : 'none'} /> Favoris
+          </button>
+        )}
         {filtres.ecartes && (
           <button className="puce" aria-pressed onClick={() => filtres.modifier({ ecartes: false })}>
             Écartés <X size={14} />

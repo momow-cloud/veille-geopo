@@ -27,7 +27,11 @@ Règles du projet, à appliquer à chaque session.
 Outil de veille géopolitique **personnel** de MOH (L2 maths après prépa ECG, vise un master de
 géopolitique, trois ans de géopolitique derrière lui, développeur web freelance). But : tenir une
 activité régulière d'analyse publiée. L'outil fait gagner du temps sur la veille et **challenge**
-son analyse ; il ne pense pas à sa place.
+son analyse ; il ne pense pas à sa place. **Plusieurs comptes depuis le 17/11/2026** : MOH (admin),
+des membres (leurs propres dossiers, notes, pièces, favoris ; « Les autres » = pièces publiées des
+autres) et des visiteurs (lecture : fil, briefing sans dossiers, catalogue, carte, semaine, grands
+dossiers). Toute donnée personnelle est filtrée par `compte_id` ; droits dans `worker/src/auth.ts`
+(`permis`), et côté front `useDroits()`.
 
 **Ton de tout ce que produit l'IA** (briefing, atelier, MCP) : lecteur expert. Jamais de
 définitions ni de contexte de base. Le delta par rapport à ce qu'il sait (ses dossiers), les
@@ -81,7 +85,7 @@ Secrets locaux : `worker/.dev.vars` (copie de `.dev.vars.exemple`, ignoré par g
 
 1. Lire ce fichier et `HANDOFF.md`.
 2. Construire. Petites étapes, tests au fur et à mesure.
-3. `npm run typecheck` et `npm test` (160 tests au 17/11/2026 ; il faut `npm run build -w web` avant, sinon le test « sert la PWA » échoue).
+3. `npm run typecheck` et `npm test` (166 tests au 17/11/2026 ; il faut `npm run build -w web` avant, sinon le test « sert la PWA » échoue).
 4. Vérifier le rendu dans le navigateur, mobile **et** grand écran, clair **et** sombre.
 5. Mettre à jour `HANDOFF.md`, committer.
 

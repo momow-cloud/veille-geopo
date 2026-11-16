@@ -1,5 +1,15 @@
 # HANDOFF — archive du journal
 
+> **16 novembre 2026 (nuit, fin) — le trou des chronologies.** MOH : « comble le trou entre fin 2024
+> et novembre 2026 ». Recherche RSS Google News datée (`after:` / `before:`, vérifiée : elle respecte
+> les bornes), mois par mois, FR + EN, requêtes par dossier (`REQUETES`, `collector/src/rattrapage.ts`) :
+> ~380 titres sur 24 mois en 4 s (essai réel, Sahel). Un appel Gemini par dossier (`promptRattrapage`) :
+> seulement ce que les titres établissent, chaque jalon cite ses titres [tN] (sinon écarté), le lien du
+> premier est gardé. Origine `presse`, à vérifier, colonne `lien` (migration 0014), « Lire la source »
+> sur la page. 3e étape de `npm run jalons` (un dossier par collecte, budget 4 min, arrêt net à 7 min),
+> `--seulement=jour|histoire|rattrapage`, workflow manuel `chronologies.yml`. Défaut trouvé par test :
+> « Titre - Ouest-France » gardait l'éditeur (coupe au dernier « - » entouré d'espaces). 152 tests verts.
+
 > **16 novembre 2026 (nuit, fin) — chronologies qui se remplissent.** MOH : « la chronologie sert à
 > rien, tu ne la remplis pas ». Prod : 2 jalons en tout (Estonie, Iran, 15/11), aucun historique.
 > Causes : l'historique ne venait que du bouton « Proposer les jalons antérieurs » (jamais cliqué) ;

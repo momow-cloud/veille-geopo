@@ -109,8 +109,8 @@ node -e "console.log(crypto.randomBytes(32).toString('base64url'))"
 
 | Nom | À quoi il sert |
 |---|---|
-| `APP_PASSPHRASE` | Ta phrase de passe pour entrer dans l'app. Choisis-la longue (12 caractères minimum, idéalement une phrase). |
-| `SESSION_SECRET` | Signe les cookies de connexion. Chaîne aléatoire. |
+| `APP_PASSPHRASE` | Ta phrase de passe (compte administrateur). Choisis-la longue (12 caractères minimum, idéalement une phrase). Les phrases des membres et des visiteurs se créent ensuite dans l'app, page **Comptes**. |
+| `SESSION_SECRET` | Signe les cookies de connexion et les empreintes des phrases des membres. Chaîne aléatoire. **Le changer invalide toutes les sessions et toutes les phrases des membres et visiteurs** (à recréer dans Comptes). |
 | `INGEST_TOKEN` | Autorise GitHub Actions à écrire dans ta base. Chaîne aléatoire. |
 | `MCP_TOKEN` | Autorise Claude, Hermes et les autres clients MCP. Chaîne aléatoire. |
 
@@ -251,6 +251,16 @@ Hermes peut ensuite, par exemple, t'envoyer le briefing sur Telegram chaque mati
 
 ## 6. Utilisation au quotidien
 
+### Comptes : toi, des membres, des visiteurs
+
+La phrase de passe tapée à la connexion décide du compte et de ce qu'il voit (pas de nom d'utilisateur).
+
+- **Toi (administrateur)** : ta phrase est le secret `APP_PASSPHRASE`. Tu vois tout, et la page **Comptes** (colonne de gauche, ou « Aussi » sur l'accueil) où tu crées, renommes et supprimes les autres comptes.
+- **Membres** : la même app que toi, avec leurs **propres** dossiers, notes, analyses (atelier), favoris et lecture de la semaine. Rubrique **Les autres** : les analyses passées au statut « Publiée » par les autres membres (et par toi), en lecture seule. Leurs dossiers, notes et brouillons restent privés. Ils partagent ton briefing (écrit face à tes dossiers) ; « Face à ta lecture » des grands dossiers et les avis « Utile ? » restent à toi.
+- **Visiteurs** : accueil, fil, briefing, catalogue, carte, semaine et grands dossiers, en lecture seule. Ils ne voient rien des dossiers ni de l'atelier : leur briefing est une **deuxième version, écrite sans tes dossiers** (un appel Gemini de plus par jour, sauf si tu n'as aucun dossier), et leur lecture de la semaine est commune et sans dossiers.
+
+Supprimer un compte coupe sa session et efface ce qu'il a écrit. Changer sa phrase n'arrête pas les sessions déjà ouvertes : supprime puis recrée le compte pour couper l'accès tout de suite. Le connecteur MCP reste le tien (tes dossiers).
+
 ### L'accueil
 
 L'app s'ouvre sur un écran de blocs : **Briefing** (sa première ligne), **À chaud** (les trois affaires les plus actives), **Le fil du jour** (le volume sur 24 h), puis les **grands dossiers en cours** (guerre en Ukraine, Gaza, Iran, Chine–États-Unis, Taïwan, Soudan, RDC, Sahel…, classés par activité sur 7 jours ; un appui ouvre leur **chronologie**, voir plus bas ; la liste se règle dans `FRONTS`, `shared/src/catalogue.ts`), puis une tuile par **région du monde** et par **thème** avec le nombre d'articles des dernières 24 h (un appui ouvre le fil déjà filtré), tes **dossiers**, et les autres écrans. Sur ordinateur : `b`, `m` et `j` ouvrent les trois premiers blocs, `g` puis `h` ramène à l'accueil. Le fil est à l'adresse `/fil`.
@@ -372,7 +382,7 @@ Règles de structure côté front : les écrans n'appellent jamais `fetch` direc
 
 - **Contenus** : on ne stocke que le titre, un extrait (600 caractères au plus, 300 pour une source payante) et le lien. Jamais le texte intégral, et pas de scraping : uniquement les flux RSS publiés par les sites. Pour un article payant du NYT, du FT, du Washington Post, de Foreign Policy, de Foreign Affairs, de Nikkei Asia ou du Monde diplomatique, un lien ouvre sa version archivée sur archive.ph (icône d'archive sur la carte, « Archivé » dans le suivi d'un sujet, « Lire archivé » en mode terminal, champ `archive` dans le MCP) : c'est toi qui l'ouvres, l'outil ne télécharge ni ne garde rien. Les autres sources payantes n'ont pas de lien : archive.ph n'en a pas de copie lisible (liste dans `ARCHIVE_LISIBLE`, `shared/src/constantes.ts`).
 - **Secrets** : uniquement dans Cloudflare (`wrangler secret`), dans GitHub (Secrets) et dans `worker/.dev.vars` en local, qui est exclu du dépôt.
-- **Accès** : toutes les données passent par l'API, protégée par cookie de session (HttpOnly, SameSite=Strict, signé). Au-delà de 10 essais ratés en une heure, la connexion est bloquée pour l'IP. La coquille de l'app (HTML, JS) est publique mais ne contient aucune donnée, et la page est marquée `noindex`.
+- **Accès** : toutes les données passent par l'API, protégée par cookie de session (HttpOnly, SameSite=Strict, signé, lié au compte). Les droits (membre, visiteur) sont vérifiés par le Worker, pas seulement masqués dans l'interface. Les phrases des membres et visiteurs ne sont gardées que sous forme d'empreinte (HMAC). Au-delà de 10 essais ratés en une heure, la connexion est bloquée pour l'IP. La coquille de l'app (HTML, JS) est publique mais ne contient aucune donnée, et la page est marquée `noindex`.
 - **Pourquoi pas Cloudflare Access ?** Son plan gratuit demande un moyen de paiement à l'inscription.
 - **Limites connues** :
   - L'horaire GitHub Actions peut glisser de quelques minutes.

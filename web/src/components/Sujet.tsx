@@ -10,7 +10,7 @@ import { depuis } from '@/lib/dates';
 import { useTraduits } from '@/lib/traduction';
 import { api } from '@/services/api';
 import type { Article, DetailSujet, Precedents, SujetLie } from '@/services/types';
-import { signalerErreur } from '@/stores';
+import { signalerErreur, useDroits } from '@/stores';
 import { AvisIa, cleAvis } from './AvisIa';
 import { Markdown } from './ui';
 
@@ -244,6 +244,7 @@ function CaRappelle({ id }: { id: string }) {
     };
   }, [id]);
 
+  const { ecrire } = useDroits();
   const generer = useCallback(async () => {
     setGeneration(true);
     section.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
@@ -257,6 +258,8 @@ function CaRappelle({ id }: { id: string }) {
   }, [id]);
 
   const pret = precedents && precedents !== 'chargement';
+  // Un visiteur lit ce qui existe ; il ne lance pas d'appel à Gemini.
+  if (!ecrire && !pret) return null;
   return (
     <section ref={section} className="mt-6 scroll-mt-4">
       <h3 className="flex items-center gap-1.5 font-mono text-[0.68rem] font-semibold tracking-wider text-encre-3 uppercase">
@@ -269,9 +272,11 @@ function CaRappelle({ id }: { id: string }) {
           <Markdown source={precedents.contenu} className="mt-2 text-[0.9rem]" />
           <p className="mt-3 flex flex-wrap items-center gap-x-2 text-[0.72rem] text-encre-3">
             <span>De mémoire, sans accès au web : à vérifier · {precedents.modele} · {depuis(precedents.creeLe)}</span>
-            <button className="flex items-center gap-1 hover:text-encre" onClick={generer}>
-              <RotateCw size={11} /> Refaire
-            </button>
+            {ecrire && (
+              <button className="flex items-center gap-1 hover:text-encre" onClick={generer}>
+                <RotateCw size={11} /> Refaire
+              </button>
+            )}
           </p>
           <AvisIa type="precedents" cle={cleAvis('precedents', id, precedents.creeLe)} detail={id} modele={precedents.modele} contenu={precedents.contenu} />
         </>

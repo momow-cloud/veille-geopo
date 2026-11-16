@@ -6,6 +6,17 @@
 
 ## Prochaine étape
 
+**Comptes (17/11, nuit) : codé, testé, PAS déployé.** Demande de MOH : une version pour lui et x
+membres (chacun ses dossiers, notes, pièces, favoris, plus « Les autres » = pièces publiées des autres),
+une version visiteurs (accueil, fil, briefing, catalogue, carte, semaine ; rien des dossiers). Choix
+validés par MOH : partage = pièces publiées seules ; briefing commun pour les membres + version neutre
+visiteurs ; grands dossiers visibles en lecture pour les visiteurs ; page « Comptes » à lui.
+**À faire, avec l'accord de MOH** : `npm run deployer` (migration 0015 : table `comptes`, `compte_id`
+sur dossiers / notes / pièces, `favoris`, `briefings_publics`, `hebdos` reconstruite avec clé
+(semaine, compte)), puis vérifier en prod : sa session actuelle reste valide (jeton v1 = admin),
+`/api/auth/etat` renvoie `compte`, page Comptes ; créer avec lui un compte visiteur et un membre.
+Le premier briefing visiteurs arrive au cron suivant (pousser `main` pour que le collecteur le fasse).
+
 **Page d'un grand dossier en onglets (17/11, nuit) : déployée et poussée** (Worker `f075afb7`,
 accord de MOH ; vue en prod sur `/grands-dossiers/f-ukraine/fond`, grand écran sombre). À faire
 juger par MOH sur l'Ukraine : onglets, risque pays compact, sources regroupées sous les puces de
@@ -188,7 +199,7 @@ Hors du dossier `worker`, les commandes wrangler demandent `--name veille-geopo`
 
 - **En ligne : https://veille-geopo.moh-geopo.workers.dev** (sous-domaine `moh-geopo` du compte
   Cloudflare). D1 `veille` (WEUR, id dans `worker/wrangler.jsonc`), migrations 0001 à 0006
-  appliquées. Worker `f075afb7` (17/11, page d'un grand dossier en onglets), migrations jusqu’à 0014, `main` poussée. **0 dossier, 0 note** au 15/11 au soir.
+  appliquées. Worker `f075afb7` (17/11, page d'un grand dossier en onglets), migrations jusqu’à 0014 en prod (0015 « comptes » écrite, pas appliquée en prod), `main` poussée jusqu'à `7a77ed8`. **0 dossier, 0 note** au 15/11 au soir.
 - Dépôt privé **momow-cloud/veille-geopo** (compte `gh` : momow-cloud), `main` poussée.
 - Secrets Worker : `APP_PASSPHRASE`, `SESSION_SECRET`, `INGEST_TOKEN`, `MCP_TOKEN`. `GEMINI_API_KEY`. Secrets
   GitHub : `VEILLE_API_URL`, `VEILLE_INGEST_TOKEN`, `GEMINI_API_KEY`. `SESSION_SECRET` et `INGEST_TOKEN` générés par Claude sans affichage :
@@ -196,7 +207,7 @@ Hors du dossier `worker`, les commandes wrangler demandent `--name veille-geopo`
 - **MCP branché** dans Claude Desktop (connecteur `veille`, URL `/mcp/<jeton>`), appel réel OK.
   `MCP_TOKEN` régénéré par Claude sans affichage, copié dans le presse-papiers de MOH.
 - Prod : 1re collecte 854 articles (40 sources, 0 échec), 1er briefing réel OK
-  (`gemini-3.6-flash`, 350 articles, 0 dossier ; celui du 15/11 est passé en `gemini-3.8-flash`). 160 tests verts au 17/11 (nuit), typecheck propre.
+  (`gemini-3.6-flash`, 350 articles, 0 dossier ; celui du 15/11 est passé en `gemini-3.8-flash`). 166 tests verts au 17/11 (nuit, comptes), typecheck propre.
 - **Sujets en production** (migration 0002 appliquée, Worker redéployé) : 84 sujets à plusieurs
   articles au 14/11 au soir, 60 premiers apports écrits par Gemini (18 « rien de neuf »,
   4 fusions FR/EN). Correctifs du 14/11 (nuit, suite) en prod via la collecte. 85 tests
@@ -206,6 +217,22 @@ Hors du dossier `worker`, les commandes wrangler demandent `--name veille-geopo`
   et l'API GitHub en `curl --resolve api.github.com:443:<ip>` avec `gh auth token` (gh seul échoue).
 
 ## Journal
+
+> **17 novembre 2026 (nuit, suite) — plusieurs comptes.** La phrase de passe désigne le compte
+> (pas de nom) : `APP_PASSPHRASE` = MOH (admin) ; les autres phrases sont en base (`comptes.empreinte`
+> = HMAC(SESSION_SECRET, phrase), déterministe pour retrouver le compte ; changer SESSION_SECRET les
+> invalide). Cookie v2 `v2.<compte>.<exp>.<sig>`, v1 accepté comme admin ; compte relu à chaque requête
+> (supprimer = déconnecter). Droits dans `permis()` (`auth.ts`) : visiteur = liste blanche (GET fil,
+> sujets, grands dossiers, semaine, risques, sources, état, briefings ; POST catalogue, traductions,
+> semaine si pas encore faite) ; `comptes` et `avis` réservés à l'admin. Données perso filtrées par
+> `compte_id` (atelier.ts, favoris, hebdo, état, export) ; MCP = admin. « Face à ta lecture » retirée de
+> L'essentiel pour tout autre que MOH, et sa lecture n'entre dans le prompt que s'il le lance. Collecteur :
+> 2e briefing `public: true` sans dossiers (réutilise le commun si MOH n'a aucun dossier). Front :
+> `useDroits()`, onglets par rôle, pages `/autres` et `/comptes`, boutons Gemini / favoris / notes /
+> jalons / dépôt risque masqués aux visiteurs, déconnexion en bas de la colonne et de l'accueil.
+> 166 tests verts (6 nouveaux), typecheck propre. Vu en local (secrets jetables, comptes d'essai
+> supprimés ensuite) : visiteur grand écran sombre et mobile clair, membre (« Les autres », dossiers
+> vides), admin (Comptes, feuille de création). **Pas déployé.**
 
 > **17 novembre 2026 (nuit) — page d'un grand dossier refaite.** MOH : « la page des grands dossiers
 > n'est pas du tout optimale ». Mesuré en prod (Ukraine, 1 024 px) : 11 400 px d'un seul tenant, dont
@@ -232,16 +259,6 @@ Hors du dossier `worker`, les commandes wrangler demandent `--name veille-geopo`
 > `POST /api/ingest/ia` pour le collecteur (`secoursParWorker`, briefing, sujets, tri, jalons).
 > 157 tests verts (4 nouveaux), typecheck propre. Groq (1 000 req/j annoncées, inscription) écarté pour
 > l'instant : demande un compte, chiffres non confirmés par une source officielle.
-
-> **16 novembre 2026 (nuit, fin) — le trou des chronologies.** MOH : « comble le trou entre fin 2024
-> et novembre 2026 ». Recherche RSS Google News datée (`after:` / `before:`, vérifiée : elle respecte
-> les bornes), mois par mois, FR + EN, requêtes par dossier (`REQUETES`, `collector/src/rattrapage.ts`) :
-> ~380 titres sur 24 mois en 4 s (essai réel, Sahel). Un appel Gemini par dossier (`promptRattrapage`) :
-> seulement ce que les titres établissent, chaque jalon cite ses titres [tN] (sinon écarté), le lien du
-> premier est gardé. Origine `presse`, à vérifier, colonne `lien` (migration 0014), « Lire la source »
-> sur la page. 3e étape de `npm run jalons` (un dossier par collecte, budget 4 min, arrêt net à 7 min),
-> `--seulement=jour|histoire|rattrapage`, workflow manuel `chronologies.yml`. Défaut trouvé par test :
-> « Titre - Ouest-France » gardait l'éditeur (coupe au dernier « - » entouré d'espaces). 152 tests verts.
 
 ## Décisions (et pourquoi)
 
@@ -274,6 +291,9 @@ Hors du dossier `worker`, les commandes wrangler demandent `--name veille-geopo`
 - **Secours de Gemini = Cloudflare Workers AI** : déjà dans le compte gratuit, sans carte ni
   nouveau secret ; le collecteur y passe par le Worker. GitHub Models fermé (30/07/2026).
 - **Export neutre en Markdown** tant que le canal de publication n'est pas choisi.
+- **Comptes sans nom d'utilisateur, phrase → compte** (17/11) : demandé par MOH (« diffère selon le mot de
+  passe écrit »). Empreinte HMAC déterministe plutôt que PBKDF2 : il faut retrouver le compte sans nom, et
+  le Worker gratuit n'a que 10 ms de CPU ; la force brute reste bornée à 10 essais/h/IP.
 
 ## Faits vérifiés (14/11/2026)
 

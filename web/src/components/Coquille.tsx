@@ -1,24 +1,114 @@
 /** Structure de l'app : barre d'onglets en bas sur téléphone, colonne latérale sur grand écran. */
-import { Activity, CalendarRange, Crosshair, FileText, FolderKanban, Globe, House, Newspaper, PenLine } from 'lucide-react';
+import { Activity, CalendarRange, Crosshair, FileText, FolderKanban, Globe, House, KeyRound, LogOut, Newspaper, PenLine, Users } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { Link, useLocation } from 'wouter';
+import { useDroits, useSession, type Role } from '@/stores';
+import { useDeconnexion } from './Compte';
 import { BarreEtat } from './Terminal';
 
 // `mobile` : présent dans la barre du bas du téléphone (cinq au plus ; le reste est sur l'accueil).
-const ONGLETS = [
-  { href: '/', libelle: 'Accueil', icone: House, mobile: true, actif: (p: string) => p === '/' },
-  { href: '/fil', libelle: 'Fil', icone: Newspaper, mobile: true, actif: (p: string) => p === '/fil' },
-  { href: '/briefing', libelle: 'Briefing', icone: FileText, mobile: true, actif: (p: string) => p.startsWith('/briefing') },
-  { href: '/dossiers', libelle: 'Dossiers', icone: FolderKanban, mobile: true, actif: (p: string) => p.startsWith('/dossiers') },
-  { href: '/atelier', libelle: 'Atelier', icone: PenLine, mobile: true, actif: (p: string) => p.startsWith('/atelier') },
-  { href: '/semaine', libelle: 'Semaine', icone: CalendarRange, mobile: false, actif: (p: string) => p.startsWith('/semaine') },
-  { href: '/catalogue', libelle: 'Catalogue', icone: Crosshair, mobile: false, actif: (p: string) => p.startsWith('/catalogue') },
-  { href: '/carte', libelle: 'Carte', icone: Globe, mobile: false, actif: (p: string) => p === '/carte' },
-  { href: '/sources', libelle: 'Sources', icone: Activity, mobile: false, actif: (p: string) => p.startsWith('/sources') },
+// `roles` : qui voit l'onglet (tous par défaut). Les visiteurs n'ont rien des dossiers ni de l'atelier.
+const MEMBRES: Role[] = ['admin', 'membre'];
+const ONGLETS: {
+  href: string;
+  libelle: string;
+  icone: typeof House;
+  mobile: boolean | Role[];
+  roles?: Role[];
+  actif: (p: string) => boolean;
+}[] = [
+  {
+    href: '/',
+    libelle: 'Accueil',
+    icone: House,
+    mobile: true,
+    actif: (p) => p === '/',
+  },
+  {
+    href: '/fil',
+    libelle: 'Fil',
+    icone: Newspaper,
+    mobile: true,
+    actif: (p) => p === '/fil',
+  },
+  {
+    href: '/briefing',
+    libelle: 'Briefing',
+    icone: FileText,
+    mobile: true,
+    actif: (p) => p.startsWith('/briefing'),
+  },
+  {
+    href: '/dossiers',
+    libelle: 'Dossiers',
+    icone: FolderKanban,
+    mobile: true,
+    roles: MEMBRES,
+    actif: (p) => p.startsWith('/dossiers'),
+  },
+  {
+    href: '/atelier',
+    libelle: 'Atelier',
+    icone: PenLine,
+    mobile: true,
+    roles: MEMBRES,
+    actif: (p) => p.startsWith('/atelier'),
+  },
+  {
+    href: '/autres',
+    libelle: 'Les autres',
+    icone: Users,
+    mobile: false,
+    roles: MEMBRES,
+    actif: (p) => p.startsWith('/autres'),
+  },
+  {
+    href: '/semaine',
+    libelle: 'Semaine',
+    icone: CalendarRange,
+    mobile: ['visiteur'],
+    actif: (p) => p.startsWith('/semaine'),
+  },
+  {
+    href: '/catalogue',
+    libelle: 'Catalogue',
+    icone: Crosshair,
+    mobile: false,
+    actif: (p) => p.startsWith('/catalogue'),
+  },
+  {
+    href: '/carte',
+    libelle: 'Carte',
+    icone: Globe,
+    mobile: ['visiteur'],
+    actif: (p) => p === '/carte',
+  },
+  {
+    href: '/sources',
+    libelle: 'Sources',
+    icone: Activity,
+    mobile: false,
+    roles: MEMBRES,
+    actif: (p) => p.startsWith('/sources'),
+  },
+  {
+    href: '/comptes',
+    libelle: 'Comptes',
+    icone: KeyRound,
+    mobile: false,
+    roles: ['admin'],
+    actif: (p) => p.startsWith('/comptes'),
+  },
 ];
+
+const ongletsDu = (role: Role) => ONGLETS.filter((o) => !o.roles || o.roles.includes(role));
+const surMobile = (role: Role) => ongletsDu(role).filter((o) => (Array.isArray(o.mobile) ? o.mobile.includes(role) : o.mobile));
 
 export function Coquille({ children }: { children: ReactNode }) {
   const [chemin] = useLocation();
+  const { role } = useDroits();
+  const nom = useSession((s) => s.compte?.nom);
+  const seDeconnecter = useDeconnexion();
   // L'accueil et l'éditeur d'analyse profitent de toute la largeur sur grand écran.
   const large = chemin === '/' || chemin.startsWith('/semaine') || /^\/atelier\/(?!carnet$)[^/]+$/.test(chemin);
   // Le fil, le catalogue et la carte, en mode terminal, occupent tout l'écran.
@@ -38,7 +128,7 @@ export function Coquille({ children }: { children: ReactNode }) {
           {!pleinEcran && <span className="font-texte text-lg font-semibold">Veille</span>}
         </Link>
         <ul className="space-y-1">
-          {ONGLETS.map(({ href, libelle, icone: Icone, actif }) => (
+          {ongletsDu(role).map(({ href, libelle, icone: Icone, actif }) => (
             <li key={href}>
               <Link
                 href={href}
@@ -52,6 +142,23 @@ export function Coquille({ children }: { children: ReactNode }) {
             </li>
           ))}
         </ul>
+        <div className={`mt-auto ${pleinEcran ? '' : 'px-3'}`}>
+          {!pleinEcran && nom && (
+            <p className="mb-1 truncate text-sm text-encre-3" title={nom}>
+              {nom}
+              {role === 'visiteur' ? ' · lecture' : ''}
+            </p>
+          )}
+          <button
+            type="button"
+            onClick={seDeconnecter}
+            title="Se déconnecter"
+            className={`flex items-center gap-2 rounded-xl text-sm text-encre-2 hover:bg-surface-2 ${pleinEcran ? 'h-11 w-11 justify-center' : '-mx-3 px-3 py-2'}`}
+          >
+            <LogOut size={17} />
+            {pleinEcran ? <span className="sr-only">Se déconnecter</span> : 'Se déconnecter'}
+          </button>
+        </div>
       </nav>
 
       <BarreEtat />
@@ -66,7 +173,7 @@ export function Coquille({ children }: { children: ReactNode }) {
         className="fixed inset-x-0 bottom-0 z-30 border-t border-trait bg-fond/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-md lg:hidden"
       >
         <ul className="mx-auto flex max-w-lg">
-          {ONGLETS.filter((o) => o.mobile).map(({ href, libelle, icone: Icone, actif }) => (
+          {surMobile(role).map(({ href, libelle, icone: Icone, actif }) => (
             <li key={href} className="flex-1">
               <Link
                 href={href}
