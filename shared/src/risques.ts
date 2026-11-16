@@ -62,17 +62,28 @@ export type ExtractionRisque =
   | { ok: true; fiche: Omit<FicheRisque, 'lien' | 'modele' | 'creeLe' | 'majLe'> }
   | { ok: false; erreur: string };
 
+/** JSON.parse, puis une seconde tentative après les écarts fréquents des modèles (\', contrôles bruts, virgule finale). */
+function jsonTolerant(texte: string): Record<string, unknown> | undefined {
+  for (const t of [texte, texte.replace(/\\'/g, "'").replace(/[\u0000-\u001f]+/g, ' ').replace(/,\s*([}\]])/g, '$1')]) {
+    try {
+      const v = JSON.parse(t) as unknown;
+      if (v && typeof v === 'object' && !Array.isArray(v)) return v as Record<string, unknown>;
+    } catch {
+      // essai suivant
+    }
+  }
+  return undefined;
+}
+
 /** Lit la réponse de Gemini ; refuse ce qui n'a pas de pays identifiable. */
 export function lireReponseRisque(texte: string): ExtractionRisque {
   const debut = texte.indexOf('{');
   const fin = texte.lastIndexOf('}');
-  let brut: Record<string, unknown> | undefined;
-  try {
-    brut = debut >= 0 && fin > debut ? (JSON.parse(texte.slice(debut, fin + 1)) as Record<string, unknown>) : undefined;
-  } catch {
-    brut = undefined;
+  const brut = debut >= 0 && fin > debut ? jsonTolerant(texte.slice(debut, fin + 1)) : undefined;
+  if (!brut || typeof brut !== 'object') {
+    const apercu = texte.replace(/\s+/g, ' ').slice(0, 160);
+    return { ok: false, erreur: `Réponse de Gemini illisible${fin <= debut ? ' (JSON incomplet, sans doute tronqué)' : ''}. Début : « ${apercu} »` };
   }
-  if (!brut || typeof brut !== 'object') return { ok: false, erreur: 'Réponse de Gemini illisible. Réessaie.' };
   if (typeof brut.erreur === 'string' && brut.erreur.trim()) {
     return { ok: false, erreur: `Ce PDF ne ressemble pas à une fiche risque pays (${chaine(brut.erreur, 120)}).` };
   }

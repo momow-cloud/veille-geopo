@@ -512,7 +512,8 @@ app.post('/risques', async (c) => {
       message: prompt.message,
       fichiers: [{ mimeType: 'application/pdf', donnees: corps.pdf }],
       temperature: 0.2,
-      maxSortie: 2048,
+      // Les modèles 3.x « réfléchissent » sur le même budget : à 2 048, des fiches sortaient tronquées.
+      maxSortie: 8192,
       json: true,
     }));
   } catch (e) {

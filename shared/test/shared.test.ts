@@ -632,3 +632,11 @@ describe('risque pays', () => {
     expect(at.message).toContain('Iran (Bpifrance');
   });
 });
+
+describe('risque pays : réponse imparfaite', () => {
+  it('accepte une virgule finale et signale un JSON tronqué', () => {
+    expect(lireReponseRisque('{"pays":"DZA","nom":"Algérie","points":["a",],}').ok).toBe(true);
+    const r = lireReponseRisque('{"pays":"DZA","nom":"Algérie","points":["a"');
+    expect(r).toMatchObject({ ok: false, erreur: expect.stringContaining('tronqué') });
+  });
+});
