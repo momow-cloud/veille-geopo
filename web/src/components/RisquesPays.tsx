@@ -4,7 +4,7 @@
  */
 import { ageFiche, JOURS_FICHE_ANCIENNE, TAILLE_MAX_PDF, type FicheRisque } from '@veille/shared/constantes';
 import { ExternalLink, FileUp, RotateCw, Trash2 } from 'lucide-react';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Feuille } from '@/components/ui';
 import { cleDuJour, libelleDateJalon } from '@/lib/dates';
 import { api } from '@/services/api';
@@ -28,9 +28,14 @@ const libelleDateFiche = (d: string) => (d ? libelleDateJalon(d) : 'date inconnu
  */
 export function RisquesPays({ fiches, changer, vide }: { fiches: FicheRisque[]; changer: (fiches: FicheRisque[]) => void; vide?: string }) {
   const [depot, setDepot] = useState(false);
+  // Dépôt en série : chaque fiche s'ajoute à la liste la plus récente, pas à celle du premier rendu.
+  const courant = useRef(fiches);
+  courant.current = fiches;
 
   function ajouter(f: FicheRisque) {
-    changer([...fiches.filter((x) => x.pays !== f.pays), f].sort((a, b) => a.nom.localeCompare(b.nom, 'fr')));
+    const liste = [...courant.current.filter((x) => x.pays !== f.pays), f].sort((a, b) => a.nom.localeCompare(b.nom, 'fr'));
+    courant.current = liste;
+    changer(liste);
   }
 
   async function supprimer(f: FicheRisque) {
@@ -55,7 +60,7 @@ export function RisquesPays({ fiches, changer, vide }: { fiches: FicheRisque[]; 
         vide && <p className="text-[0.88rem] leading-relaxed text-encre-3">{vide}</p>
       )}
       <button className="bouton bouton-discret mt-3 h-9 px-3 text-sm" onClick={() => setDepot(true)}>
-        <FileUp size={16} /> Déposer une fiche risque (PDF)
+        <FileUp size={16} /> Déposer des fiches risque (PDF)
       </button>
       {depot && <FeuilleDepot fermer={() => setDepot(false)} ajouter={ajouter} />}
     </div>
@@ -106,82 +111,191 @@ function CarteRisque({ fiche: f, supprimer }: { fiche: FicheRisque; supprimer: (
   );
 }
 
+/** Pause entre deux fiches : le palier gratuit de Gemini limite les requêtes par minute. */
+const PAUSE_MS = 4000;
+/** Après un refus pour quota (429) ou une surcharge (503) : une minute, puis un nouvel essai. */
+const PAUSE_QUOTA_MS = 60_000;
+const attendre = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
+const estPassager = (e: unknown) => /\b(429|503)\b|quota|high demand|RESOURCE_EXHAUSTED/i.test(e instanceof Error ? e.message : String(e));
+
+interface Echec {
+  fichier: string;
+  raison: string;
+}
+
 function FeuilleDepot({ fermer, ajouter }: { fermer: () => void; ajouter: (f: FicheRisque) => void }) {
   const champ = useRef<HTMLInputElement>(null);
-  const [fichier, setFichier] = useState<File | null>(null);
+  const arret = useRef(false);
+  const [fichiers, setFichiers] = useState<File[]>([]);
   const [lien, setLien] = useState('');
   const [envoi, setEnvoi] = useState(false);
-  const tropGros = fichier != null && fichier.size > TAILLE_MAX_PDF;
+  const [avancement, setAvancement] = useState<{ fait: number; enCours: string; attente?: string } | null>(null);
+  const [reussies, setReussies] = useState<string[]>([]);
+  const [echecs, setEchecs] = useState<Echec[]>([]);
+  const [fini, setFini] = useState(false);
+  const tropGros = fichiers.filter((f) => f.size > TAILLE_MAX_PDF);
+  const unSeul = fichiers.length === 1;
   const lienValide = !lien.trim() || /^https?:\/\/\S+$/.test(lien.trim());
-  const valide = fichier != null && !tropGros && lienValide;
+  const valide = fichiers.length > 0 && tropGros.length < fichiers.length && (!unSeul || lienValide);
 
-  async function extraire() {
-    if (!fichier || !valide) return;
-    setEnvoi(true);
+  async function deposerUn(fichier: File): Promise<FicheRisque> {
+    const pdf = await lireBase64(fichier);
+    const corps = { pdf, lien: unSeul ? lien.trim() : '' };
     try {
-      const pdf = await lireBase64(fichier);
-      const { fiche } = await api.deposerRisque({ pdf, lien: lien.trim() });
-      ajouter(fiche);
-      signaler(`Fiche « ${fiche.nom} » enregistrée`);
-      fermer();
+      return (await api.deposerRisque(corps)).fiche;
     } catch (e) {
-      signalerErreur(e);
-      setEnvoi(false);
+      if (!estPassager(e) || arret.current) throw e;
+      setAvancement((a) => a && { ...a, attente: 'Quota Gemini atteint : nouvel essai dans une minute…' });
+      await attendre(PAUSE_QUOTA_MS);
+      setAvancement((a) => a && { fait: a.fait, enCours: a.enCours });
+      return (await api.deposerRisque(corps)).fiche;
     }
   }
+
+  async function extraire() {
+    if (!valide) return;
+    const aTraiter = fichiers.filter((f) => f.size <= TAILLE_MAX_PDF);
+    arret.current = false;
+    setEnvoi(true);
+    setReussies([]);
+    setEchecs(tropGros.map((f) => ({ fichier: f.name, raison: 'plus de 4 Mo' })));
+    for (const [i, fichier] of aTraiter.entries()) {
+      if (arret.current) break;
+      setAvancement({ fait: i, enCours: fichier.name });
+      try {
+        const fiche = await deposerUn(fichier);
+        ajouter(fiche);
+        setReussies((r) => [...r, fiche.nom]);
+      } catch (e) {
+        setEchecs((x) => [...x, { fichier: fichier.name, raison: e instanceof Error ? e.message : String(e) }]);
+      }
+      if (i < aTraiter.length - 1 && !arret.current) await attendre(PAUSE_MS);
+    }
+    setAvancement(null);
+    setEnvoi(false);
+    setFini(true);
+  }
+
+  // Un seul fichier, réussi : retour direct à la liste, comme avant.
+  const referme = useRef(false);
+  useEffect(() => {
+    if (fini && unSeul && reussies.length === 1 && !referme.current) {
+      referme.current = true;
+      signaler(`Fiche « ${reussies[0]} » enregistrée`);
+      fermer();
+    }
+  }, [fini, unSeul, reussies, fermer]);
+
+  const total = fichiers.length - tropGros.length;
 
   return (
     <Feuille
       ouverte
       fermer={envoi ? () => {} : fermer}
-      titre="Déposer une fiche risque pays"
+      titre="Déposer des fiches risque pays"
       pied={
-        <button className="bouton bouton-plein w-full" disabled={!valide || envoi} onClick={extraire}>
-          {envoi ? (
-            <>
-              <RotateCw size={16} className="animate-spin" /> Gemini lit la fiche (jusqu’à une minute)…
-            </>
-          ) : (
-            'Extraire la fiche'
-          )}
-        </button>
+        envoi ? (
+          <button className="bouton bouton-discret w-full" onClick={() => (arret.current = true)}>
+            Arrêter après cette fiche
+          </button>
+        ) : fini ? (
+          <button className="bouton bouton-plein w-full" onClick={fermer}>
+            Fermer
+          </button>
+        ) : (
+          <button className="bouton bouton-plein w-full" disabled={!valide} onClick={extraire}>
+            {total > 1 ? `Extraire les ${total} fiches` : 'Extraire la fiche'}
+          </button>
+        )
       }
     >
       <div className="space-y-4">
-        <p className="text-[0.88rem] leading-relaxed text-encre-2">
-          Le PDF que tu as téléchargé (Bpifrance Assurance Export ou autre). Gemini en garde les notes telles que publiées, la date et 3 à 5
-          points reformulés (600 caractères au plus). <strong className="font-semibold">Le PDF n’est pas conservé.</strong> Une nouvelle fiche
-          remplace celle du même pays.
-        </p>
-        <div>
-          <span className="etiquette">Fichier</span>
-          <input
-            ref={champ}
-            type="file"
-            accept="application/pdf,.pdf"
-            className="sr-only"
-            onChange={(e) => setFichier(e.target.files?.[0] ?? null)}
-          />
-          <button className="bouton bouton-discret mt-1 w-full justify-start" onClick={() => champ.current?.click()} disabled={envoi}>
-            <FileUp size={17} className="shrink-0" />
-            <span className="min-w-0 truncate">{fichier ? fichier.name : 'Choisir le PDF'}</span>
-          </button>
-          {tropGros && <span className="mt-1 block text-xs text-panne">Fichier trop lourd (4 Mo au plus).</span>}
-        </div>
-        <label className="block">
-          <span className="etiquette">Lien vers la fiche (facultatif)</span>
-          <input
-            className="champ mt-1"
-            type="url"
-            inputMode="url"
-            placeholder="https://www.bpifrance.fr/…"
-            value={lien}
-            onChange={(e) => setLien(e.target.value)}
-            disabled={envoi}
-          />
-          {!lienValide && <span className="mt-1 block text-xs text-panne">Un lien commence par https://</span>}
-          <span className="mt-1 block text-xs text-encre-3">Pour retrouver la source ; sans lien, celui de la fiche précédente est gardé.</span>
-        </label>
+        {envoi || fini ? (
+          <div aria-live="polite">
+            {avancement && (
+              <>
+                <div className="flex items-baseline gap-2 text-[0.9rem]">
+                  <RotateCw size={14} className="shrink-0 animate-spin text-accent" />
+                  <span className="min-w-0 flex-1 truncate">{avancement.enCours}</span>
+                  <span className="shrink-0 font-mono text-xs text-encre-3 tabular-nums">
+                    {avancement.fait + 1} / {total}
+                  </span>
+                </div>
+                <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-surface-2" aria-hidden>
+                  <div className="h-full bg-accent transition-[width]" style={{ width: `${(100 * avancement.fait) / total}%` }} />
+                </div>
+                <p className="mt-2 text-xs text-encre-3">
+                  {avancement.attente ?? 'Gemini lit chaque fiche (10 à 30 s), avec une pause entre deux. Garde cette page ouverte.'}
+                </p>
+              </>
+            )}
+            {fini && (
+              <p className="text-[0.92rem]">
+                <strong className="font-semibold">{reussies.length}</strong> fiche{reussies.length > 1 ? 's' : ''} enregistrée
+                {reussies.length > 1 ? 's' : ''}
+                {echecs.length > 0 && <>, {echecs.length} en échec</>}.
+              </p>
+            )}
+            {reussies.length > 0 && <p className="mt-2 text-xs leading-relaxed text-encre-3">{reussies.join(' · ')}</p>}
+            {echecs.length > 0 && (
+              <ul className="mt-3 space-y-1 text-xs text-panne">
+                {echecs.map((e) => (
+                  <li key={e.fichier}>
+                    <span className="font-semibold">{e.fichier}</span> : {e.raison}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        ) : (
+          <>
+            <p className="text-[0.88rem] leading-relaxed text-encre-2">
+              Les PDF que tu as téléchargés (Bpifrance Assurance Export ou autre), un ou plusieurs à la fois. Pour chacun, Gemini garde les notes
+              telles que publiées, la date et 3 à 5 points reformulés (600 caractères au plus). <strong className="font-semibold">Les PDF ne sont pas conservés.</strong>{' '}
+              Une nouvelle fiche remplace celle du même pays.
+            </p>
+            <div>
+              <span className="etiquette">Fichiers</span>
+              <input
+                ref={champ}
+                type="file"
+                multiple
+                accept="application/pdf,.pdf"
+                className="sr-only"
+                onChange={(e) => setFichiers([...(e.target.files ?? [])])}
+              />
+              <button className="bouton bouton-discret mt-1 w-full justify-start" onClick={() => champ.current?.click()}>
+                <FileUp size={17} className="shrink-0" />
+                <span className="min-w-0 truncate">
+                  {fichiers.length === 0 ? 'Choisir un ou plusieurs PDF' : unSeul ? fichiers[0]!.name : `${fichiers.length} fichiers choisis`}
+                </span>
+              </button>
+              {tropGros.length > 0 && (
+                <span className="mt-1 block text-xs text-panne">
+                  {tropGros.length === fichiers.length ? 'Trop lourd' : `${tropGros.length} fichier(s) trop lourd(s), ignoré(s)`} (4 Mo au plus).
+                </span>
+              )}
+              {total > 1 && (
+                <span className="mt-1 block text-xs text-encre-3">Compte environ {Math.ceil((total * 25) / 60)} minutes : une fiche après l’autre, pour ménager le quota Gemini.</span>
+              )}
+            </div>
+            {unSeul && (
+              <label className="block">
+                <span className="etiquette">Lien vers la fiche (facultatif)</span>
+                <input
+                  className="champ mt-1"
+                  type="url"
+                  inputMode="url"
+                  placeholder="https://www.bpifrance.fr/…"
+                  value={lien}
+                  onChange={(e) => setLien(e.target.value)}
+                />
+                {!lienValide && <span className="mt-1 block text-xs text-panne">Un lien commence par https://</span>}
+                <span className="mt-1 block text-xs text-encre-3">Pour retrouver la source ; sans lien, celui de la fiche précédente est gardé.</span>
+              </label>
+            )}
+          </>
+        )}
       </div>
     </Feuille>
   );
