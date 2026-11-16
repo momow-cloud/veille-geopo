@@ -1,5 +1,19 @@
 # HANDOFF — archive du journal
 
+> **16 novembre 2026 — page d'un grand dossier enrichie.** Demande de MOH : les grands moments,
+> ce qu'il faut savoir absolument, les articles importants. `/grands-dossiers/:id` montre
+> maintenant, dans l'ordre : **L'essentiel** (fiche Gemini « où on en est / ce qu'il faut avoir
+> en tête / désaccords / à surveiller », d'après les affaires de 21 j, les analyses de 90 j et
+> la chronologie ; cache en table `essentiels`, `e` ou « Refaire », signalée « à refaire » après
+> 3 j ; `promptEssentiel`), **Les grands moments** (jalons `majeur`, étoile dans la chronologie,
+> case dans la feuille ; « Proposer les jalons antérieurs » en marque 5 à 8 d'office), **À chaud**
+> (vue « du moment » filtrée, un appui ouvre le sujet), **Analyses de fond** (sources revue,
+> think-tank, institution, 90 j), **Tes favoris**, puis toute la chronologie. Sur grand écran,
+> les articles passent dans une colonne à droite. Migration 0007, routes `GET /fronts/:id/page`
+> et `POST /fronts/:id/essentiel`. Vérifié en local (8788, données d'essai retirées) : grand
+> écran sombre, téléphone clair, étoile, ouverture d'un sujet. Pas de clé Gemini en local : la
+> fiche réelle n'a pas été générée. 117 tests verts, typecheck propre. Déployé et poussé avec l'accord de MOH (Worker `6aa1ae9a`).
+
 > Notes sorties de HANDOFF.md, la plus récente en haut. Ne pas lire en entier : grep, puis sed.
 
 > **15 novembre 2026 (soir) — bilan et HANDOFF remis au court.** MOH demande ce qui peut être

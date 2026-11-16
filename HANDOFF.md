@@ -39,6 +39,11 @@ les jalons antérieurs » pour voir si les grands moments marqués d'office tien
 API 401 sans session, bundle servi avec `archive.ph/newest`) ; rafraîchir le connecteur `veille`
 pour le champ `archive`.
 
+**Plafond du briefing (16/11)** : lire dans les logs Actions des prochains briefings la ligne
+« Fenêtre de 24 h : … écartés » et « Tokens Gemini ». Si des articles de la fenêtre sautent
+souvent : d'abord dédoublonner et plafonner par source (AP / Reuters / Al Jazeera dominent),
+puis relever `MAX_ARTICLES` (et le `LIMIT 600` du Worker) si les tokens réels laissent de la marge.
+
 **À vérifier quand l'occasion se présente** (ne pas en faire des chantiers) :
 - premiers vrais appels Gemini : « Proposer les jalons antérieurs » (Ukraine), « Ça rappelle… »
   (`h`), journal de collecte « Jalons depuis… » (`CRITERES_JALON`) ;
@@ -83,6 +88,17 @@ Hors du dossier `worker`, les commandes wrangler demandent `--name veille-geopo`
 
 ## Journal
 
+> **16 novembre 2026 (fin d'après-midi) : mesure du plafond de 350 articles du briefing.**
+> Question de MOH : pourquoi 350 ? C'est `MAX_ARTICLES` (`collector/src/briefing.ts`), posé à la
+> v1 par prudence, sans mesure ; le Worker en renvoie 600 au plus. Mesuré en prod (D1, lecture
+> seule) : **briefing du 16/11 : 426 articles dans la fenêtre, 76 écartés, tous publiés avant le
+> début des 24 h** (perte quasi nulle). Mais à 17 h 50 la fenêtre en compte **796** (43 sources ;
+> AP 81, Reuters 80, Al Jazeera 73, SCMP 66) : un jour chargé, le plafond couperait la moitié.
+> Taille du prompt réel (sans dossier) : 350 articles ≈ 112 k caractères (~32 k tokens estimés),
+> 600 ≈ 186 k (~53 k), 796 ≈ 247 k (~70 k). Ajouté : `appelerGemini` renvoie `jetons`
+> (usageMetadata) ; le briefing logge articles écartés, heure de coupure, taille du prompt et
+> tokens réels. 125 tests verts, typecheck propre. Pas d'appel Gemini réel (pas de clé en local).
+
 > **16 novembre 2026 (nuit) — lien archive.ph sur les articles payants.** Demande de MOH :
 > passer par archive.md / archive.ph pour lire vraiment les articles payants. Choix (validé par
 > lui) : un **simple lien**, l'outil ne va rien chercher, les règles « RSS seulement » et
@@ -122,21 +138,6 @@ Hors du dossier `worker`, les commandes wrangler demandent `--name veille-geopo`
 > de MOH ; dossier d'essai supprimé) : dossier sur téléphone clair, grand dossier en sombre.
 > Pas d'appel Gemini réel. 120 tests verts, typecheck propre. Déployé et poussé avec l'accord de
 > MOH (Worker `f4b38854`).
-
-> **16 novembre 2026 — page d'un grand dossier enrichie.** Demande de MOH : les grands moments,
-> ce qu'il faut savoir absolument, les articles importants. `/grands-dossiers/:id` montre
-> maintenant, dans l'ordre : **L'essentiel** (fiche Gemini « où on en est / ce qu'il faut avoir
-> en tête / désaccords / à surveiller », d'après les affaires de 21 j, les analyses de 90 j et
-> la chronologie ; cache en table `essentiels`, `e` ou « Refaire », signalée « à refaire » après
-> 3 j ; `promptEssentiel`), **Les grands moments** (jalons `majeur`, étoile dans la chronologie,
-> case dans la feuille ; « Proposer les jalons antérieurs » en marque 5 à 8 d'office), **À chaud**
-> (vue « du moment » filtrée, un appui ouvre le sujet), **Analyses de fond** (sources revue,
-> think-tank, institution, 90 j), **Tes favoris**, puis toute la chronologie. Sur grand écran,
-> les articles passent dans une colonne à droite. Migration 0007, routes `GET /fronts/:id/page`
-> et `POST /fronts/:id/essentiel`. Vérifié en local (8788, données d'essai retirées) : grand
-> écran sombre, téléphone clair, étoile, ouverture d'un sujet. Pas de clé Gemini en local : la
-> fiche réelle n'a pas été générée. 117 tests verts, typecheck propre. Déployé et poussé avec l'accord de MOH (Worker `6aa1ae9a`).
-
 
 ## Décisions (et pourquoi)
 
