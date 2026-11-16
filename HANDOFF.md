@@ -6,9 +6,9 @@
 
 ## Prochaine étape
 
-**Rythme de publication (16/11, soir, suite) : en local seulement, pas déployé.** Migration
-**0010** (colonnes `pieces.publie_le`, `pieces.lien`) à appliquer en prod : `npm run deployer`
-avec l'accord de MOH. Suite de la boucle de publication (point 3 ci-dessous) : la **lecture
+**Rythme de publication (16/11, soir, suite) : déployé et poussé** (Worker `cb698dbd`, avec
+l'accord de MOH ; migration 0010 en prod : colonnes `pieces.publie_le` et `pieces.lien` présentes ;
+`/atelier` 200, API 401 sans session, bundle servi avec le bandeau « Rythme »). Suite de la boucle de publication (point 3 ci-dessous) : la **lecture
 hebdo** (Gemini relie la semaine, les dossiers et un angle à écrire, crée l'idée dans l'atelier),
 puis utile / inutile sur les sorties IA.
 
@@ -88,7 +88,7 @@ Hors du dossier `worker`, les commandes wrangler demandent `--name veille-geopo`
 
 - **En ligne : https://veille-geopo.moh-geopo.workers.dev** (sous-domaine `moh-geopo` du compte
   Cloudflare). D1 `veille` (WEUR, id dans `worker/wrangler.jsonc`), migrations 0001 à 0006
-  appliquées. Worker `d89647bf` (16/11 soir, carte), migrations jusqu'à 0009, `main` poussée. **0 dossier, 0 note** au 15/11 au soir.
+  appliquées. Worker `cb698dbd` (16/11 soir, rythme), migrations jusqu'à 0010, `main` poussée. **0 dossier, 0 note** au 15/11 au soir.
 - Dépôt privé **momow-cloud/veille-geopo** (compte `gh` : momow-cloud), `main` poussée.
 - Secrets Worker : `APP_PASSPHRASE`, `SESSION_SECRET`, `INGEST_TOKEN`, `MCP_TOKEN`. `GEMINI_API_KEY`. Secrets
   GitHub : `VEILLE_API_URL`, `VEILLE_INGEST_TOKEN`, `GEMINI_API_KEY`. `SESSION_SECRET` et `INGEST_TOKEN` générés par Claude sans affichage :
@@ -115,7 +115,7 @@ Hors du dossier `worker`, les commandes wrangler demandent `--name veille-geopo`
 > série que la semaine en cours ne casse pas, dernière publication, 30 j, rappel de la pièce la plus
 > avancée) ; dans une pièce publiée, champs « Publiée le » et « Lien » ; lien ↗ sur la carte.
 > 134 tests verts, typecheck propre ; vérifié en local (instance d'essai :8789, phrase générée,
-> pièces [ESSAI] supprimées) : grand écran sombre, mobile clair. Pas déployé.
+> pièces [ESSAI] supprimées) : grand écran sombre, mobile clair. Déployé : Worker `cb698dbd`.
 
 > **16 novembre 2026 (soir) — onglet Carte : les grands dossiers sur un globe.** MOH a vu un
 > globe dans une vidéo X (site d'emploi « Piston ») et le voulait dans le terminal. Site
