@@ -10,8 +10,9 @@
 l'accord de MOH ; migration 0010 en prod : colonnes `pieces.publie_le` et `pieces.lien` présentes ;
 `/atelier` 200, API 401 sans session, bundle servi avec le bandeau « Rythme »).
 
-**Lecture de la semaine (16/11, soir) : en local seulement, pas déployée.** Migration **0011**
-(table `hebdos`) à appliquer en prod (`npm run deployer`, avec l'accord de MOH). Puis, en prod :
+**Lecture de la semaine (16/11, soir) : déployée et poussée** (Worker `807d4c7b`, avec l'accord
+de MOH ; table `hebdos` en prod, `/semaine` 200, `GET`/`POST /api/hebdo` 401 sans session, bundle
+servi avec « Angles à écrire »). À faire en prod :
 « Faire la lecture » une première fois et juger avec MOH (fils transversaux vraiment transversaux ?
 angles contestables et non génériques ?), régler `promptHebdo`. Rafraîchir le connecteur `veille`
 pour `lire_semaine`. Ensuite : utile / inutile sur les sorties IA (point 3).
@@ -92,7 +93,7 @@ Hors du dossier `worker`, les commandes wrangler demandent `--name veille-geopo`
 
 - **En ligne : https://veille-geopo.moh-geopo.workers.dev** (sous-domaine `moh-geopo` du compte
   Cloudflare). D1 `veille` (WEUR, id dans `worker/wrangler.jsonc`), migrations 0001 à 0006
-  appliquées. Worker `cb698dbd` (16/11 soir, rythme), migrations jusqu'à 0010, `main` poussée. **0 dossier, 0 note** au 15/11 au soir.
+  appliquées. Worker `807d4c7b` (16/11 soir, lecture de la semaine), migrations jusqu'à 0011, `main` poussée. **0 dossier, 0 note** au 15/11 au soir.
 - Dépôt privé **momow-cloud/veille-geopo** (compte `gh` : momow-cloud), `main` poussée.
 - Secrets Worker : `APP_PASSPHRASE`, `SESSION_SECRET`, `INGEST_TOKEN`, `MCP_TOKEN`. `GEMINI_API_KEY`. Secrets
   GitHub : `VEILLE_API_URL`, `VEILLE_INGEST_TOKEN`, `GEMINI_API_KEY`. `SESSION_SECRET` et `INGEST_TOKEN` générés par Claude sans affichage :
@@ -121,7 +122,7 @@ Hors du dossier `worker`, les commandes wrangler demandent `--name veille-geopo`
 > `POST /hebdo/:semaine/angles/:n/piece` crée l'idée (titre, thèse, articles) une seule fois.
 > Outil MCP `lire_semaine`. 138 tests verts, typecheck propre ; vérifié en local (lecture d'essai
 > insérée dans D1 puis retirée) : grand écran clair, `g l`, touche `1` → idée ouverte, mobile sombre,
-> semaine passée. Pas d'appel Gemini réel (pas de clé en local). Pas déployé.
+> semaine passée. Pas d'appel Gemini réel (pas de clé en local). Déployé : Worker `807d4c7b`.
 
 > **16 novembre 2026 (soir, suite) — rythme de publication dans l'atelier.** MOH : « continue à
 > améliorer le site ». Première brique de la boucle de publication (le but du produit) : migration
