@@ -271,14 +271,17 @@ Les filtres (régions, thèmes, dossier, recherche) s'appliquent aux trois. Les 
 
 ### La profondeur historique : chronologies et précédents
 
-Chaque **grand dossier** (Ukraine, Gaza, Iran, Soudan…) a sa page (`/grands-dossiers/…`, depuis l'accueil, la carte ou un sujet). Dans l'ordre :
+Chaque **grand dossier** (Ukraine, Gaza, Iran, Soudan…) a sa page (`/grands-dossiers/…`, depuis l'accueil, la carte ou un sujet), en **quatre onglets** collés sous le titre, chacun avec son adresse (`/grands-dossiers/f-ukraine/chronologie`, `…/presse`, `…/fond`) : **Situation** (L'essentiel et les grands moments), **Chronologie**, **Presse** (À chaud, analyses de fond, favoris), **Fond & risque** (Le fond, risque pays). La carte et les sujets ouvrent directement la chronologie. Ce qu'on y trouve :
 - **L'essentiel** : « Faire le point » demande à Gemini une fiche de situation — où on en est, ce qu'il faut avoir en tête, les désaccords entre sources, ce qui vient — tirée des affaires des 3 dernières semaines, des analyses de fond et de la chronologie, chaque fait lié à sa source. Elle est gardée en cache et signalée « à refaire » au bout de 3 jours ; « Refaire » en demande une nouvelle. Si un de tes dossiers est **rattaché** à ce grand dossier (champ « Grand dossier éclairé »), la fiche ajoute **Face à ta lecture** (ce qui conforte, contredit, a vieilli dans ton état des lieux, ce qui manque) et l'état de **tes indicateurs** ; elle se signale « à refaire » quand tu modifies ta lecture.
 - **Le fond** : « Construire le fond » demande à Gemini une fiche de référence : les **acteurs** (ce que chacun veut, sa ligne rouge, ses leviers, ses contraintes), les **enjeux**, des **N.B. historiques** (faits anciens, parfois de plusieurs siècles, avec ce qu'ils éclairent aujourd'hui) et les lectures qui s'opposent. Elle s'appuie sur les analyses de fond d'un an (Diploweb, revues, think tanks), l'actualité du mois et la chronologie ; ce qui vient de la mémoire de Gemini et non d'un article est marqué « (mémoire) », à vérifier. Gardée en cache, signalée « à refaire » au bout de 30 jours.
 - **Les grands moments** : les jalons marqués d'une étoile, dans l'ordre du temps. L'étoile se met ou s'enlève dans la chronologie (ou dans la fiche d'un jalon) ; les propositions de Gemini en marquent 5 à 8 d'office, à vérifier comme le reste.
 - **À chaud** (7 jours) : les affaires du dossier suivies par plusieurs sources ; un appui ouvre leur suivi.
 - **Analyses de fond** (90 jours) : ce qu'ont publié les revues, think tanks et institutions suivis.
 - **Tes favoris** sur ce dossier.
-- **Toute la chronologie**. Sur ordinateur, les articles passent dans une colonne à droite.
+- **Toute la chronologie** : les 12 derniers mois dépliés, puis une rubrique par année plus ancienne, qu'un appui déplie ; « Relire les N à vérifier » n'affiche que les jalons à vérifier, toutes années ouvertes.
+- **Risque pays** : un tableau, le pays du théâtre en tête et déplié, puis une ligne par voisin (notes, ancienneté de la fiche) qu'un appui déplie.
+
+Dans **L'essentiel**, « Où on en est » et « À surveiller » sont ouverts, les autres parties se déplient ; les sources sont regroupées à la fin de chaque puce.
 
 Les jalons ont quatre origines, signalées par une étiquette :
 - **veille** : deux fois par jour, `npm run jalons` (après la collecte) soumet à Gemini les sujets repris par au moins deux sources de chaque dossier ; il garde ce qui fera date (accord, rupture, offensive majeure, escalade, négociation ouverte ou rompue, décision inédite, changement de dirigeant…), trois au plus par dossier. « Voir le sujet » rouvre les articles d'origine.

@@ -6,9 +6,16 @@ import { Link } from 'wouter';
 import { rendreMarkdown } from '@/lib/markdown';
 import { useMessages } from '@/stores';
 
-export function EnTete({ titre, sousTitre, retour, actions }: { titre: string; sousTitre?: ReactNode; retour?: string; actions?: ReactNode }) {
+/**
+ * `onglets` : rangée sous le titre ; l'en-tête reste alors collé en haut aussi sur grand écran
+ * (sous la barre d'état), pour changer d'onglet sans remonter.
+ */
+export function EnTete({ titre, sousTitre, retour, actions, onglets }: { titre: string; sousTitre?: ReactNode; retour?: string; actions?: ReactNode; onglets?: ReactNode }) {
+  const grandEcran = onglets
+    ? 'lg:top-8 lg:mx-0 lg:px-0 lg:pt-6 lg:pb-0'
+    : 'lg:static lg:mx-0 lg:border-0 lg:bg-transparent lg:px-0 lg:pt-8 lg:backdrop-blur-none';
   return (
-    <header className="sticky top-0 z-20 -mx-4 mb-3 border-b border-trait/70 bg-fond/90 px-4 pt-[max(env(safe-area-inset-top),0.75rem)] pb-3 backdrop-blur-md lg:static lg:mx-0 lg:border-0 lg:bg-transparent lg:px-0 lg:pt-8 lg:backdrop-blur-none">
+    <header className={`sticky top-0 z-20 -mx-4 mb-3 border-b border-trait/70 bg-fond/90 px-4 pt-[max(env(safe-area-inset-top),0.75rem)] backdrop-blur-md ${onglets ? 'pb-0' : 'pb-3'} ${grandEcran}`}>
       <div className="flex items-center gap-2">
         {retour && (
           <Link href={retour} className="bouton-icone -ml-3 shrink-0" aria-label="Retour">
@@ -23,12 +30,13 @@ export function EnTete({ titre, sousTitre, retour, actions }: { titre: string; s
         </div>
         {actions && <div className="flex shrink-0 items-center gap-1">{actions}</div>}
       </div>
+      {onglets && <div className="mt-2.5">{onglets}</div>}
     </header>
   );
 }
 
-export function Markdown({ source, className = '' }: { source: string; className?: string }) {
-  return <div className={`prose-veille ${className}`} dangerouslySetInnerHTML={{ __html: rendreMarkdown(source) }} />;
+export function Markdown({ source, className = '', sourcesEnFin = false }: { source: string; className?: string; sourcesEnFin?: boolean }) {
+  return <div className={`prose-veille ${className}`} dangerouslySetInnerHTML={{ __html: rendreMarkdown(source, { sourcesEnFin }) }} />;
 }
 
 export function EtatVide({ icone, titre, children }: { icone?: ReactNode; titre: string; children?: ReactNode }) {

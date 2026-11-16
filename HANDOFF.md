@@ -6,6 +6,10 @@
 
 ## Prochaine étape
 
+**Page d'un grand dossier en onglets (17/11, nuit) : committée, pas déployée.** Déployer
+(`npm run deployer`) avec l'accord de MOH, puis lui faire juger la page sur l'Ukraine
+(onglets, risque pays compact, sources regroupées sous les puces de « L'essentiel »).
+
 **Pour la reprise de MOH (préparé le 17/11 à 0 h) : ne plus rien ajouter, s'en servir.**
 Tout ce qui était en attente est en prod. Ordre décidé avec lui :
 1. **Écrire le dossier Ukraine** (feuille « Nouveau dossier, pas à pas » ou par le MCP) : état des
@@ -191,7 +195,7 @@ Hors du dossier `worker`, les commandes wrangler demandent `--name veille-geopo`
 - **MCP branché** dans Claude Desktop (connecteur `veille`, URL `/mcp/<jeton>`), appel réel OK.
   `MCP_TOKEN` régénéré par Claude sans affichage, copié dans le presse-papiers de MOH.
 - Prod : 1re collecte 854 articles (40 sources, 0 échec), 1er briefing réel OK
-  (`gemini-3.6-flash`, 350 articles, 0 dossier ; celui du 15/11 est passé en `gemini-3.8-flash`). 145 tests verts au 16/11 (nuit), typecheck propre.
+  (`gemini-3.6-flash`, 350 articles, 0 dossier ; celui du 15/11 est passé en `gemini-3.8-flash`). 160 tests verts au 17/11 (nuit), typecheck propre.
 - **Sujets en production** (migration 0002 appliquée, Worker redéployé) : 84 sujets à plusieurs
   articles au 14/11 au soir, 60 premiers apports écrits par Gemini (18 « rien de neuf »,
   4 fusions FR/EN). Correctifs du 14/11 (nuit, suite) en prod via la collecte. 85 tests
@@ -201,6 +205,22 @@ Hors du dossier `worker`, les commandes wrangler demandent `--name veille-geopo`
   et l'API GitHub en `curl --resolve api.github.com:443:<ip>` avec `gh auth token` (gh seul échoue).
 
 ## Journal
+
+> **17 novembre 2026 (nuit) — page d'un grand dossier refaite.** MOH : « la page des grands dossiers
+> n'est pas du tout optimale ». Mesuré en prod (Ukraine, 1 024 px) : 11 400 px d'un seul tenant, dont
+> 3 800 de risque pays (Hongrie d'abord, Ukraine en dernier) et 6 000 de chronologie. Fait, sur son
+> accord : **quatre onglets** collés sous le titre (Situation, Chronologie, Presse, Fond & risque),
+> chacun avec son adresse (`/grands-dossiers/:id/:onglet?`, changement d'onglet en `replace`) ;
+> la carte et les puces de sujet ouvrent directement la chronologie. **Risque pays** en tableau
+> compact (`RisquesPays compact enTete=…`) : pays du théâtre (`ZONES.pays`) en tête et déplié,
+> voisins en une ligne qu'on déplie ; `/sources` garde les cartes. **Chronologie** repliée
+> (`lib/chronologie.ts` : « 12 derniers mois » ouvert, puis une rubrique par année), bouton
+> « Relire les N à vérifier » en premier. **L'essentiel** découpé à ses `##` en parties repliables
+> (« Où on en est » et « À surveiller » ouvertes) ; sources regroupées en fin de puce
+> (`rendreMarkdown(…, { sourcesEnFin })`, sans doublon). Vu en local sur une copie des tables jalons,
+> risques, essentiels, fonds de prod : grand écran sombre et clair, mobile clair (les 4 onglets
+> tiennent en 375 px). Ukraine : 2 200 px sur Situation, 1 900 sur Chronologie. 160 tests verts,
+> typecheck propre. **Pas encore déployé.**
 
 > **17 novembre 2026 (nuit) — secours de Gemini.** MOH : « on est obligé de passer par Gemini ? ».
 > Quota constaté : 20 requêtes/jour par modèle flash. GitHub Models vérifié : fermé le 30/07/2026.
@@ -221,20 +241,6 @@ Hors du dossier `worker`, les commandes wrangler demandent `--name veille-geopo`
 > sur la page. 3e étape de `npm run jalons` (un dossier par collecte, budget 4 min, arrêt net à 7 min),
 > `--seulement=jour|histoire|rattrapage`, workflow manuel `chronologies.yml`. Défaut trouvé par test :
 > « Titre - Ouest-France » gardait l'éditeur (coupe au dernier « - » entouré d'espaces). 152 tests verts.
-
-> **16 novembre 2026 (nuit, fin) — chronologies qui se remplissent.** MOH : « la chronologie sert à
-> rien, tu ne la remplis pas ». Prod : 2 jalons en tout (Estonie, Iran, 15/11), aucun historique.
-> Causes : l'historique ne venait que du bouton « Proposer les jalons antérieurs » (jamais cliqué) ;
-> le passage quotidien était réglé pour ne rien garder (« zéro est la réponse la plus fréquente »,
-> deux au plus) ; un seul passage réussi. Fait : `chronologie.ts` remplit d'abord l'historique des
-> grands dossiers qui n'en ont pas (`sansHistoire` dans `GET /api/ingest/jalons` : ni jalon
-> `modele` ni clé `jalons_histoire:<front>` dans `meta`), 2 par passage, via
-> `POST /api/ingest/jalons/histoire` (« à vérifier ») ; réponse vide = marqué fait, illisible = réessayé.
-> `CRITERES_JALON` élargis (escalade, négociation, sommet qui engage), trois au plus par dossier,
-> passage toutes les 11 h au lieu de 20. 147 tests verts, typecheck propre. README mis à jour.
-> 1re collecte en prod coupée à 10 min (requête Gemini pendue sur Gaza) : délai de 90 s par
-> requête (`fetch` avec `AbortSignal.timeout`), passage du jour d'abord, historique dans un budget de
-> 4 min. 2e collecte : tout passé.
 
 ## Décisions (et pourquoi)
 

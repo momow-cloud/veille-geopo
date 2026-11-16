@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest';
+import { groupesChronologie } from '../src/lib/chronologie';
 import { libelleDateJalon, libelleJour, joursDepuis } from '../src/lib/dates';
 import { nomFichier, pieceEnMarkdown } from '../src/lib/exportMarkdown';
 import { accrocheBriefing, rendreMarkdown } from '../src/lib/markdown';
 import { parametres } from '../src/services/api';
-import type { Article, Piece } from '../src/services/types';
+import type { Article, Jalon, Piece } from '../src/services/types';
 
 describe('rendreMarkdown', () => {
   it('met en forme titres, listes, gras et liens', () => {
@@ -24,6 +25,19 @@ describe('rendreMarkdown', () => {
   it('gère les listes numérotées et les continuations', () => {
     const html = rendreMarkdown('1. Un\n2. Deux\n   suite');
     expect(html).toBe('<ol>\n<li>Un</li>\n<li>Deux suite</li>\n</ol>');
+  });
+
+  it('regroupe les sources en fin de puce, sans doublon ni espace avant la ponctuation', () => {
+    const html = rendreMarkdown('- **Front** : recul [A](https://a.fr/1). Riposte [A](https://a.fr/1)[B](https://b.fr/2).', { sourcesEnFin: true });
+    expect(html).toBe(
+      '<ul>\n<li><strong>Front</strong> : recul. Riposte. <span class="sources"><a href="https://a.fr/1" target="_blank" rel="noopener noreferrer">A</a><a href="https://b.fr/2" target="_blank" rel="noopener noreferrer">B</a></span></li>\n</ul>',
+    );
+  });
+
+  it('regroupe les sources sans laisser passer de HTML', () => {
+    const html = rendreMarkdown('Fait [<b>x</b>](https://a.fr/"onmouseover=x).', { sourcesEnFin: true });
+    expect(html).not.toContain('<b>');
+    expect(html).not.toMatch(/href="[^"]*"onmouseover/);
   });
 });
 
@@ -88,5 +102,17 @@ describe('libelleDateJalon', () => {
     expect(libelleDateJalon('2022-02')).toBe('février 2022');
     expect(libelleDateJalon('2022-02-24')).toBe('24 février 2022');
     expect(libelleDateJalon('2023-10-01')).toBe('1er octobre 2023');
+  });
+});
+
+describe('groupesChronologie', () => {
+  const j = (date: string) => ({ id: date, date }) as Jalon;
+  it('regroupe les douze derniers mois puis chaque année plus ancienne, du plus récent au plus ancien', () => {
+    const g = groupesChronologie([j('2026-11-10'), j('2026'), j('2025-12'), j('2025-11'), j('2025-03-01'), j('2022-02-24'), j('2022')], '2026-11-16');
+    expect(g.map((x) => [x.libelle, x.jalons.map((y) => y.date)])).toEqual([
+      ['12 derniers mois', ['2026-11-10', '2026', '2025-12']],
+      ['2025', ['2025-11', '2025-03-01']],
+      ['2022', ['2022-02-24', '2022']],
+    ]);
   });
 });

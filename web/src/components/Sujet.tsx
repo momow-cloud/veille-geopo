@@ -213,7 +213,7 @@ function GrandsDossiersDuSujet({ fronts }: { fronts: DetailSujet['fronts'] }) {
       <ul className="mt-2 flex flex-wrap gap-1.5">
         {fronts.map((f) => (
           <li key={f.id}>
-            <Link href={`/grands-dossiers/${f.id}`} className="puce hover:text-encre">
+            <Link href={`/grands-dossiers/${f.id}/chronologie`} className="puce hover:text-encre">
               {f.libelle} <ChevronRight size={13} aria-hidden />
             </Link>
           </li>

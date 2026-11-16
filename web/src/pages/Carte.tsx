@@ -238,7 +238,7 @@ export function Carte() {
     else c.flyTo({ ...cible, duration: 900, curve: 1.3 });
   }, [prete, choisie, grand]);
 
-  const ouvrirChronologie = (id: string) => aller(`/grands-dossiers/${id}`);
+  const ouvrirChronologie = (id: string) => aller(`/grands-dossiers/${id}/chronologie`);
   const ouvrirArticles = (id: string) => {
     choisirCatalogue([id]);
     aller('/catalogue');

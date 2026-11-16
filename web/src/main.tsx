@@ -57,7 +57,7 @@ function App() {
             </Suspense>
           )}
         </Route>
-        <Route path="/grands-dossiers/:id">{(p) => <GrandDossier id={p.id} />}</Route>
+        <Route path="/grands-dossiers/:id/:onglet?">{(p) => <GrandDossier id={p.id} onglet={p.onglet} />}</Route>
         <Route path="/sources" component={Sources} />
         <Route>
           <p className="py-20 text-center text-encre-3">Page introuvable.</p>

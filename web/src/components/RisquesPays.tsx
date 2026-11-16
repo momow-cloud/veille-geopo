@@ -3,7 +3,7 @@
  * notes, la date et quelques points reformulés. Le PDF n'est pas gardé.
  */
 import { ageFiche, JOURS_FICHE_ANCIENNE, TAILLE_MAX_PDF, type FicheRisque } from '@veille/shared/constantes';
-import { ExternalLink, FileUp, RotateCw, Trash2 } from 'lucide-react';
+import { ChevronDown, ExternalLink, FileUp, RotateCw, Trash2 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { Feuille } from '@/components/ui';
 import { cleDuJour, libelleDateJalon } from '@/lib/dates';
@@ -25,8 +25,23 @@ const libelleDateFiche = (d: string) => (d ? libelleDateJalon(d) : 'date inconnu
 /**
  * Liste des fiches et bouton de dépôt. `changer` reçoit la liste à jour après un dépôt ou une
  * suppression ; `vide` s'affiche quand il n'y a encore aucune fiche.
+ *
+ * `compact` : une ligne par pays (notes, ancienneté), qu'un appui déplie ; les pays de `enTete`
+ * (le théâtre d'un grand dossier) passent devant, dépliés d'office, les voisins suivent.
  */
-export function RisquesPays({ fiches, changer, vide }: { fiches: FicheRisque[]; changer: (fiches: FicheRisque[]) => void; vide?: string }) {
+export function RisquesPays({
+  fiches,
+  changer,
+  vide,
+  compact = false,
+  enTete = [],
+}: {
+  fiches: FicheRisque[];
+  changer: (fiches: FicheRisque[]) => void;
+  vide?: string;
+  compact?: boolean;
+  enTete?: string[];
+}) {
   const [depot, setDepot] = useState(false);
   // Dépôt en série : chaque fiche s'ajoute à la liste la plus récente, pas à celle du premier rendu.
   const courant = useRef(fiches);
@@ -50,7 +65,15 @@ export function RisquesPays({ fiches, changer, vide }: { fiches: FicheRisque[]; 
 
   return (
     <div>
-      {fiches.length ? (
+      {fiches.length && compact ? (
+        <ul className="divide-y divide-trait/70 rounded-xl border border-trait/70 bg-surface">
+          {[...fiches]
+            .sort((a, b) => Number(enTete.includes(b.pays)) - Number(enTete.includes(a.pays)))
+            .map((f) => (
+              <LigneRisque key={f.pays} fiche={f} theatre={enTete.includes(f.pays)} supprimer={() => supprimer(f)} />
+            ))}
+        </ul>
+      ) : fiches.length ? (
         <ul className="space-y-3">
           {fiches.map((f) => (
             <CarteRisque key={f.pays} fiche={f} supprimer={() => supprimer(f)} />
@@ -67,9 +90,54 @@ export function RisquesPays({ fiches, changer, vide }: { fiches: FicheRisque[]; 
   );
 }
 
-function CarteRisque({ fiche: f, supprimer }: { fiche: FicheRisque; supprimer: () => void }) {
+/** Âge de la fiche en mois quand elle est ancienne, sinon null. */
+function moisAnciennete(f: FicheRisque): number | null {
   const age = ageFiche(f.dateFiche, cleDuJour(new Date()));
-  const ancienne = age != null && age > JOURS_FICHE_ANCIENNE;
+  return age != null && age > JOURS_FICHE_ANCIENNE ? Math.round(age / 30) : null;
+}
+
+/** Une ligne du tableau compact : pays, notes, ancienneté ; un appui déplie la fiche. */
+function LigneRisque({ fiche: f, theatre, supprimer }: { fiche: FicheRisque; theatre: boolean; supprimer: () => void }) {
+  const [ouverte, setOuverte] = useState(theatre);
+  const mois = moisAnciennete(f);
+  return (
+    <li>
+      <button
+        className="flex w-full items-center gap-3 px-3.5 py-2.5 text-left hover:bg-surface-2/50 focus-visible:bg-surface-2/50"
+        aria-expanded={ouverte}
+        onClick={() => setOuverte((o) => !o)}
+      >
+        <span className="min-w-0 flex-1">
+          <span className="flex items-baseline gap-2">
+            <span className={`font-texte text-[0.96rem] text-encre ${theatre ? 'font-semibold' : ''}`}>{f.nom}</span>
+            {theatre && <span className="font-mono text-[0.6rem] font-semibold tracking-wider text-accent uppercase">théâtre</span>}
+            {mois != null && <span className="text-[0.66rem] font-semibold text-attention">{mois} mois</span>}
+          </span>
+          {f.tendance && <span className="block truncate text-[0.72rem] text-encre-3">{f.tendance}</span>}
+        </span>
+        <span className="flex shrink-0 flex-col items-end gap-0.5 font-mono text-[0.74rem] text-encre-2 tabular-nums">
+          {f.notes.slice(0, 2).map((n) => (
+            <span key={n.libelle} title={n.libelle}>
+              {n.valeur}
+            </span>
+          ))}
+        </span>
+        <ChevronDown size={15} className={`shrink-0 text-encre-3 transition-transform ${ouverte ? 'rotate-180' : ''}`} aria-hidden />
+      </button>
+      {ouverte && (
+        <div className="px-3.5 pb-3">
+          <p className="text-[0.72rem] text-encre-3">
+            {f.organisme} · {libelleDateFiche(f.dateFiche)}
+          </p>
+          <ContenuRisque fiche={f} supprimer={supprimer} />
+        </div>
+      )}
+    </li>
+  );
+}
+
+function CarteRisque({ fiche: f, supprimer }: { fiche: FicheRisque; supprimer: () => void }) {
+  const mois = moisAnciennete(f);
   return (
     <li className="rounded-xl border border-trait/70 bg-surface px-3.5 py-3">
       <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
@@ -77,8 +145,17 @@ function CarteRisque({ fiche: f, supprimer }: { fiche: FicheRisque; supprimer: (
         <span className="text-[0.72rem] text-encre-3">
           {f.organisme} · {libelleDateFiche(f.dateFiche)}
         </span>
-        {ancienne && <span className="text-[0.68rem] font-semibold text-attention">ancienne ({Math.round(age / 30)} mois)</span>}
+        {mois != null && <span className="text-[0.68rem] font-semibold text-attention">ancienne ({mois} mois)</span>}
       </div>
+      <ContenuRisque fiche={f} supprimer={supprimer} />
+    </li>
+  );
+}
+
+/** Notes, points, lien et suppression : le corps d'une fiche, en carte ou dépliée. */
+function ContenuRisque({ fiche: f, supprimer }: { fiche: FicheRisque; supprimer: () => void }) {
+  return (
+    <>
       {(f.notes.length > 0 || f.tendance) && (
         <div className="mt-2 flex flex-wrap gap-1.5">
           {f.notes.map((n) => (
@@ -107,7 +184,7 @@ function CarteRisque({ fiche: f, supprimer }: { fiche: FicheRisque; supprimer: (
           <Trash2 size={11} /> Supprimer
         </button>
       </div>
-    </li>
+    </>
   );
 }
 

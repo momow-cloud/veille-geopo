@@ -98,7 +98,7 @@ export function Accueil() {
         </Bloc>
       </div>
 
-      <Rubrique titre="Grands dossiers en cours" aide="leur chronologie, classés par activité sur 7 jours" icone={<Hourglass size={16} />}>
+      <Rubrique titre="Grands dossiers en cours" aide="classés par activité sur 7 jours" icone={<Hourglass size={16} />}>
         <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
           {fronts.map((c) => (
             <button

@@ -13,15 +13,17 @@
  */
 import type { JalonEntrant } from '@veille/shared';
 import { frontParId } from '@veille/shared/catalogue';
+import { zoneParId } from '@veille/shared/geo';
 import { lienArchive } from '@veille/shared/constantes';
-import { Bookmark, Check, Compass, Gauge, Crosshair, Flame, History, Landmark, Library, Lock, Pencil, Plus, RotateCw, Sparkles, Star, Trash2 } from 'lucide-react';
+import { Bookmark, Check, ChevronDown, Compass, Gauge, Crosshair, Flame, History, Landmark, Library, Lock, Pencil, Plus, RotateCw, Sparkles, Star, Trash2 } from 'lucide-react';
 import { useMemo, useState, type ReactNode } from 'react';
 import { Link, useLocation } from 'wouter';
 import { AvisIa, cleAvis } from '@/components/AvisIa';
 import { RisquesPays } from '@/components/RisquesPays';
 import { SuiviSujet, titreLigne } from '@/components/Sujet';
 import { EnTete, Erreur, EtatVide, Feuille, Markdown, Squelettes } from '@/components/ui';
-import { depuis, joursDepuis, libelleDate, libelleDateJalon } from '@/lib/dates';
+import { groupesChronologie } from '@/lib/chronologie';
+import { cleDuJour, depuis, joursDepuis, libelleDate, libelleDateJalon } from '@/lib/dates';
 import { useChargement } from '@/lib/hooks';
 import { api } from '@/services/api';
 import type { Article, Dossier, Essentiel, Jalon } from '@/services/types';
@@ -35,7 +37,10 @@ const JOURS_FRAICHEUR = 3;
 /** « Le fond » bouge lentement : à refaire au bout d'un mois. */
 const JOURS_FRAICHEUR_FOND = 30;
 
-export function GrandDossier({ id }: { id: string }) {
+const VUES = ['situation', 'chronologie', 'presse', 'fond'] as const;
+type Vue = (typeof VUES)[number];
+
+export function GrandDossier({ id, onglet }: { id: string; onglet?: string | undefined }) {
   const front = frontParId(id);
   const [, aller] = useLocation();
   const { donnees, chargement, erreur, recharger } = useChargement(() => api.jalons(id), [id]);
@@ -104,15 +109,25 @@ export function GrandDossier({ id }: { id: string }) {
   const aVerifier = liste?.filter((j) => j.aVerifier).length ?? 0;
   // Les grands moments se lisent dans l'ordre du temps, du plus ancien au plus récent.
   const grandsMoments = useMemo(() => (liste ?? []).filter((j) => j.majeur).reverse(), [liste]);
-  const parAnnee = useMemo(() => {
-    const groupes = new Map<string, Jalon[]>();
-    for (const j of liste ?? []) {
-      if (seulementAVerifier && !j.aVerifier) continue;
-      const annee = j.date.slice(0, 4);
-      groupes.set(annee, [...(groupes.get(annee) ?? []), j]);
-    }
-    return [...groupes];
-  }, [liste, seulementAVerifier]);
+  const groupes = useMemo(
+    () => groupesChronologie((liste ?? []).filter((j) => !seulementAVerifier || j.aVerifier), cleDuJour(new Date())),
+    [liste, seulementAVerifier],
+  );
+  // Le groupe le plus récent est ouvert d'office ; un appui ouvre ou ferme les autres.
+  const [basculees, setBasculees] = useState<Set<string>>(new Set());
+  const estOuvert = (cle: string) => (cle === groupes[0]?.cle) !== basculees.has(cle);
+  const basculerGroupe = (cle: string) =>
+    setBasculees((b) => {
+      const n = new Set(b);
+      if (!n.delete(cle)) n.add(cle);
+      return n;
+    });
+
+  const vue: Vue = VUES.includes(onglet as Vue) ? (onglet as Vue) : 'situation';
+  function changerVue(v: Vue) {
+    aller(`/grands-dossiers/${id}${v === 'situation' ? '' : `/${v}`}`, { replace: true });
+    window.scrollTo({ top: 0 });
+  }
 
   if (!front) return <Erreur message="Grand dossier inconnu." />;
 
@@ -121,185 +136,142 @@ export function GrandDossier({ id }: { id: string }) {
   const favoris = page.donnees?.favoris ?? [];
   const lecture = page.donnees?.lecture ?? [];
 
+  const chaudes = (
+    <Rubrique icone={<Flame size={13} />} titre="À chaud · 7 jours">
+      {page.chargement && !page.donnees ? (
+        <Squelettes nombre={3} />
+      ) : affaires.length ? (
+        <ul className="divide-y divide-trait/70">
+          {affaires.map((a) => (
+            <LigneAffaire key={a.id} article={a} ouvrir={() => a.sujet && setSujet(a.sujet.id)} />
+          ))}
+        </ul>
+      ) : (
+        <p className="text-[0.88rem] text-encre-3">Aucune affaire suivie par plusieurs sources cette semaine.</p>
+      )}
+    </Rubrique>
+  );
+
   return (
     <div className="mx-auto max-w-3xl pb-10 lg:max-w-6xl">
       <EnTete
         titre={front.libelle}
         retour="/"
-        sousTitre={`depuis ${front.depuis}${liste ? ` · ${liste.length} jalon${liste.length > 1 ? 's' : ''}` : ''}`}
+        sousTitre={`depuis ${front.depuis}`}
         actions={
           <button className="bouton bouton-discret h-9 px-3 text-sm" onClick={versArticles} title="Tous les articles du dossier">
             <Crosshair size={16} /> Articles
           </button>
         }
+        onglets={
+          <nav className="-mx-1 flex gap-1 overflow-x-auto [scrollbar-width:none]" aria-label="Parties du dossier">
+            <Onglet actif={vue === 'situation'} onClick={() => changerVue('situation')}>
+              Situation
+            </Onglet>
+            <Onglet actif={vue === 'chronologie'} onClick={() => changerVue('chronologie')}>
+              Chronologie
+              {liste && <span className="text-encre-3 tabular-nums">{liste.length}</span>}
+              {aVerifier > 0 && (
+                <span className="text-attention tabular-nums" title={`${aVerifier} à vérifier`}>
+                  · {aVerifier}
+                  <span className="hidden sm:inline"> à vérifier</span>
+                </span>
+              )}
+            </Onglet>
+            <Onglet actif={vue === 'presse'} onClick={() => changerVue('presse')}>
+              Presse
+              {affaires.length > 0 && <span className="text-encre-3 tabular-nums">{affaires.length}</span>}
+            </Onglet>
+            <Onglet actif={vue === 'fond'} onClick={() => changerVue('fond')}>
+              Fond<span className="-ml-1 hidden sm:inline">&nbsp;& risque</span>
+            </Onglet>
+          </nav>
+        }
       />
 
-      <div className="space-y-9 lg:grid lg:grid-cols-[minmax(0,1.55fr)_minmax(0,1fr)] lg:grid-rows-[auto_auto_auto_1fr] lg:items-start lg:gap-x-10 lg:gap-y-9 lg:space-y-0">
-        {/* L'essentiel */}
-        <Rubrique icone={<Compass size={13} />} titre="L’essentiel" className="lg:col-start-1 lg:row-start-1">
-          {redaction ? (
-            <p className="animate-pulse text-[0.9rem] text-encre-3">Gemini fait le point sur les trois dernières semaines (jusqu’à une minute)…</p>
-          ) : fiche ? (
-            <>
-              <Markdown source={fiche.contenu} className="text-[0.94rem]" />
-              <p className="mt-3 flex flex-wrap items-center gap-x-2 gap-y-1 text-[0.72rem] text-encre-3">
-                <span>
-                  D’après {fiche.nbArticles} articles · {fiche.modele} · {depuis(fiche.creeLe)}
-                </span>
-                {joursDepuis(fiche.creeLe) >= JOURS_FRAICHEUR && <span className="font-semibold text-attention">à refaire</span>}
-                <button className="flex items-center gap-1 hover:text-encre" onClick={faireLePoint} title="Refaire le point">
-                  <RotateCw size={11} /> Refaire
-                </button>
-              </p>
-              <AvisIa type="essentiel" cle={cleAvis('essentiel', id, fiche.creeLe)} detail={id} modele={fiche.modele} contenu={fiche.contenu} />
-            </>
-          ) : page.chargement ? (
-            <Squelettes nombre={1} />
-          ) : (
-            <button
-              onClick={faireLePoint}
-              className="flex w-full items-center gap-2 rounded-lg border border-dashed border-trait px-3 py-3 text-left text-[0.9rem] text-encre-2 hover:border-encre-3/50 hover:text-encre"
-            >
-              <Sparkles size={16} className="shrink-0 text-accent" />
-              <span className="min-w-0 flex-1">Faire le point : où on en est, ce qu’il faut avoir en tête, les désaccords, ce qui vient</span>
-            </button>
-          )}
-          {page.donnees && !redaction && <BandeauLecture lecture={lecture} fiche={fiche} />}
-        </Rubrique>
+      {vue === 'situation' && (
+        <div className="mt-6 space-y-9 lg:grid lg:grid-cols-[minmax(0,1.55fr)_minmax(0,1fr)] lg:items-start lg:gap-x-10 lg:space-y-0">
+          <Rubrique icone={<Compass size={13} />} titre="L’essentiel">
+            {redaction ? (
+              <p className="animate-pulse text-[0.9rem] text-encre-3">Gemini fait le point sur les trois dernières semaines (jusqu’à une minute)…</p>
+            ) : fiche ? (
+              <>
+                <FicheEnParties contenu={fiche.contenu} />
+                <p className="mt-3 flex flex-wrap items-center gap-x-2 gap-y-1 text-[0.72rem] text-encre-3">
+                  <span>
+                    D’après {fiche.nbArticles} articles · {fiche.modele} · {depuis(fiche.creeLe)}
+                  </span>
+                  {joursDepuis(fiche.creeLe) >= JOURS_FRAICHEUR && <span className="font-semibold text-attention">à refaire</span>}
+                  <button className="flex items-center gap-1 hover:text-encre" onClick={faireLePoint} title="Refaire le point">
+                    <RotateCw size={11} /> Refaire
+                  </button>
+                </p>
+                <AvisIa type="essentiel" cle={cleAvis('essentiel', id, fiche.creeLe)} detail={id} modele={fiche.modele} contenu={fiche.contenu} />
+              </>
+            ) : page.chargement ? (
+              <Squelettes nombre={1} />
+            ) : (
+              <button
+                onClick={faireLePoint}
+                className="flex w-full items-center gap-2 rounded-lg border border-dashed border-trait px-3 py-3 text-left text-[0.9rem] text-encre-2 hover:border-encre-3/50 hover:text-encre"
+              >
+                <Sparkles size={16} className="shrink-0 text-accent" />
+                <span className="min-w-0 flex-1">Faire le point : où on en est, ce qu’il faut avoir en tête, les désaccords, ce qui vient</span>
+              </button>
+            )}
+            {page.donnees && !redaction && <BandeauLecture lecture={lecture} fiche={fiche} />}
+          </Rubrique>
 
-        {/* Le fond : acteurs, enjeux, N.B. historiques */}
-        <Rubrique icone={<Landmark size={13} />} titre="Le fond : acteurs, enjeux, histoire" className="lg:col-start-1 lg:row-start-2">
-          {redactionFond ? (
-            <p className="animate-pulse text-[0.9rem] text-encre-3">Gemini lit les analyses de fond et rassemble l’histoire du dossier (jusqu’à une minute)…</p>
-          ) : fond ? (
-            <>
-              <Markdown source={fond.contenu} className="text-[0.94rem]" />
-              <p className="mt-3 flex flex-wrap items-center gap-x-2 gap-y-1 text-[0.72rem] text-encre-3">
-                <span>
-                  D’après {fond.nbArticles} articles et la mémoire de Gemini (« mémoire » : à vérifier) · {fond.modele} · {depuis(fond.creeLe)}
-                </span>
-                {joursDepuis(fond.creeLe) >= JOURS_FRAICHEUR_FOND && <span className="font-semibold text-attention">à refaire</span>}
-                <button className="flex items-center gap-1 hover:text-encre" onClick={faireLeFond} title="Refaire la fiche de fond">
-                  <RotateCw size={11} /> Refaire
-                </button>
-              </p>
-              <AvisIa type="fond" cle={cleAvis('fond', id, fond.creeLe)} detail={id} modele={fond.modele} contenu={fond.contenu} />
-            </>
-          ) : page.chargement ? (
-            <Squelettes nombre={1} />
-          ) : (
-            <button
-              onClick={faireLeFond}
-              className="flex w-full items-center gap-2 rounded-lg border border-dashed border-trait px-3 py-3 text-left text-[0.9rem] text-encre-2 hover:border-encre-3/50 hover:text-encre"
-            >
-              <Landmark size={16} className="shrink-0 text-accent" />
-              <span className="min-w-0 flex-1">Construire le fond : acteurs (ce qu’ils veulent, lignes rouges, leviers), enjeux, N.B. historiques</span>
-            </button>
-          )}
-        </Rubrique>
-
-        {/* Grands moments */}
-        <Rubrique icone={<Star size={13} />} titre="Les grands moments" className="lg:col-start-1 lg:row-start-3">
-          {chargement && !liste ? (
-            <Squelettes nombre={2} />
-          ) : grandsMoments.length ? (
-            <ol className="relative space-y-3.5 border-l-2 border-accent/40 pl-5">
-              {grandsMoments.map((j) => (
-                <li key={j.id} className="relative">
-                  <span aria-hidden className={`absolute top-[0.35rem] -left-[1.68rem] h-3 w-3 rounded-full border-2 border-fond ${j.aVerifier ? 'bg-attention' : 'bg-accent'}`} />
-                  <span className="font-mono text-[0.72rem] font-semibold text-encre-2">{libelleDateJalon(j.date)}</span>
-                  {j.aVerifier && <span className="ml-2 text-[0.68rem] font-semibold text-attention">à vérifier</span>}
-                  <p className="font-texte text-[1rem] leading-snug text-encre">{j.texte}</p>
-                  {j.portee && <p className="mt-0.5 text-[0.84rem] leading-relaxed text-encre-3">{j.portee}</p>}
-                </li>
-              ))}
-            </ol>
-          ) : (
-            <p className="text-[0.88rem] leading-relaxed text-encre-3">
-              {liste?.length
-                ? 'Marque les tournants décisifs d’une étoile dans la chronologie : ils s’affichent ici, dans l’ordre du temps.'
-                : 'Pas encore de jalon. « Proposer les jalons antérieurs », plus bas, en marque d’office les grands moments (à vérifier).'}
-            </p>
-          )}
-        </Rubrique>
-
-        {/* Articles : à droite sur grand écran */}
-        <div className="space-y-9 lg:col-start-2 lg:row-span-4 lg:row-start-1">
-          {page.erreur && !page.donnees ? (
-            <Erreur message={page.erreur} reessayer={page.recharger} />
-          ) : (
-            <>
-              <Rubrique icone={<Gauge size={13} />} titre="Risque pays">
-                {page.chargement && !page.donnees ? (
-                  <Squelettes nombre={1} />
-                ) : (
-                  <RisquesPays
-                    fiches={risques ?? page.donnees?.risques ?? []}
-                    changer={setRisques}
-                    vide="Aucune fiche pour les pays de ce dossier. Dépose la fiche risque pays (Bpifrance…) : « L’essentiel » et l’atelier confronteront l’actualité à cette évaluation."
-                  />
-                )}
-              </Rubrique>
-
-              <Rubrique icone={<Flame size={13} />} titre="À chaud · 7 jours">
-                {page.chargement && !page.donnees ? (
-                  <Squelettes nombre={3} />
-                ) : affaires.length ? (
-                  <ul className="divide-y divide-trait/70">
-                    {affaires.map((a) => (
-                      <LigneAffaire key={a.id} article={a} ouvrir={() => a.sujet && setSujet(a.sujet.id)} />
-                    ))}
-                  </ul>
-                ) : (
-                  <p className="text-[0.88rem] text-encre-3">Aucune affaire suivie par plusieurs sources cette semaine.</p>
-                )}
-              </Rubrique>
-
-              <Rubrique icone={<Library size={13} />} titre="Analyses de fond · 90 jours">
-                {page.chargement && !page.donnees ? (
-                  <Squelettes nombre={2} />
-                ) : analyses.length ? (
-                  <ul className="space-y-3.5">
-                    {analyses.map((a) => (
-                      <LigneLecture key={a.id} article={a} />
-                    ))}
-                  </ul>
-                ) : (
-                  <p className="text-[0.88rem] text-encre-3">Rien des revues, think tanks et institutions suivis sur ce dossier depuis trois mois.</p>
-                )}
-              </Rubrique>
-
-              {favoris.length > 0 && (
-                <Rubrique icone={<Bookmark size={13} />} titre="Tes favoris">
-                  <ul className="space-y-3.5">
-                    {favoris.map((a) => (
-                      <LigneLecture key={a.id} article={a} />
-                    ))}
-                  </ul>
-                </Rubrique>
+          <div className="space-y-9">
+            <Rubrique icone={<Star size={13} />} titre="Les grands moments">
+              {chargement && !liste ? (
+                <Squelettes nombre={2} />
+              ) : grandsMoments.length ? (
+                <ol className="relative space-y-3.5 border-l-2 border-accent/40 pl-5">
+                  {grandsMoments.map((j) => (
+                    <li key={j.id} className="relative">
+                      <span aria-hidden className={`absolute top-[0.35rem] -left-[1.68rem] h-3 w-3 rounded-full border-2 border-fond ${j.aVerifier ? 'bg-attention' : 'bg-accent'}`} />
+                      <span className="font-mono text-[0.72rem] font-semibold text-encre-2">{libelleDateJalon(j.date)}</span>
+                      {j.aVerifier && <span className="ml-2 text-[0.68rem] font-semibold text-attention">à vérifier</span>}
+                      <p className="font-texte text-[0.96rem] leading-snug text-encre">{j.texte}</p>
+                    </li>
+                  ))}
+                </ol>
+              ) : (
+                <p className="text-[0.88rem] leading-relaxed text-encre-3">
+                  {liste?.length
+                    ? 'Marque les tournants décisifs d’une étoile dans la chronologie : ils s’affichent ici, dans l’ordre du temps.'
+                    : 'Pas encore de jalon. « Proposer les jalons antérieurs », dans la chronologie, en marque d’office les grands moments (à vérifier).'}
+                </p>
               )}
-            </>
-          )}
+              {liste && liste.length > 0 && (
+                <button className="mt-4 text-[0.8rem] font-semibold text-accent hover:underline" onClick={() => changerVue('chronologie')}>
+                  Toute la chronologie ({liste.length})
+                </button>
+              )}
+            </Rubrique>
+          </div>
         </div>
+      )}
 
-        {/* Chronologie complète */}
-        <Rubrique icone={<History size={13} />} titre="Toute la chronologie" className="lg:col-start-1 lg:row-start-4">
+      {vue === 'chronologie' && (
+        <div className="mx-auto mt-6 max-w-3xl">
           <div className="mb-5 flex flex-wrap items-center gap-2">
+            {aVerifier > 0 && (
+              <button
+                className={`puce ${seulementAVerifier ? '' : 'border-attention/70 text-attention'}`}
+                aria-pressed={seulementAVerifier}
+                onClick={() => setSeulementAVerifier((v) => !v)}
+              >
+                {seulementAVerifier ? `${aVerifier} à vérifier · tout afficher` : `Relire les ${aVerifier} à vérifier`}
+              </button>
+            )}
             <button className="bouton bouton-plein h-9 px-3 text-sm" onClick={() => setAjout(true)} title="Ajouter un jalon">
               <Plus size={16} /> Ajouter un jalon
             </button>
             <button className="bouton bouton-discret h-9 px-3 text-sm" onClick={proposer} disabled={proposition}>
               <Sparkles size={16} /> {proposition ? 'Gemini cherche… (jusqu’à une minute)' : 'Proposer les jalons antérieurs'}
             </button>
-            {aVerifier > 0 && (
-              <button
-                className={`puce ml-auto ${seulementAVerifier ? 'border-attention text-encre' : ''}`}
-                aria-pressed={seulementAVerifier}
-                onClick={() => setSeulementAVerifier((v) => !v)}
-              >
-                {aVerifier} à vérifier
-              </button>
-            )}
           </div>
 
           {chargement && !liste ? (
@@ -312,21 +284,126 @@ export function GrandDossier({ id }: { id: string }) {
               proposer les jalons antérieurs : de mémoire, sans accès au web, ils restent « à vérifier » jusqu’à ce que tu les valides.
             </EtatVide>
           ) : (
-            <div className="space-y-7">
-              {parAnnee.map(([annee, jalonsAnnee]) => (
-                <section key={annee}>
-                  <h3 className="mb-3 font-mono text-[0.78rem] font-semibold tracking-wider text-encre-3">{annee}</h3>
-                  <ol className="relative space-y-5 border-l border-trait pl-5">
-                    {jalonsAnnee.map((j) => (
-                      <LigneJalon key={j.id} jalon={j} remplacer={remplacer} retirer={retirer} voirSujet={setSujet} />
-                    ))}
-                  </ol>
-                </section>
-              ))}
+            <div className="divide-y divide-trait/70 border-y border-trait/70">
+              {groupes.map(({ cle, libelle, jalons: jalonsGroupe }) => {
+                const ouvert = seulementAVerifier || estOuvert(cle);
+                return (
+                  <section key={cle}>
+                    <button
+                      className="flex w-full items-center gap-3 py-3 text-left hover:text-encre"
+                      aria-expanded={ouvert}
+                      onClick={() => basculerGroupe(cle)}
+                      disabled={seulementAVerifier}
+                    >
+                      <h3 className="font-mono text-[0.8rem] font-semibold tracking-wider text-encre-2">{libelle}</h3>
+                      <span className="text-[0.75rem] text-encre-3 tabular-nums">
+                        {jalonsGroupe.length} jalon{jalonsGroupe.length > 1 ? 's' : ''}
+                        {!seulementAVerifier && jalonsGroupe.some((j) => j.aVerifier) && (
+                          <span className="text-attention"> · {jalonsGroupe.filter((j) => j.aVerifier).length} à vérifier</span>
+                        )}
+                      </span>
+                      {!seulementAVerifier && <ChevronDown size={15} className={`ml-auto text-encre-3 transition-transform ${ouvert ? 'rotate-180' : ''}`} aria-hidden />}
+                    </button>
+                    {ouvert && (
+                      <ol className="relative mb-5 ml-1 space-y-5 border-l border-trait pl-5">
+                        {jalonsGroupe.map((j) => (
+                          <LigneJalon key={j.id} jalon={j} remplacer={remplacer} retirer={retirer} voirSujet={setSujet} />
+                        ))}
+                      </ol>
+                    )}
+                  </section>
+                );
+              })}
             </div>
           )}
-        </Rubrique>
-      </div>
+        </div>
+      )}
+
+      {vue === 'presse' && (
+        <div className="mt-6">
+          {page.erreur && !page.donnees ? (
+            <Erreur message={page.erreur} reessayer={page.recharger} />
+          ) : (
+            <div className="space-y-9 lg:grid lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)] lg:items-start lg:gap-x-10 lg:space-y-0">
+              {chaudes}
+              <div className="space-y-9">
+                <Rubrique icone={<Library size={13} />} titre="Analyses de fond · 90 jours">
+                  {page.chargement && !page.donnees ? (
+                    <Squelettes nombre={2} />
+                  ) : analyses.length ? (
+                    <ul className="space-y-3.5">
+                      {analyses.map((a) => (
+                        <LigneLecture key={a.id} article={a} />
+                      ))}
+                    </ul>
+                  ) : (
+                    <p className="text-[0.88rem] text-encre-3">Rien des revues, think tanks et institutions suivis sur ce dossier depuis trois mois.</p>
+                  )}
+                </Rubrique>
+                {favoris.length > 0 && (
+                  <Rubrique icone={<Bookmark size={13} />} titre="Tes favoris">
+                    <ul className="space-y-3.5">
+                      {favoris.map((a) => (
+                        <LigneLecture key={a.id} article={a} />
+                      ))}
+                    </ul>
+                  </Rubrique>
+                )}
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+
+      {vue === 'fond' && (
+        <div className="mt-6 space-y-9 lg:grid lg:grid-cols-[minmax(0,1.55fr)_minmax(0,1fr)] lg:items-start lg:gap-x-10 lg:space-y-0">
+          <Rubrique icone={<Landmark size={13} />} titre="Le fond : acteurs, enjeux, histoire">
+            {redactionFond ? (
+              <p className="animate-pulse text-[0.9rem] text-encre-3">Gemini lit les analyses de fond et rassemble l’histoire du dossier (jusqu’à une minute)…</p>
+            ) : fond ? (
+              <>
+                <FicheEnParties contenu={fond.contenu} toutOuvert />
+                <p className="mt-3 flex flex-wrap items-center gap-x-2 gap-y-1 text-[0.72rem] text-encre-3">
+                  <span>
+                    D’après {fond.nbArticles} articles et la mémoire de Gemini (« mémoire » : à vérifier) · {fond.modele} · {depuis(fond.creeLe)}
+                  </span>
+                  {joursDepuis(fond.creeLe) >= JOURS_FRAICHEUR_FOND && <span className="font-semibold text-attention">à refaire</span>}
+                  <button className="flex items-center gap-1 hover:text-encre" onClick={faireLeFond} title="Refaire la fiche de fond">
+                    <RotateCw size={11} /> Refaire
+                  </button>
+                </p>
+                <AvisIa type="fond" cle={cleAvis('fond', id, fond.creeLe)} detail={id} modele={fond.modele} contenu={fond.contenu} />
+              </>
+            ) : page.chargement ? (
+              <Squelettes nombre={1} />
+            ) : (
+              <button
+                onClick={faireLeFond}
+                className="flex w-full items-center gap-2 rounded-lg border border-dashed border-trait px-3 py-3 text-left text-[0.9rem] text-encre-2 hover:border-encre-3/50 hover:text-encre"
+              >
+                <Landmark size={16} className="shrink-0 text-accent" />
+                <span className="min-w-0 flex-1">Construire le fond : acteurs (ce qu’ils veulent, lignes rouges, leviers), enjeux, N.B. historiques</span>
+              </button>
+            )}
+          </Rubrique>
+
+          <Rubrique icone={<Gauge size={13} />} titre="Risque pays">
+            {page.erreur && !page.donnees ? (
+              <Erreur message={page.erreur} reessayer={page.recharger} />
+            ) : page.chargement && !page.donnees ? (
+              <Squelettes nombre={1} />
+            ) : (
+              <RisquesPays
+                compact
+                enTete={zoneParId(id)?.pays ?? []}
+                fiches={risques ?? page.donnees?.risques ?? []}
+                changer={setRisques}
+                vide="Aucune fiche pour les pays de ce dossier. Dépose la fiche risque pays (Bpifrance…) : « L’essentiel » et l’atelier confronteront l’actualité à cette évaluation."
+              />
+            )}
+          </Rubrique>
+        </div>
+      )}
 
       {ajout && (
         <FeuilleJalon
@@ -371,6 +448,50 @@ function BandeauLecture({ lecture, fiche }: { lecture: Dossier[]; fiche: Essenti
       {lecture.every((d) => !d.these.trim()) && <span className="text-attention">thèse à formuler</span>}
       {changee && <span className="font-semibold text-attention">ta lecture a changé depuis : à refaire</span>}
     </p>
+  );
+}
+
+function Onglet({ actif, onClick, children }: { actif: boolean; onClick: () => void; children: ReactNode }) {
+  return (
+    <button
+      onClick={onClick}
+      aria-current={actif ? 'page' : undefined}
+      className={`flex shrink-0 items-center gap-1.5 border-b-2 px-1.5 pt-1 sm:px-2.5 pb-2.5 text-[0.88rem] whitespace-nowrap transition-colors ${
+        actif ? 'border-accent font-semibold text-encre' : 'border-transparent text-encre-2 hover:text-encre'
+      }`}
+    >
+      {children}
+    </button>
+  );
+}
+
+/** Parties ouvertes d'office dans « L'essentiel » ; les autres se déplient. */
+const PARTIES_OUVERTES = /où on en est|à surveiller/i;
+
+/**
+ * Une fiche Markdown découpée à ses titres « ## » : chaque partie se replie, les sources sont
+ * regroupées en fin de puce. Sans titre, la fiche s'affiche d'un bloc.
+ */
+function FicheEnParties({ contenu, toutOuvert = false }: { contenu: string; toutOuvert?: boolean }) {
+  const parties = contenu.split(/^##\s+/m);
+  const avant = parties.shift()?.trim() ?? '';
+  if (!parties.length) return <Markdown source={contenu} sourcesEnFin className="text-[0.94rem]" />;
+  return (
+    <div className="divide-y divide-trait/60">
+      {avant && <Markdown source={avant} sourcesEnFin className="pb-3 text-[0.94rem]" />}
+      {parties.map((p) => {
+        const [titre = '', ...reste] = p.split('\n');
+        return (
+          <details key={titre} open={toutOuvert || PARTIES_OUVERTES.test(titre)} className="group py-1">
+            <summary className="flex cursor-pointer list-none items-center gap-2 py-2.5 font-texte text-[1.04rem] font-semibold text-encre [&::-webkit-details-marker]:hidden">
+              {titre.trim()}
+              <ChevronDown size={15} className="ml-auto shrink-0 text-encre-3 transition-transform group-open:rotate-180" aria-hidden />
+            </summary>
+            <Markdown source={reste.join('\n')} sourcesEnFin className="pb-2 text-[0.94rem]" />
+          </details>
+        );
+      })}
+    </div>
   );
 }
 

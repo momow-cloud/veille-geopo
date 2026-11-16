@@ -203,6 +203,22 @@
   .prose-veille a:hover {
     text-decoration: underline;
   }
+  /* Sources regroupées en fin de paragraphe ou de puce (option sourcesEnFin). */
+  .prose-veille .sources {
+    display: inline-flex;
+    flex-wrap: wrap;
+    gap: 0.25em;
+    vertical-align: 0.1em;
+  }
+  .prose-veille .sources a {
+    margin: 0;
+    font-size: 0.66em;
+    color: var(--encre-3);
+    background: var(--surface-2);
+  }
+  .prose-veille .sources a:hover {
+    color: var(--accent);
+  }
   .prose-veille code {
     font-size: 0.9em;
     background: var(--surface-2);

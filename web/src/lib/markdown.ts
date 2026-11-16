@@ -5,28 +5,55 @@
  *
  * Pris en charge : ## et ### titres, listes à puces et numérotées, paragraphes,
  * **gras**, *italique*, `code`, [liens](https://…).
+ *
+ * Option `sourcesEnFin` : les liens d'un paragraphe ou d'une puce (des citations de source) sont
+ * retirés du texte et regroupés, sans doublon, à la fin de ce paragraphe ou de cette puce.
  */
+
+export interface OptionsMarkdown {
+  sourcesEnFin?: boolean;
+}
+
+const LIEN = /\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g;
 
 function echapper(texte: string): string {
   return texte.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 }
 
+const lien = (texte: string, url: string) => `<a href="${url}" target="_blank" rel="noopener noreferrer">${texte}</a>`;
+
+/** Retire les liens du texte et les rend en une ligne de sources à la fin. */
+function avecSourcesEnFin(texte: string): string {
+  const vus = new Map<string, string>();
+  const nu = texte
+    .replace(/\s*\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, (_, t: string, url: string) => {
+      if (!vus.has(url)) vus.set(url, t);
+      return '';
+    })
+    .replace(/\s+([.,)])/g, '$1');
+  const html = enLigne(nu);
+  if (!vus.size) return html;
+  const liens = [...vus].map(([url, t]) => lien(echapper(t), echapper(url)));
+  return `${html} <span class="sources">${liens.join('')}</span>`;
+}
+
 function enLigne(texte: string): string {
   return echapper(texte)
     .replace(/`([^`]+)`/g, '<code>$1</code>')
-    .replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, '<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>')
+    .replace(LIEN, (_, t: string, url: string) => lien(t, url))
     .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
     .replace(/(^|[^*])\*([^*\s][^*]*)\*/g, '$1<em>$2</em>');
 }
 
-export function rendreMarkdown(source: string): string {
+export function rendreMarkdown(source: string, options: OptionsMarkdown = {}): string {
+  const ligneHtml = options.sourcesEnFin ? avecSourcesEnFin : enLigne;
   const lignes = source.replace(/\r\n?/g, '\n').split('\n');
   const html: string[] = [];
   let liste: 'ul' | 'ol' | null = null;
   let paragraphe: string[] = [];
 
   const fermerParagraphe = () => {
-    if (paragraphe.length) html.push(`<p>${enLigne(paragraphe.join(' '))}</p>`);
+    if (paragraphe.length) html.push(`<p>${ligneHtml(paragraphe.join(' '))}</p>`);
     paragraphe = [];
   };
   const fermerListe = () => {
@@ -56,7 +83,7 @@ export function rendreMarkdown(source: string): string {
         html.push(`<${type}>`);
         liste = type;
       }
-      html.push(`<li>${enLigne((puce ?? numero)![1]!)}</li>`);
+      html.push(`<li>${ligneHtml((puce ?? numero)![1]!)}</li>`);
     } else if (liste && /^\s{2,}/.test(brute)) {
       // Suite d'un élément de liste sur la ligne suivante.
       const dernier = html.pop() ?? '<li></li>';

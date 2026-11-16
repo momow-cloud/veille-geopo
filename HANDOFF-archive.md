@@ -1,5 +1,19 @@
 # HANDOFF — archive du journal
 
+> **16 novembre 2026 (nuit, fin) — chronologies qui se remplissent.** MOH : « la chronologie sert à
+> rien, tu ne la remplis pas ». Prod : 2 jalons en tout (Estonie, Iran, 15/11), aucun historique.
+> Causes : l'historique ne venait que du bouton « Proposer les jalons antérieurs » (jamais cliqué) ;
+> le passage quotidien était réglé pour ne rien garder (« zéro est la réponse la plus fréquente »,
+> deux au plus) ; un seul passage réussi. Fait : `chronologie.ts` remplit d'abord l'historique des
+> grands dossiers qui n'en ont pas (`sansHistoire` dans `GET /api/ingest/jalons` : ni jalon
+> `modele` ni clé `jalons_histoire:<front>` dans `meta`), 2 par passage, via
+> `POST /api/ingest/jalons/histoire` (« à vérifier ») ; réponse vide = marqué fait, illisible = réessayé.
+> `CRITERES_JALON` élargis (escalade, négociation, sommet qui engage), trois au plus par dossier,
+> passage toutes les 11 h au lieu de 20. 147 tests verts, typecheck propre. README mis à jour.
+> 1re collecte en prod coupée à 10 min (requête Gemini pendue sur Gaza) : délai de 90 s par
+> requête (`fetch` avec `AbortSignal.timeout`), passage du jour d'abord, historique dans un budget de
+> 4 min. 2e collecte : tout passé.
+
 > **16 novembre 2026 (nuit, fin) — fiches de risque pays.** Idée de MOH : récupérer les analyses
 > risque pays de Bpifrance (PDF par pays). Le scraping est exclu par les règles du projet : c'est donc
 > MOH qui télécharge le PDF et le dépose (« Déposer une fiche risque (PDF) », page d'un grand dossier
