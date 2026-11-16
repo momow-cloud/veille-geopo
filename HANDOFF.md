@@ -6,8 +6,9 @@
 
 ## Prochaine étape
 
-**Création d'un dossier pas à pas (16/11, nuit) : commitée, pas déployée.** Après `npm run deployer`
-(accord de MOH), le premier usage est le point 1 ci-dessous : créer l'Ukraine avec la feuille.
+**Création d'un dossier pas à pas (16/11, nuit) : déployée et poussée** (Worker `5d0a3b08`, avec
+l'accord de MOH ; `/dossiers` 200, API 401 sans session, bundle servi avec « Nouveau dossier, pas à
+pas »). Premier usage : le point 1 ci-dessous, créer l'Ukraine avec la feuille.
 
 **Collecteur plus résistant à Gemini (16/11, nuit) : poussé (`723f66a`).** Lire dans les logs de collecte : « 2e tour » dans les erreurs, et sur un tri illisible la ligne
 « Réponse : … » pour voir ce que renvoie flash-lite (régler `promptTri` ou `lireReponseTri` dessus).
@@ -105,7 +106,7 @@ Hors du dossier `worker`, les commandes wrangler demandent `--name veille-geopo`
 
 - **En ligne : https://veille-geopo.moh-geopo.workers.dev** (sous-domaine `moh-geopo` du compte
   Cloudflare). D1 `veille` (WEUR, id dans `worker/wrangler.jsonc`), migrations 0001 à 0006
-  appliquées. Worker `639476eb` (16/11 soir, avis sur l'IA), migrations jusqu'à 0012, `main` poussée. **0 dossier, 0 note** au 15/11 au soir.
+  appliquées. Worker `5d0a3b08` (16/11 nuit, création pas à pas), migrations jusqu'à 0012, `main` poussée. **0 dossier, 0 note** au 15/11 au soir.
 - Dépôt privé **momow-cloud/veille-geopo** (compte `gh` : momow-cloud), `main` poussée.
 - Secrets Worker : `APP_PASSPHRASE`, `SESSION_SECRET`, `INGEST_TOKEN`, `MCP_TOKEN`. `GEMINI_API_KEY`. Secrets
   GitHub : `VEILLE_API_URL`, `VEILLE_INGEST_TOKEN`, `GEMINI_API_KEY`. `SESSION_SECRET` et `INGEST_TOKEN` générés par Claude sans affichage :
@@ -135,7 +136,7 @@ Hors du dossier `worker`, les commandes wrangler demandent `--name veille-geopo`
 > vérifié en local (instance :8789, phrase et D1 d'essai dans le scratchpad, rien dans la D1 locale de
 > MOH) : grand écran sombre, mobile clair, palette, dossier créé avec les bons champs. Dans le panneau
 > navigateur de Claude, le service worker n'atteint pas le réseau (ERR_FAILED) : le désinscrire pour
-> tester ; pas vu de problème en prod. **Pas déployé.**
+> tester ; pas vu de problème en prod. Déployé : Worker `5d0a3b08`.
 
 > **16 novembre 2026 (nuit) — collecteur plus résistant aux pannes de Gemini.** Preuve dans les logs
 > Actions : collecte de 18 h 34, tous les modèles en **503 « high demand »** (apports sautés) et tri
