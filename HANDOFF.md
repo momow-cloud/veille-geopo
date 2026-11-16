@@ -6,8 +6,10 @@
 
 ## Prochaine étape
 
-**0. Déployer** (avec l'accord de MOH) : `npm run deployer` applique la migration 0008 et met en
-ligne thèse, indicateurs, grille et « Qu'est-ce que j'oublie ? » (16/11 soir, commité, non déployé).
+**Thèse, indicateurs, grille, « Qu'est-ce que j'oublie ? » : déployés le 16/11 au soir**
+(Worker `f4b38854`, migration 0008 en prod : colonnes `these`, `indicateurs`, `front_id`
+présentes ; page 200, API 401 sans session, bundle servi à jour). Le connecteur `veille` de Claude
+Desktop doit être rafraîchi pour voir les nouveaux champs de `creer_dossier`.
 
 **Constat du 15/11 (soir)** : la prod tourne mais **0 dossier, 0 note** en base (toujours vrai le
 16/11 au soir). Tout ce qui précède ne sert à rien sans dossiers : **s'en servir avant d'ajouter**.
@@ -56,7 +58,7 @@ Hors du dossier `worker`, les commandes wrangler demandent `--name veille-geopo`
 
 - **En ligne : https://veille-geopo.moh-geopo.workers.dev** (sous-domaine `moh-geopo` du compte
   Cloudflare). D1 `veille` (WEUR, id dans `worker/wrangler.jsonc`), migrations 0001 à 0006
-  appliquées. Worker `6aa1ae9a` (16/11), migrations jusqu'à 0007 en prod (0008 en local seulement), `main` poussée jusqu'à `b4974e3`. **0 dossier, 0 note** au 15/11 au soir.
+  appliquées. Worker `f4b38854` (16/11 soir), migrations jusqu'à 0008, `main` poussée. **0 dossier, 0 note** au 15/11 au soir.
 - Dépôt privé **momow-cloud/veille-geopo** (compte `gh` : momow-cloud), `main` poussée.
 - Secrets Worker : `APP_PASSPHRASE`, `SESSION_SECRET`, `INGEST_TOKEN`, `MCP_TOKEN`. `GEMINI_API_KEY`. Secrets
   GitHub : `VEILLE_API_URL`, `VEILLE_INGEST_TOKEN`, `GEMINI_API_KEY`. `SESSION_SECRET` et `INGEST_TOKEN` générés par Claude sans affichage :
@@ -89,8 +91,8 @@ Hors du dossier `worker`, les commandes wrangler demandent `--name veille-geopo`
 > `decrireCouverture`, 3 trous à combler). MCP : `these`, `indicateurs`, `front_id` sur
 > créer / modifier. Vérifié en local (instance d'essai :8789 avec phrase générée, sans lire celle
 > de MOH ; dossier d'essai supprimé) : dossier sur téléphone clair, grand dossier en sombre.
-> Pas d'appel Gemini réel. 120 tests verts, typecheck propre. **Non déployé** (migration 0008 à
-> appliquer en prod).
+> Pas d'appel Gemini réel. 120 tests verts, typecheck propre. Déployé et poussé avec l'accord de
+> MOH (Worker `f4b38854`).
 
 > **16 novembre 2026 — page d'un grand dossier enrichie.** Demande de MOH : les grands moments,
 > ce qu'il faut savoir absolument, les articles importants. `/grands-dossiers/:id` montre
