@@ -6,6 +6,14 @@
 
 ## Prochaine étape
 
+**Import des fiches Bpifrance (16/11, nuit) : dépôt multiple committé (`69304bd`), PAS déployé.**
+MOH a autorisé l'import (exception notée dans CLAUDE.md). lelab.bpifrance.fr bloque tout
+téléchargement hors navigateur (403 CloudFront, y compris depuis le Worker) : pas de contournement.
+Donc MOH télécharge lui-même les 79 PDF via `fiches-bpifrance.html` (racine du dépôt, non suivi par
+git, liens relevés le 16/11 ; pas de fiche Russie ni Irak), puis les dépose tous d'un coup (Sources,
+« Déposer des fiches risque (PDF) » : une à une, pause 4 s, une minute d'attente sur 429/503).
+À faire : déployer (accord de MOH), puis suivre le premier lot et juger l'extraction.
+
 **Fiches de risque pays (16/11, nuit, fin) : déployées et poussées** (Worker `9cd604f4`, avec
 l'accord de MOH ; table `risques_pays` en prod, `/sources` et `/grands-dossiers/f-ukraine` 200,
 `/api/risques` 401 sans session, bundle servi avec « Déposer une fiche risque »). Premier usage : déposer la fiche Bpifrance de
