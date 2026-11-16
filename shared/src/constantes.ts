@@ -39,6 +39,33 @@ export const TYPES_SOURCE = ['media', 'think-tank', 'institution', 'revue'] as c
 export const STATUTS_PIECE = ['idee', 'plan', 'redaction', 'publie'] as const;
 export type StatutPiece = (typeof STATUTS_PIECE)[number];
 
+/** Sorties de l'IA qu'on peut juger utiles ou inutiles (pour régler les prompts sur des preuves). */
+export const TYPES_AVIS = ['briefing', 'atelier', 'essentiel', 'fond', 'precedents', 'hebdo'] as const;
+export type TypeAvis = (typeof TYPES_AVIS)[number];
+export const LIBELLES_TYPES_AVIS: Record<TypeAvis, string> = {
+  briefing: 'Briefing',
+  atelier: 'Atelier',
+  essentiel: 'L’essentiel',
+  fond: 'Le fond',
+  precedents: 'Ça rappelle…',
+  hebdo: 'La semaine',
+};
+export const MOTIFS_UTILE = ['angle-neuf', 'signal-faible', 'fait-reviser', 'bien-source'] as const;
+export const MOTIFS_INUTILE = ['generique', 'deja-su', 'faux', 'mal-source', 'trop-long', 'hors-sujet'] as const;
+export type MotifAvis = (typeof MOTIFS_UTILE)[number] | (typeof MOTIFS_INUTILE)[number];
+export const LIBELLES_MOTIFS: Record<MotifAvis, string> = {
+  'angle-neuf': 'Angle neuf',
+  'signal-faible': 'Signal faible repéré',
+  'fait-reviser': 'M’a fait réviser',
+  'bien-source': 'Bien sourcé',
+  generique: 'Générique',
+  'deja-su': 'Déjà su',
+  faux: 'Faux',
+  'mal-source': 'Mal sourcé',
+  'trop-long': 'Trop long',
+  'hors-sujet': 'Hors sujet',
+};
+
 export const ACTIONS_ATELIER = ['plan', 'contradiction', 'angles', 'angles-morts', 'oublis', 'precedents'] as const;
 export type ActionAtelier = (typeof ACTIONS_ATELIER)[number];
 

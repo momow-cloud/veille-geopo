@@ -11,6 +11,7 @@ import { useTraduits } from '@/lib/traduction';
 import { api } from '@/services/api';
 import type { Article, DetailSujet, Precedents, SujetLie } from '@/services/types';
 import { signalerErreur } from '@/stores';
+import { AvisIa, cleAvis } from './AvisIa';
 import { Markdown } from './ui';
 
 /** Touche `h` du terminal : demande « Ça rappelle… » pour le sujet affiché à droite. */
@@ -283,6 +284,7 @@ function CaRappelle({ id }: { id: string }) {
               <RotateCw size={11} /> Refaire
             </button>
           </p>
+          <AvisIa type="precedents" cle={cleAvis('precedents', id, precedents.creeLe)} detail={id} modele={precedents.modele} contenu={precedents.contenu} />
         </>
       ) : (
         precedents !== 'chargement' && (

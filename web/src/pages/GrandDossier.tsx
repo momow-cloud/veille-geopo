@@ -16,6 +16,7 @@ import { lienArchive } from '@veille/shared/constantes';
 import { Bookmark, Check, Compass, Crosshair, Flame, History, Landmark, Library, Lock, Pencil, Plus, RotateCw, Sparkles, Star, Trash2 } from 'lucide-react';
 import { useMemo, useState, type ReactNode } from 'react';
 import { Link, useLocation } from 'wouter';
+import { AvisIa, cleAvis } from '@/components/AvisIa';
 import { SuiviSujet, titreLigne } from '@/components/Sujet';
 import { EnTete, Erreur, EtatVide, Feuille, Markdown, Squelettes } from '@/components/ui';
 import { useRaccourcis } from '@/lib/clavier';
@@ -155,6 +156,7 @@ export function GrandDossier({ id }: { id: string }) {
                   <RotateCw size={11} /> Refaire
                 </button>
               </p>
+              <AvisIa type="essentiel" cle={cleAvis('essentiel', id, fiche.creeLe)} detail={id} modele={fiche.modele} contenu={fiche.contenu} />
             </>
           ) : page.chargement ? (
             <Squelettes nombre={1} />
@@ -187,6 +189,7 @@ export function GrandDossier({ id }: { id: string }) {
                   <RotateCw size={11} /> Refaire
                 </button>
               </p>
+              <AvisIa type="fond" cle={cleAvis('fond', id, fond.creeLe)} detail={id} modele={fond.modele} contenu={fond.contenu} />
             </>
           ) : page.chargement ? (
             <Squelettes nombre={1} />

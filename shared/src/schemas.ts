@@ -4,7 +4,7 @@
  */
 import { z } from 'zod';
 import { FRONTS } from './catalogue.ts';
-import { ACTIONS_ATELIER, REGIONS, STATUTS_PIECE, THEMES, TYPES_SOURCE } from './constantes.ts';
+import { ACTIONS_ATELIER, MOTIFS_INUTILE, MOTIFS_UTILE, REGIONS, STATUTS_PIECE, THEMES, TYPES_AVIS, TYPES_SOURCE } from './constantes.ts';
 
 export * from './constantes.ts';
 
@@ -160,3 +160,20 @@ export const jalonsEntrantSchema = z.object({
     .default([]),
 });
 export type JalonsEntrant = z.infer<typeof jalonsEntrantSchema>;
+
+/**
+ * Avis sur une sortie de l'IA. `cle` désigne une version précise (une fiche refaite est un autre
+ * avis) ; `contenu` en garde une copie, car les fiches en cache sont écrasées quand on les refait.
+ */
+export const avisSchema = z.object({
+  cle: z.string().min(3).max(200).regex(/^[a-z]+:[\w:.\-]+$/),
+  type: z.enum(TYPES_AVIS),
+  /** Action de l'atelier, grand dossier, sujet, date… : de quoi regrouper. */
+  detail: z.string().max(120).default(''),
+  verdict: z.union([z.literal(1), z.literal(-1)]),
+  motifs: z.array(z.enum([...MOTIFS_UTILE, ...MOTIFS_INUTILE])).max(6).default([]),
+  commentaire: z.string().max(1000).default(''),
+  modele: z.string().max(80).default(''),
+  contenu: z.string().max(40_000).default(''),
+});
+export type AvisEntrant = z.infer<typeof avisSchema>;

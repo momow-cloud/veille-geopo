@@ -351,6 +351,8 @@ L'IA ne rédige pas à ta place. L'export Markdown (copier ou télécharger) ajo
 
 **Rythme de publication** : passe une analyse au statut **Publié** et l'outil note le jour (modifiable) ; ajoute le lien de la version en ligne. En tête de l'atelier, le bandeau « Rythme » montre les douze dernières semaines (une case par semaine, pleine si tu as publié), la série de semaines tenues, la dernière publication, le total sur 30 jours et, si rien n'est sorti cette semaine, l'analyse la plus avancée à finir. Objectif : une analyse par semaine.
 
+**Utile ? 👍 / 👎** : sous chaque sortie de l'IA (briefing, réponse de l'atelier, « L'essentiel », « Le fond », « Ça rappelle… », lecture de la semaine), un pouce, puis un motif (générique, déjà su, faux, mal sourcé, trop long, hors sujet ; ou angle neuf, signal faible, m'a fait réviser, bien sourcé) et un mot si tu veux. Un second appui sur le même pouce retire l'avis. Le bilan est en bas de l'écran **Sources** : avis par type de sortie, motifs les plus cités, et les derniers avis négatifs « à corriger d'abord ». Chaque avis garde une copie de la sortie jugée (dans l'export JSON) : c'est la matière pour régler `shared/src/prompts.ts` sur des preuves.
+
 **Sources** : la pastille verte signale une source en forme, l'orange une source sans article depuis 7 jours, la rouge une source en panne (avec le message d'erreur). La page offre aussi l'export JSON de toutes tes notes et analyses, à faire de temps en temps comme sauvegarde.
 
 ---

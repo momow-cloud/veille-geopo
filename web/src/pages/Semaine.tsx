@@ -6,6 +6,7 @@
 import { ArrowRight, CalendarRange, Lightbulb, Loader2, RefreshCw } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useLocation } from 'wouter';
+import { AvisIa, cleAvis } from '@/components/AvisIa';
 import { EnTete, Erreur, EtatVide, Markdown, Squelettes } from '@/components/ui';
 import { depuis } from '@/lib/dates';
 import { useRaccourcis } from '@/lib/clavier';
@@ -114,6 +115,13 @@ export function Semaine({ semaine }: { semaine?: string | undefined }) {
             <p className="mt-10 border-t border-trait pt-4 text-xs text-encre-3">
               Écrite par {lecture.modele} à partir de titres et chapôs. Vérifie à la source avant de citer.
             </p>
+            <AvisIa
+              type="hebdo"
+              cle={cleAvis('hebdo', lecture.semaine, lecture.creeLe)}
+              detail={lecture.semaine}
+              modele={lecture.modele}
+              contenu={`${lecture.contenu}\n\n## Angles\n${lecture.angles.map((a) => `- ${a.titre} : ${a.these} (contre-pied : ${a.contrePied})`).join('\n')}`}
+            />
           </article>
 
           <aside aria-labelledby="titre-angles" className="space-y-3">

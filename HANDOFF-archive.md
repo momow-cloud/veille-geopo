@@ -1,5 +1,21 @@
 # HANDOFF — archive du journal
 
+> **16 novembre 2026 (soir) — onglet Carte : les grands dossiers sur un globe.** MOH a vu un
+> globe dans une vidéo X (site d'emploi « Piston ») et le voulait dans le terminal. Site
+> introuvable, donc REA (morluto/rea, MCP de rétro-ingénierie) n'a pas pu l'inspecter ; d'après
+> l'image : MapLibre GL en projection globe. Ajouté : `maplibre-gl` **6.16.0** (chargé à la
+> demande, ~296 ko gzip ; worker copié par Vite via `?url` + `setWorkerUrl`, sinon il est
+> introuvable une fois construit), fond **Natural Earth 1:110m** dans `web/public/pays-110m.geojson`
+> (54 ko gzip, refait par `web/scripts/pays.ts`), `shared/src/geo.ts` (théâtre, centre, zoom de
+> chaque grand dossier ; `acceleration()` = 24 h / moyenne quotidienne 7 j), `jours` (1…30) sur
+> `POST /catalogue/comptes`. Écran `/carte` (`g m`, palette, aide, tuile de l'accueil) : teinte =
+> volume 7 j, pastille = 24 h, liseré = accélération ≥ 1,5 ; `j`/`k`, `Entrée` chronologie,
+> `a` articles, `0` monde. Skills design installés dans `.claude/skills/` (lus avant) :
+> emil-design-eng, review-animations, break-ui (Emil Kowalski), web-design-guidelines (Vercel),
+> impeccable (son lanceur télécharge un binaire au 1er usage : jamais lancé). 130 tests verts,
+> typecheck propre ; vérifié en local (terminal sombre et clair, mobile clair, `Entrée`). Local
+> sans articles depuis le 14/11 : pastilles à 0. Déployé ensuite : Worker `d89647bf`.
+
 > **16 novembre 2026 (nuit, suite) — « Le fond » des grands dossiers.** MOH n'a pas le temps
 > d'écrire ses dossiers ; il veut que l'outil comprenne lui-même, à partir de Diploweb et des
 > analyses, les acteurs, les enjeux et l'histoire, avec des **N.B. historiques** sur chaque grand

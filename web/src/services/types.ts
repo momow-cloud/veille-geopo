@@ -211,3 +211,19 @@ export interface LectureHebdo {
   nbArticles: number;
   creeLe: string;
 }
+
+export interface Avis {
+  cle: string;
+  type: string;
+  detail: string;
+  verdict: 1 | -1;
+  motifs: string[];
+  commentaire: string;
+  modele: string;
+  majLe: string;
+}
+
+export interface BilanAvis {
+  types: { type: string; utiles: number; inutiles: number; motifs: { motif: string; n: number }[] }[];
+  derniersInutiles: Avis[];
+}

@@ -15,7 +15,13 @@ de MOH ; table `hebdos` en prod, `/semaine` 200, `GET`/`POST /api/hebdo` 401 san
 servi avec « Angles à écrire »). À faire en prod :
 « Faire la lecture » une première fois et juger avec MOH (fils transversaux vraiment transversaux ?
 angles contestables et non génériques ?), régler `promptHebdo`. Rafraîchir le connecteur `veille`
-pour `lire_semaine`. Ensuite : utile / inutile sur les sorties IA (point 3).
+pour `lire_semaine`.
+
+**Avis utile / inutile sur les sorties IA (16/11, soir) : en local seulement, pas déployé.**
+Migration **0012** (table `avis`) à appliquer en prod (`npm run deployer`, avec l'accord de MOH).
+Ensuite, MOH donne des avis au fil de l'eau ; **dès une dizaine d'avis négatifs**, relire le bilan
+(Sources, ou `SELECT type, detail, motifs, commentaire, contenu FROM avis WHERE verdict < 0` en
+`--remote`) et corriger `shared/src/prompts.ts` sur ces preuves.
 
 **Onglet Carte (16/11, soir) : déployé** (Worker `d89647bf`, avec l'accord de MOH ; `main` pas
 encore poussée). Vérifié par curl : `/carte` 200, `/pays-110m.geojson` 200, worker MapLibre servi
@@ -101,7 +107,7 @@ Hors du dossier `worker`, les commandes wrangler demandent `--name veille-geopo`
 - **MCP branché** dans Claude Desktop (connecteur `veille`, URL `/mcp/<jeton>`), appel réel OK.
   `MCP_TOKEN` régénéré par Claude sans affichage, copié dans le presse-papiers de MOH.
 - Prod : 1re collecte 854 articles (40 sources, 0 échec), 1er briefing réel OK
-  (`gemini-3.6-flash`, 350 articles, 0 dossier ; celui du 15/11 est passé en `gemini-3.8-flash`). 138 tests verts au 16/11 (soir), typecheck propre.
+  (`gemini-3.6-flash`, 350 articles, 0 dossier ; celui du 15/11 est passé en `gemini-3.8-flash`). 139 tests verts au 16/11 (soir), typecheck propre.
 - **Sujets en production** (migration 0002 appliquée, Worker redéployé) : 84 sujets à plusieurs
   articles au 14/11 au soir, 60 premiers apports écrits par Gemini (18 « rien de neuf »,
   4 fusions FR/EN). Correctifs du 14/11 (nuit, suite) en prod via la collecte. 85 tests
@@ -111,6 +117,16 @@ Hors du dossier `worker`, les commandes wrangler demandent `--name veille-geopo`
   et l'API GitHub en `curl --resolve api.github.com:443:<ip>` avec `gh auth token` (gh seul échoue).
 
 ## Journal
+
+> **16 novembre 2026 (soir, avis) — utile / inutile sur les sorties de l'IA.** Fin du point 3 de
+> la boucle. Composant `AvisIa` (👍 / 👎, motifs selon le verdict, commentaire ; second appui = retrait)
+> sous le briefing, les réponses de l'atelier, « L'essentiel », « Le fond », « Ça rappelle… » et la
+> lecture de la semaine. Clé = type + objet + **version** (`creeLe`), car les fiches en cache sont
+> écrasées quand on les refait ; l'avis garde une **copie du contenu** jugé (envoyée au 1er avis ou au
+> changement de verdict). Migration **0012** (`avis`), routes `GET/PUT /avis`, `DELETE /avis/:cle`,
+> `GET /avis/bilan` ; bilan en bas de Sources (par type, motifs, « À corriger d'abord ») ; avis dans
+> l'export JSON (`avisIa`). 139 tests verts, typecheck propre ; vérifié en local (briefing d'essai
+> inséré puis retiré) : avis + motif + commentaire, relu au rechargement, bilan sur mobile sombre.
 
 > **16 novembre 2026 (soir, fin) — lecture de la semaine.** Suite de la boucle de publication.
 > Écran `/semaine` (`g l`, palette, colonne de gauche, accueil, lien depuis le bandeau « Rythme »
@@ -133,22 +149,6 @@ Hors du dossier `worker`, les commandes wrangler demandent `--name veille-geopo`
 > avancée) ; dans une pièce publiée, champs « Publiée le » et « Lien » ; lien ↗ sur la carte.
 > 134 tests verts, typecheck propre ; vérifié en local (instance d'essai :8789, phrase générée,
 > pièces [ESSAI] supprimées) : grand écran sombre, mobile clair. Déployé : Worker `cb698dbd`.
-
-> **16 novembre 2026 (soir) — onglet Carte : les grands dossiers sur un globe.** MOH a vu un
-> globe dans une vidéo X (site d'emploi « Piston ») et le voulait dans le terminal. Site
-> introuvable, donc REA (morluto/rea, MCP de rétro-ingénierie) n'a pas pu l'inspecter ; d'après
-> l'image : MapLibre GL en projection globe. Ajouté : `maplibre-gl` **6.16.0** (chargé à la
-> demande, ~296 ko gzip ; worker copié par Vite via `?url` + `setWorkerUrl`, sinon il est
-> introuvable une fois construit), fond **Natural Earth 1:110m** dans `web/public/pays-110m.geojson`
-> (54 ko gzip, refait par `web/scripts/pays.ts`), `shared/src/geo.ts` (théâtre, centre, zoom de
-> chaque grand dossier ; `acceleration()` = 24 h / moyenne quotidienne 7 j), `jours` (1…30) sur
-> `POST /catalogue/comptes`. Écran `/carte` (`g m`, palette, aide, tuile de l'accueil) : teinte =
-> volume 7 j, pastille = 24 h, liseré = accélération ≥ 1,5 ; `j`/`k`, `Entrée` chronologie,
-> `a` articles, `0` monde. Skills design installés dans `.claude/skills/` (lus avant) :
-> emil-design-eng, review-animations, break-ui (Emil Kowalski), web-design-guidelines (Vercel),
-> impeccable (son lanceur télécharge un binaire au 1er usage : jamais lancé). 130 tests verts,
-> typecheck propre ; vérifié en local (terminal sombre et clair, mobile clair, `Entrée`). Local
-> sans articles depuis le 14/11 : pastilles à 0. Déployé ensuite : Worker `d89647bf`.
 
 ## Décisions (et pourquoi)
 

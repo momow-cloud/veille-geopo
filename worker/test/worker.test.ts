@@ -758,6 +758,38 @@ describe('chronologie des grands dossiers et précédents', () => {
     expect((await api('/pieces')).corps.pieces).toHaveLength(2);
   });
 
+  it('avis sur les sorties de l’IA : enregistrés par version, bilan, suppression, export', async () => {
+    const cle = 'essentiel:f-ukraine:2026-11-16T08:00:00.000Z';
+    expect((await api(`/avis?cles=${encodeURIComponent(cle)}`)).corps.avis).toEqual({});
+    const premier = await api('/avis', json('PUT', { cle, type: 'essentiel', detail: 'f-ukraine', verdict: -1, motifs: ['generique', 'generique'], modele: 'gemini-x', contenu: '## Où on en est' }));
+    expect(premier.statut).toBe(200);
+    expect(premier.corps.avis).toMatchObject({ cle, verdict: -1, motifs: ['generique'] });
+    // Ajouter un commentaire sans renvoyer le contenu ne l'efface pas.
+    await api('/avis', json('PUT', { cle, type: 'essentiel', detail: 'f-ukraine', verdict: -1, motifs: ['generique', 'deja-su'], commentaire: ' Rien que je ne sache. ' }));
+    await api('/avis', json('PUT', { cle: 'atelier:12', type: 'atelier', detail: 'contradiction', verdict: 1, motifs: ['fait-reviser'] }));
+
+    const lus = (await api(`/avis?cles=${encodeURIComponent(cle)},atelier:12,inconnu:1`)).corps.avis;
+    expect(Object.keys(lus).sort()).toEqual(['atelier:12', cle]);
+    expect(lus[cle]).toMatchObject({ commentaire: 'Rien que je ne sache.', motifs: ['generique', 'deja-su'] });
+
+    const bilan = (await api('/avis/bilan')).corps;
+    expect(bilan.types).toEqual(
+      expect.arrayContaining([
+        { type: 'essentiel', utiles: 0, inutiles: 1, motifs: [{ motif: 'generique', n: 1 }, { motif: 'deja-su', n: 1 }] },
+        { type: 'atelier', utiles: 1, inutiles: 0, motifs: [{ motif: 'fait-reviser', n: 1 }] },
+      ]),
+    );
+    expect(bilan.derniersInutiles.map((a: any) => a.cle)).toEqual([cle]);
+    const exporte = (await api('/export')).corps;
+    expect(exporte.avisIa.find((a: any) => a.cle === cle).contenu).toBe('## Où on en est');
+
+    expect((await api('/avis', json('PUT', { cle: 'pas une clé', type: 'essentiel', verdict: 1 }))).statut).toBe(400);
+    expect((await api('/avis', json('PUT', { cle: 'x:1', type: 'inconnu', verdict: 1 }))).statut).toBe(400);
+    expect((await api('/avis', json('PUT', { cle: 'x:1', type: 'briefing', verdict: 0 }))).statut).toBe(400);
+    expect((await api(`/avis/${encodeURIComponent(cle)}`, { method: 'DELETE' })).statut).toBe(200);
+    expect((await api(`/avis/${encodeURIComponent(cle)}`, { method: 'DELETE' })).statut).toBe(404);
+  });
+
   it('rattache un sujet à ses grands dossiers et met ses précédents en cache', async () => {
     const a = await article('https://rfi.fr/kyiv', { titre: 'Frappes massives sur Kyiv', resume: 'Le réseau électrique visé.' });
     const b = await article('https://bbc.co.uk/kyiv', { sourceId: 'bbc', titre: 'Kyiv hit by drones', publieLe: ilYa(0.5) });

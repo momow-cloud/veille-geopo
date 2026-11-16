@@ -1,5 +1,6 @@
 import { ChevronLeft, ChevronRight, FileText } from 'lucide-react';
 import { Link } from 'wouter';
+import { AvisIa, cleAvis } from '@/components/AvisIa';
 import { EnTete, Erreur, EtatVide, Markdown, Squelettes } from '@/components/ui';
 import { depuis, libelleDate } from '@/lib/dates';
 import { useChargement } from '@/lib/hooks';
@@ -58,6 +59,9 @@ export function Briefing({ date }: { date?: string | undefined }) {
       ) : (
         <article className="pt-2 pb-6">
           <Markdown source={briefing.contenu} />
+          <div className="mt-8">
+            <AvisIa type="briefing" cle={cleAvis('briefing', briefing.date, briefing.creeLe)} detail={briefing.date} modele={briefing.modele} contenu={briefing.contenu} />
+          </div>
           <p className="mt-10 border-t border-trait pt-4 text-xs text-encre-3">
             Rédigé par {briefing.modele} à partir de titres et chapôs. Vérifie à la source avant de citer.
           </p>

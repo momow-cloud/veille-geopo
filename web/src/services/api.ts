@@ -1,8 +1,8 @@
 /**
  * Tous les appels réseau de l'app passent par ici. Un écran n'appelle jamais fetch.
  */
-import type { ActionAtelier, DossierSaisi, JalonEntrant, NoteEntrante, PieceEntrante } from '@veille/shared';
-import type { Article, Briefing, DetailPiece, DetailSujet, Dossier, Essentiel, Jalon, LectureHebdo, Note, PageGrandDossier, PageArticles, Piece, Precedents, SortieIa, Source, Traduction } from './types';
+import type { ActionAtelier, AvisEntrant, DossierSaisi, JalonEntrant, NoteEntrante, PieceEntrante } from '@veille/shared';
+import type { Article, Avis, BilanAvis, Briefing, DetailPiece, DetailSujet, Dossier, Essentiel, Jalon, LectureHebdo, Note, PageGrandDossier, PageArticles, Piece, Precedents, SortieIa, Source, Traduction } from './types';
 
 export interface EtatGeneral {
   maintenant: string;
@@ -103,6 +103,11 @@ export const api = {
   genererEssentiel: (front: string) => appel<{ essentiel: Essentiel }>(`/fronts/${front}/essentiel`, envoyer('POST')),
   /** Fiche « Le fond » : acteurs, enjeux, N.B. historiques (remplace la précédente). */
   genererFond: (front: string) => appel<{ fond: Essentiel }>(`/fronts/${front}/fond`, envoyer('POST')),
+  /** Avis utile / inutile déjà donnés sur ces sorties de l'IA. */
+  avis: (cles: string[]) => appel<{ avis: Record<string, Avis> }>(`/avis?cles=${cles.map(encodeURIComponent).join(',')}`),
+  donnerAvis: (a: Partial<AvisEntrant> & Pick<AvisEntrant, 'cle' | 'type' | 'verdict'>) => appel<{ avis: Avis }>('/avis', envoyer('PUT', a)),
+  retirerAvis: (cle: string) => appel(`/avis/${encodeURIComponent(cle)}`, envoyer('DELETE')),
+  bilanAvis: () => appel<BilanAvis>('/avis/bilan'),
   /** Lecture de la semaine (la semaine en cours si `semaine` est absent) et semaines déjà lues. */
   hebdo: (semaine?: string) =>
     appel<{ courante: string; lecture: LectureHebdo | null; semaines: string[] }>(`/hebdo${semaine ? `?semaine=${encodeURIComponent(semaine)}` : ''}`),

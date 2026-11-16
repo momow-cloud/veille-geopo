@@ -180,12 +180,13 @@ export async function etatGeneral(db: D1Database, aujourdhui: string): Promise<E
 
 /** Sauvegarde complète de ce que l'utilisateur a écrit (pas des articles). */
 export async function exporter(db: D1Database) {
-  const [dossiers, notes, pieces, ia, favoris] = await db.batch([
+  const [dossiers, notes, pieces, ia, favoris, avis] = await db.batch([
     db.prepare('SELECT * FROM dossiers'),
     db.prepare('SELECT * FROM notes'),
     db.prepare('SELECT * FROM pieces'),
     db.prepare('SELECT * FROM pieces_ia'),
     db.prepare('SELECT id, url, titre, source_id, publie_le FROM articles WHERE favori = 1'),
+    db.prepare('SELECT * FROM avis ORDER BY maj_le DESC'),
   ]);
   return {
     exporteLe: new Date().toISOString(),
@@ -194,5 +195,6 @@ export async function exporter(db: D1Database) {
     pieces: pieces?.results ?? [],
     piecesIa: ia?.results ?? [],
     favoris: favoris?.results ?? [],
+    avisIa: avis?.results ?? [],
   };
 }

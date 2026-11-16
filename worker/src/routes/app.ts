@@ -3,6 +3,7 @@ import { Hono, type Context } from 'hono';
 import type { z } from 'zod';
 import {
   ACTIONS_ATELIER,
+  avisSchema,
   appelerGemini,
   dateParis,
   dossierSchema,
@@ -34,6 +35,7 @@ import * as atelier from '../db/atelier.ts';
 import { datesBriefings, etatGeneral, exporter, lireBriefing, listerSources } from '../db/lecture.ts';
 import * as jalons from '../db/jalons.ts';
 import * as hebdo from '../db/hebdo.ts';
+import * as avis from '../db/avis.ts';
 import { enregistrerTraductions, preparerTraductions } from '../db/traductions.ts';
 import type { Contexte } from '../env.ts';
 
@@ -451,6 +453,25 @@ app.post('/traductions', async (c) => {
     return c.json({ erreur: message }, 502);
   }
 });
+
+// ── Avis sur les sorties de l'IA ──────────────────────────────────────
+
+app.get('/avis', async (c) => {
+  const cles = (liste(c.req.query('cles')) ?? []).slice(0, 40);
+  return c.json({ avis: await avis.lireAvis(c.env.DB, cles) });
+});
+
+app.get('/avis/bilan', async (c) => c.json(await avis.bilanAvis(c.env.DB)));
+
+app.put('/avis', async (c) => {
+  const a = await corpsValide(c, avisSchema);
+  if (a instanceof Response) return a;
+  return c.json({ avis: await avis.enregistrerAvis(c.env.DB, a) });
+});
+
+app.delete('/avis/:cle', async (c) =>
+  (await avis.supprimerAvis(c.env.DB, c.req.param('cle'))) ? c.json({ ok: true }) : c.json({ erreur: 'avis introuvable' }, 404),
+);
 
 // ── Sources, briefings, export ────────────────────────────────────────
 

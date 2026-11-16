@@ -3,6 +3,7 @@ import { ACTIONS_ATELIER, LIBELLES_ACTIONS, STATUTS_PIECE, lienArchive, type Act
 import { Archive, Check, ClipboardCopy, Download, ExternalLink, Loader2, Lock, PenLine, Plus, Sparkles, Trash2, X } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useLocation } from 'wouter';
+import { AvisIa, cleAvis } from '@/components/AvisIa';
 import { FeuilleNote } from '@/components/articles';
 import { EnTete, Erreur, EtatVide, Feuille, IndicateurEnregistrement, Markdown, Squelettes } from '@/components/ui';
 import { cleDuJour, depuis } from '@/lib/dates';
@@ -490,6 +491,7 @@ function SortieCarte({ sortie, ouverte }: { sortie: SortieIa; ouverte: boolean }
       <div className="border-t border-trait px-4 pt-3 pb-4">
         <Markdown source={sortie.contenu} className="text-[0.95rem]" />
         <p className="mt-3 text-[0.7rem] text-encre-3">{sortie.modele}</p>
+        <AvisIa type="atelier" cle={cleAvis('atelier', sortie.id)} detail={sortie.action} modele={sortie.modele} contenu={sortie.contenu} />
       </div>
     </details>
   );
