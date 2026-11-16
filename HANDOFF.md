@@ -6,7 +6,8 @@
 
 ## Prochaine étape
 
-**Raccourcis clavier retirés (16/11, nuit) : commité, pas déployé.** Déployer avec l'accord de MOH.
+**Raccourcis clavier retirés (16/11, nuit) : déployé et poussé** (Worker `e95a6fbe`, avec l'accord
+de MOH ; `/` et `/carte` 200, API 401 sans session, bundle sans palette, « Monde entier » servi).
 
 **Création d'un dossier pas à pas (16/11, nuit) : déployée et poussée** (Worker `5d0a3b08`, avec
 l'accord de MOH ; `/dossiers` 200, API 401 sans session, bundle servi avec « Nouveau dossier, pas à
@@ -108,7 +109,7 @@ Hors du dossier `worker`, les commandes wrangler demandent `--name veille-geopo`
 
 - **En ligne : https://veille-geopo.moh-geopo.workers.dev** (sous-domaine `moh-geopo` du compte
   Cloudflare). D1 `veille` (WEUR, id dans `worker/wrangler.jsonc`), migrations 0001 à 0006
-  appliquées. Worker `5d0a3b08` (16/11 nuit, création pas à pas), migrations jusqu'à 0012, `main` poussée. **0 dossier, 0 note** au 15/11 au soir.
+  appliquées. Worker `e95a6fbe` (16/11 nuit, raccourcis retirés), migrations jusqu'à 0012, `main` poussée. **0 dossier, 0 note** au 15/11 au soir.
 - Dépôt privé **momow-cloud/veille-geopo** (compte `gh` : momow-cloud), `main` poussée.
 - Secrets Worker : `APP_PASSPHRASE`, `SESSION_SECRET`, `INGEST_TOKEN`, `MCP_TOKEN`. `GEMINI_API_KEY`. Secrets
   GitHub : `VEILLE_API_URL`, `VEILLE_INGEST_TOKEN`, `GEMINI_API_KEY`. `SESSION_SECRET` et `INGEST_TOKEN` générés par Claude sans affichage :
@@ -135,7 +136,7 @@ Hors du dossier `worker`, les commandes wrangler demandent `--name veille-geopo`
 > `lib/clavier.ts` ne garde que `useGrandEcran` et `scoreFlou`. Carte : bouton « Monde entier » à la place
 > de `0` / Échap. Échap ferme toujours une fenêtre. README, CLAUDE.md et la mémoire mis à jour (ne pas en
 > rajouter). 140 tests verts (4 tests de raccourcis retirés), typecheck propre ; vérifié en local (fil,
-> carte, accueil, grand écran sombre ; ⌘K et `g d` ne font plus rien). **Pas déployé.**
+> carte, accueil, grand écran sombre ; ⌘K et `g d` ne font plus rien). Déployé : Worker `e95a6fbe`.
 
 > **16 novembre 2026 (nuit, suite) — création d'un dossier pas à pas.** MOH : « continue à améliorer
 > le site ». Le blocage reste 0 dossier : on allège la création dans le site, sans IA. Feuille en
