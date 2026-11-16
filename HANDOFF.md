@@ -6,12 +6,16 @@
 
 ## Prochaine étape
 
-**Rattrapage des chronologies fin 2024 – octobre 2026 (16/11, nuit) : committé (`d742966`), PAS
-déployé ni poussé** (attend l'accord de MOH). Ordre : `npm run deployer` (migration 0014 : colonne
-`jalons.lien`), pousser `main`, puis Actions > **Chronologies** > Run workflow (remplit tous les
-historiques puis rattrape les 11 dossiers, un par appel). Lire « Rattrapage f-… : N titres » et la
-liste des jalons dans les logs ; regarder « presse · à vérifier » et « Lire la source » sur la page
-de l'Ukraine (mobile et grand écran, clair et sombre : pas encore vu dans le navigateur).
+**Rattrapage des chronologies (16/11, nuit) : en prod** (Worker `14a45575`, migration 0014, `main`
+poussée, accord de MOH). Workflow « Chronologies » lancé : historiques de mémoire des 11 dossiers
+(149 jalons) ; rattrapage presse de 9 dossiers (109 jalons, 9 à 14 chacun ; 330 à 740 titres par
+dossier). **Restent Corée du Nord et Birmanie** : la collecte les fera (un par passage). Vu en prod
+(grand écran sombre) : « presse · à vérifier », « Lire la source » (lien news.google.com). Pas vu en
+mobile ni en clair. **Quota Gemini** : la limite gratuite est de **20 requêtes/jour par modèle flash**
+(429 vu sur 3.8 et 3.6-flash à 22 h 40 UTC, retour vers 8 h UTC) : le briefing de 5 h 20 UTC du 17/11
+risque de partir en flash-lite ; le vérifier. 2 réponses illisibles de flash-lite (JSON cassé),
+réessayées avec succès. À faire avec MOH : relire les jalons « presse » de l'Ukraine (Poutine
+« la guerre touche à sa fin » le 09/05/2026 ? recul russe de mai 2026 ?).
 
 **Chronologies remplies automatiquement (16/11, nuit) : en prod** (Worker `cc584f91`, `main`
 poussée, accord de MOH). Collecte lancée à la main, vue dans les logs : passage du jour 4 jalons
