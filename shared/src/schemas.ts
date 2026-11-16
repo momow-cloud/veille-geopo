@@ -161,6 +161,23 @@ export const jalonsEntrantSchema = z.object({
 });
 export type JalonsEntrant = z.infer<typeof jalonsEntrantSchema>;
 
+/** Historique d'un grand dossier proposé de mémoire par Gemini (collecteur) : tout « à vérifier ». */
+export const histoireEntranteSchema = z.object({
+  front: z.string().min(1).max(40),
+  jalons: z
+    .array(
+      z.object({
+        date: dateJalonSchema,
+        texte: z.string().min(3).max(300),
+        portee: z.string().max(300).default(''),
+        majeur: z.boolean().default(false),
+      }),
+    )
+    .max(30)
+    .default([]),
+});
+export type HistoireEntrante = z.infer<typeof histoireEntranteSchema>;
+
 /**
  * Avis sur une sortie de l'IA. `cle` désigne une version précise (une fiche refaite est un autre
  * avis) ; `contenu` en garde une copie, car les fiches en cache sont écrasées quand on les refait.

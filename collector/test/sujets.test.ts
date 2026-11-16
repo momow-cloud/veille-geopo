@@ -118,10 +118,11 @@ describe('jalons des grands dossiers', async () => {
   const { debutFenetre, planifierJalons, raisonDeSauterJalons } = await import('../src/jalons.ts');
   const vide = { dernierPassage: null, recents: {}, dejaJalonnes: [] };
 
-  it('passe une fois par jour et relit au plus 96 h', () => {
+  it("passe deux fois par jour et relit au plus 96 h", () => {
     const maintenant = new Date('2026-11-15T12:00:00Z');
     expect(raisonDeSauterJalons(null, maintenant)).toBeNull();
     expect(raisonDeSauterJalons('2026-11-15T02:00:00Z', maintenant)).toMatch(/10 h/);
+    expect(raisonDeSauterJalons('2026-11-15T00:30:00Z', maintenant)).toBeNull();
     expect(raisonDeSauterJalons('2026-11-14T12:00:00Z', maintenant)).toBeNull();
     expect(debutFenetre('2026-11-14T12:00:00Z', maintenant)).toBe('2026-11-14T12:00:00Z');
     expect(debutFenetre('2026-11-01T00:00:00Z', maintenant)).toBe('2026-11-11T12:00:00.000Z');

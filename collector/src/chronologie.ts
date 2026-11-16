@@ -1,14 +1,26 @@
 /**
- * Chronologie des grands dossiers : une fois par jour, Gemini repère parmi les sujets récents
- * ceux qui marquent un tournant, et le Worker les enregistre comme jalons.
+ * Chronologie des grands dossiers, en deux temps :
+ *  1. l'historique : pour les grands dossiers qui n'en ont pas encore, Gemini propose de mémoire
+ *     les jalons antérieurs (marqués « à vérifier »), HISTOIRES_PAR_PASSAGE dossiers à chaque fois ;
+ *  2. deux fois par jour, Gemini repère parmi les sujets récents ceux qui font date.
  *
  *   npm run jalons                (VEILLE_API_URL, VEILLE_INGEST_TOKEN, GEMINI_API_KEY)
  *   npm run jalons -- --a-sec     → affiche les jalons proposés sans rien enregistrer
  *   npm run jalons -- --forcer    → passe même si le dernier passage date de moins de 20 h
  */
-import { appelerGemini, SECOND_TOUR_COLLECTEUR_MS, derniereErreurJson, lireModeles, lireReponseJalons, promptJalons } from '@veille/shared';
-import { configDepuisEnv, envoyerJalons, lireContexteJalons, lireContexteSujets } from './api.ts';
-import { debutFenetre, HEURES_MAX, planifierJalons, raisonDeSauterJalons } from './jalons.ts';
+import {
+  appelerGemini,
+  SECOND_TOUR_COLLECTEUR_MS,
+  derniereErreurJson,
+  lireModeles,
+  lireReponseJalons,
+  lireReponsePropositions,
+  promptJalons,
+  promptPropositionsJalons,
+} from '@veille/shared';
+import { FRONTS } from '@veille/shared/catalogue';
+import { configDepuisEnv, envoyerHistoire, envoyerJalons, lireContexteJalons, lireContexteSujets } from './api.ts';
+import { debutFenetre, HEURES_MAX, HISTOIRES_PAR_PASSAGE, planifierJalons, raisonDeSauterJalons } from './jalons.ts';
 
 const config = configDepuisEnv();
 const cle = process.env.GEMINI_API_KEY;
@@ -19,6 +31,38 @@ if (!config || !cle) {
 const aSec = process.argv.includes('--a-sec');
 
 const jalons = await lireContexteJalons(config);
+const modeles = lireModeles(process.env.GEMINI_MODELS);
+
+// 1. Historique des grands dossiers qui n'en ont pas (sans attendre qu'on le demande à la main).
+const aRemplir = FRONTS.filter((f) => jalons.sansHistoire?.includes(f.id)).slice(0, HISTOIRES_PAR_PASSAGE);
+if (jalons.sansHistoire?.length) console.log(`Historique à remplir : ${jalons.sansHistoire.length} grand(s) dossier(s), ${aRemplir.length} ce passage-ci.`);
+for (const front of aRemplir) {
+  const prompt = promptPropositionsJalons(front, jalons.recents[front.id] ?? []);
+  try {
+    const { texte, modele } = await appelerGemini({
+      secondTourApresMs: SECOND_TOUR_COLLECTEUR_MS,
+      cle,
+      modeles,
+      systeme: prompt.systeme,
+      message: prompt.message,
+      temperature: 0.2,
+      json: true,
+      maxSortie: 8_192,
+    });
+    const propositions = lireReponsePropositions(texte);
+    if (!propositions) {
+      console.warn(`  ${front.id} : réponse illisible (${texte.length} caractères), reporté. ${derniereErreurJson ?? ''}`);
+      continue;
+    }
+    console.log(`  ${front.id} (${modele}) : ${propositions.length} jalon(s) antérieur(s) proposé(s).`);
+    if (!aSec) await envoyerHistoire(config, { front: front.id, jalons: propositions });
+  } catch (e) {
+    console.warn(`  ${front.id} : historique reporté (Gemini indisponible) : ${(e as Error).message}`);
+    break;
+  }
+}
+
+// 2. Jalons de l'actualité récente.
 const raison = process.argv.includes('--forcer') ? null : raisonDeSauterJalons(jalons.dernierPassage);
 if (raison) {
   console.log(`Pas de passage des jalons : ${raison}.`);
@@ -39,7 +83,7 @@ if (fronts.length) {
     reponse = await appelerGemini({
       secondTourApresMs: SECOND_TOUR_COLLECTEUR_MS,
       cle,
-      modeles: lireModeles(process.env.GEMINI_MODELS),
+      modeles,
       systeme: prompt.systeme,
       message: prompt.message,
       temperature: 0.1,

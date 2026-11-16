@@ -611,7 +611,7 @@ function blocChronologies(chronologies: ChronologieContexte[]): string {
     .join('\n\n');
 }
 
-const CRITERES_JALON = `Un jalon est un tournant qu'on garderait dans une chronologie du dossier relue dans cinq ans : accord, cessez-le-feu ou rupture de négociation ; offensive majeure, prise ou perte d'une ville clé ; sanction, mesure ou décision inédite ; élection, chute ou changement de dirigeant ; premier recours à une arme, à un moyen ou à un acteur ; revirement d'une puissance. Ne sont PAS des jalons : déclarations sans suite, combats et frappes ordinaires, rencontres de routine, menaces, analyses, rumeurs.`;
+const CRITERES_JALON = `Un jalon est un tournant qu'on garderait dans une chronologie du dossier relue dans cinq ans : accord, cessez-le-feu ou rupture de négociation ; offensive majeure, prise ou perte d'une ville clé ; sanction, mesure ou décision inédite ; élection, chute ou changement de dirigeant ; premier recours à une arme, à un moyen ou à un acteur ; revirement d'une puissance ; escalade ou extension du conflit à un nouvel acteur ou un nouveau territoire ; ouverture, reprise ou échec d'une négociation ; sommet ou annonce qui engage une puissance. Ne sont PAS des jalons : déclarations sans suite, combats et frappes ordinaires, rencontres de routine, menaces, analyses, rumeurs.`;
 
 export interface SujetPourJalon {
   id: string;
@@ -675,7 +675,7 @@ ${sujets.join('\n')}`;
 
   const systeme = `Tu tiens la chronologie de grands dossiers géopolitiques pour un analyste confirmé.
 ${CRITERES_JALON}
-Pour chaque dossier, retiens parmi les sujets proposés seulement ceux qui marquent un tournant. Zéro est la réponse la plus fréquente ; deux au plus par dossier. Ne reprends pas un événement déjà présent dans les derniers jalons. Un sujet sans rapport réel avec le dossier (mot-clé trompeur) est ignoré.
+Pour chaque dossier, retiens parmi les sujets proposés ceux qui feront date dans sa chronologie : une étape qu'un analyste voudrait retrouver datée dans trois mois. Zéro est possible un jour calme, mais ne sois pas avare : trois au plus par dossier. Ne reprends pas un événement déjà présent dans les derniers jalons. Un sujet sans rapport réel avec le dossier (mot-clé trompeur) est ignoré.
 Pour chaque jalon :
 - "date" : date de l'événement lui-même au format AAAA-MM-JJ, déduite des articles ;
 - "texte" : le fait, en une phrase factuelle de 160 caractères au plus, sans adjectif de jugement ;

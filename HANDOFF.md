@@ -6,6 +6,14 @@
 
 ## Prochaine étape
 
+**Chronologies remplies automatiquement (16/11, nuit) : committé, PAS déployé ni poussé** (attend
+l'accord de MOH). Il faut les deux : `npm run deployer` (route `/api/ingest/jalons/histoire`) **puis**
+pousser `main` (le collecteur tourne depuis GitHub). Ensuite lancer « Collecte » à la main
+(Actions > Collecte > Run workflow) et lire « Historique à remplir » dans les logs : 2 dossiers par
+passage, les 11 en ~12 h. Puis juger avec MOH les propositions de l'Ukraine (dates justes ?
+« majeur » bien posé ?) et le nombre de jalons « veille » par jour (si trop bavard : remettre
+deux au plus dans `promptJalons`).
+
 **Import Bpifrance par Claude in Chrome (16/11, nuit) : en cours, interrompu par la limite d'usage.**
 Méthode qui marche : onglet lelab (Chrome de MOH) ouvre le site par un clic (`window.open`), les PDF
 passent par `postMessage`, l'onglet du site les dépose un à un (`/api/risques`, lien = URL du PDF).
@@ -163,6 +171,17 @@ Hors du dossier `worker`, les commandes wrangler demandent `--name veille-geopo`
 
 ## Journal
 
+> **16 novembre 2026 (nuit, fin) — chronologies qui se remplissent.** MOH : « la chronologie sert à
+> rien, tu ne la remplis pas ». Prod : 2 jalons en tout (Estonie, Iran, 15/11), aucun historique.
+> Causes : l'historique ne venait que du bouton « Proposer les jalons antérieurs » (jamais cliqué) ;
+> le passage quotidien était réglé pour ne rien garder (« zéro est la réponse la plus fréquente »,
+> deux au plus) ; un seul passage réussi. Fait : `chronologie.ts` remplit d'abord l'historique des
+> grands dossiers qui n'en ont pas (`sansHistoire` dans `GET /api/ingest/jalons` : ni jalon
+> `modele` ni clé `jalons_histoire:<front>` dans `meta`), 2 par passage, via
+> `POST /api/ingest/jalons/histoire` (« à vérifier ») ; réponse vide = marqué fait, illisible = réessayé.
+> `CRITERES_JALON` élargis (escalade, négociation, sommet qui engage), trois au plus par dossier,
+> passage toutes les 11 h au lieu de 20. 147 tests verts, typecheck propre. README mis à jour.
+
 > **16 novembre 2026 (nuit, fin) — fiches de risque pays.** Idée de MOH : récupérer les analyses
 > risque pays de Bpifrance (PDF par pays). Le scraping est exclu par les règles du projet : c'est donc
 > MOH qui télécharge le PDF et le dépose (« Déposer une fiche risque (PDF) », page d'un grand dossier
@@ -186,18 +205,6 @@ Hors du dossier `worker`, les commandes wrangler demandent `--name veille-geopo`
 > de `0` / Échap. Échap ferme toujours une fenêtre. README, CLAUDE.md et la mémoire mis à jour (ne pas en
 > rajouter). 140 tests verts (4 tests de raccourcis retirés), typecheck propre ; vérifié en local (fil,
 > carte, accueil, grand écran sombre ; ⌘K et `g d` ne font plus rien). Déployé : Worker `e95a6fbe`.
-
-> **16 novembre 2026 (nuit, suite) — création d'un dossier pas à pas.** MOH : « continue à améliorer
-> le site ». Le blocage reste 0 dossier : on allège la création dans le site, sans IA. Feuille en
-> 10 étapes : le sujet (choisir un grand dossier pré-remplit titre et mots-clés, sans écraser ce qui
-> a été saisi), la grille une question à la fois (`GRILLE_ANALYSE`, « Passer » si vide, ⌘ Entrée),
-> puis thèse et indicateurs. L'état des lieux est assemblé en sections `## Dimension` (seulement celles
-> remplies, `web/src/lib/nouveauDossier.ts`, testé). « Créer déjà » dès l'étape 1. Brouillon gardé en
-> localStorage (« Brouillon repris · Repartir de zéro »). `/dossiers?nouveau` ouvre la feuille. Aperçu des cartes sans les `##` bruts. 144 tests verts, typecheck propre ;
-> vérifié en local (instance :8789, phrase et D1 d'essai dans le scratchpad, rien dans la D1 locale de
-> MOH) : grand écran sombre, mobile clair, palette, dossier créé avec les bons champs. Dans le panneau
-> navigateur de Claude, le service worker n'atteint pas le réseau (ERR_FAILED) : le désinscrire pour
-> tester ; pas vu de problème en prod. Déployé : Worker `5d0a3b08`.
 
 ## Décisions (et pourquoi)
 

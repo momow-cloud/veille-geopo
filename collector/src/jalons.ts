@@ -6,8 +6,10 @@ import type { FrontAJuger, JalonContexte, SujetPourJalon } from '@veille/shared'
 import { FRONTS, frontsDe, type Cible } from '@veille/shared/catalogue';
 import type { ContexteSujets } from './sujets.ts';
 
-/** Un passage par jour suffit : la chronologie n'a pas besoin de l'heure près. */
-export const HEURES_ENTRE_PASSAGES = 20;
+/** Deux passages par jour : la chronologie suit l'actualité sans dépenser le quota à chaque collecte. */
+export const HEURES_ENTRE_PASSAGES = 11;
+/** Historiques remplis par passage (un appel Gemini chacun) : tous les dossiers en une journée. */
+export const HISTOIRES_PAR_PASSAGE = 2;
 /** Fenêtre maximale relue (si les passages ont sauté plusieurs jours). */
 export const HEURES_MAX = 96;
 const MAX_SUJETS_PAR_FRONT = 10;
@@ -21,6 +23,8 @@ export interface ContexteJalons {
   recents: Record<string, JalonContexte[]>;
   /** « front:sujet » déjà jalonnés : jamais reproposés. */
   dejaJalonnes: string[];
+  /** Grands dossiers dont l'historique n'a jamais été rempli. */
+  sansHistoire?: string[];
 }
 
 /** Raison de ne pas passer, ou null. */

@@ -279,9 +279,9 @@ Chaque **grand dossier** (Ukraine, Gaza, Iran, Soudan…) a sa page (`/grands-do
 - **Toute la chronologie**. Sur ordinateur, les articles passent dans une colonne à droite.
 
 Les jalons ont trois origines, signalées par une étiquette :
-- **veille** : une fois par jour, `npm run jalons` (après la collecte) soumet à Gemini les sujets repris par au moins deux sources de chaque dossier ; il ne garde que les tournants (accord, rupture, offensive majeure, décision inédite, changement de dirigeant…), deux au plus par dossier, souvent aucun. « Voir le sujet » rouvre les articles d'origine.
+- **veille** : deux fois par jour, `npm run jalons` (après la collecte) soumet à Gemini les sujets repris par au moins deux sources de chaque dossier ; il garde ce qui fera date (accord, rupture, offensive majeure, escalade, négociation ouverte ou rompue, décision inédite, changement de dirigeant…), trois au plus par dossier. « Voir le sujet » rouvre les articles d'origine.
 - **toi** : « Ajouter un jalon », à la date connue, pas plus précise (`2014`, `2014-03` ou `2014-03-18`).
-- **de mémoire** : « Proposer les jalons antérieurs » demande à Gemini, sans accès au web, 12 à 20 tournants depuis l'ouverture du dossier. Ils restent **à vérifier** (pastille ambre, filtre « N à vérifier ») jusqu'à ce que tu cliques « Vérifié » ; corrige ou supprime ceux qui sont faux.
+- **de mémoire** : le même script remplit tout seul l'historique des grands dossiers qui n'en ont pas (deux par passage, une seule fois chacun) ; « Proposer les jalons antérieurs » le redemande à la main. Gemini, sans accès au web, propose 12 à 20 tournants depuis l'ouverture du dossier. Ils restent **à vérifier** (pastille ambre, filtre « N à vérifier ») jusqu'à ce que tu cliques « Vérifié » ; corrige ou supprime ceux qui sont faux.
 
 **« Ça rappelle… »** : en bas du suivi d'un sujet, Gemini propose 2 ou 3 précédents historiques — ce qui rapproche, **où l'analogie casse**, quoi surveiller —, situe l'événement dans la chronologie des grands dossiers concernés, et signale l'analogie piège. C'est de mémoire : à vérifier. La réponse est gardée en cache ; « Refaire » en demande une autre. Dans l'atelier, l'action **Précédents historiques** fait la même chose contre ta thèse.
 

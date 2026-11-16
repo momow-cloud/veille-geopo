@@ -1,5 +1,17 @@
 # HANDOFF — archive du journal
 
+> **16 novembre 2026 (nuit, suite) — création d'un dossier pas à pas.** MOH : « continue à améliorer
+> le site ». Le blocage reste 0 dossier : on allège la création dans le site, sans IA. Feuille en
+> 10 étapes : le sujet (choisir un grand dossier pré-remplit titre et mots-clés, sans écraser ce qui
+> a été saisi), la grille une question à la fois (`GRILLE_ANALYSE`, « Passer » si vide, ⌘ Entrée),
+> puis thèse et indicateurs. L'état des lieux est assemblé en sections `## Dimension` (seulement celles
+> remplies, `web/src/lib/nouveauDossier.ts`, testé). « Créer déjà » dès l'étape 1. Brouillon gardé en
+> localStorage (« Brouillon repris · Repartir de zéro »). `/dossiers?nouveau` ouvre la feuille. Aperçu des cartes sans les `##` bruts. 144 tests verts, typecheck propre ;
+> vérifié en local (instance :8789, phrase et D1 d'essai dans le scratchpad, rien dans la D1 locale de
+> MOH) : grand écran sombre, mobile clair, palette, dossier créé avec les bons champs. Dans le panneau
+> navigateur de Claude, le service worker n'atteint pas le réseau (ERR_FAILED) : le désinscrire pour
+> tester ; pas vu de problème en prod. Déployé : Worker `5d0a3b08`.
+
 > **16 novembre 2026 (nuit) — collecteur plus résistant aux pannes de Gemini.** Preuve dans les logs
 > Actions : collecte de 18 h 34, tous les modèles en **503 « high demand »** (apports sautés) et tri
 > « réponse illisible (479 caractères) » sans rien pour diagnostiquer. `appelerGemini` accepte

@@ -128,8 +128,14 @@ export async function chronologies(db: D1Database, fronts: Cible[], max = 30): P
 
 const CLE_PASSAGE = 'jalons_passage';
 
-export async function contexteJalons(db: D1Database) {
-  const [passage, recents, deja] = await db.batch([
+const CLE_HISTOIRE = 'jalons_histoire:';
+
+/**
+ * Contexte du passage quotidien. `sansHistoire` : grands dossiers dont l'historique (jalons
+ * antérieurs proposés de mémoire) n'a encore jamais été rempli, ni par le collecteur ni à la main.
+ */
+export async function contexteJalons(db: D1Database, fronts: string[] = []) {
+  const [passage, recents, deja, histoires] = await db.batch([
     db.prepare('SELECT valeur FROM meta WHERE cle = ?').bind(CLE_PASSAGE),
     // Les 8 derniers jalons de chaque grand dossier.
     db.prepare(
@@ -138,7 +144,12 @@ export async function contexteJalons(db: D1Database) {
        ) WHERE rang <= 8 ORDER BY front, date`,
     ),
     db.prepare('SELECT DISTINCT front, sujet_id FROM jalons WHERE sujet_id IS NOT NULL'),
+    db.prepare(
+      `SELECT DISTINCT front FROM jalons WHERE origine = 'modele'
+       UNION SELECT substr(cle, ${CLE_HISTOIRE.length + 1}) FROM meta WHERE cle LIKE '${CLE_HISTOIRE}%'`,
+    ),
   ]);
+  const remplis = new Set(((histoires?.results ?? []) as { front: string }[]).map((l) => l.front));
   const parFront: Record<string, JalonContexte[]> = {};
   for (const l of (recents?.results ?? []) as { front: string; date: string; texte: string; a_verifier: number }[]) {
     (parFront[l.front] ??= []).push({ date: l.date, texte: l.texte, aVerifier: l.a_verifier === 1 });
@@ -147,7 +158,15 @@ export async function contexteJalons(db: D1Database) {
     dernierPassage: ((passage?.results ?? [])[0] as { valeur: string } | undefined)?.valeur ?? null,
     recents: parFront,
     dejaJalonnes: ((deja?.results ?? []) as { front: string; sujet_id: string }[]).map((l) => `${l.front}:${l.sujet_id}`),
+    sansHistoire: fronts.filter((f) => !remplis.has(f)),
   };
+}
+
+/** Historique d'un grand dossier rempli par le collecteur : « à vérifier », et noté pour ne pas le refaire. */
+export async function enregistrerHistoire(db: D1Database, front: string, propositions: { date: string; texte: string; portee: string; majeur?: boolean }[]) {
+  const ajoutes = await ajouterPropositions(db, front, propositions);
+  await db.prepare('INSERT INTO meta (cle, valeur) VALUES (?1, ?2) ON CONFLICT (cle) DO UPDATE SET valeur = ?2').bind(CLE_HISTOIRE + front, maintenantIso()).run();
+  return { ajoutes };
 }
 
 export async function enregistrerJalons(db: D1Database, d: JalonsEntrant, frontsConnus: Set<string>): Promise<{ inseres: number }> {

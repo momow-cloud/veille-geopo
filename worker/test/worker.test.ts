@@ -590,7 +590,8 @@ describe('chronologie des grands dossiers et précédents', () => {
 
   it('le collecteur lit le contexte, enregistre les jalons et le passage', async () => {
     const vide = (await (await requete('/api/ingest/jalons', { headers: auth })).json()) as any;
-    expect(vide).toEqual({ dernierPassage: null, recents: {}, dejaJalonnes: [] });
+    expect(vide).toMatchObject({ dernierPassage: null, recents: {}, dejaJalonnes: [] });
+    expect(vide.sansHistoire).toContain('f-ukraine');
 
     const r = await requete(
       '/api/ingest/jalons',
@@ -612,6 +613,24 @@ describe('chronologie des grands dossiers et précédents', () => {
     expect(ctx.recents['f-ukraine']).toEqual([{ date: '2026-11-14', texte: 'Accord de cessez-le-feu partiel', aVerifier: false }]);
     expect(ctx.dejaJalonnes).toEqual(['f-ukraine:sujet-1']);
     expect((await requete('/api/ingest/jalons', json('POST', { passage: 'x', jalons: [{ front: 'f-ukraine', date: '14/11', texte: 'abc' }] }, auth))).status).toBe(400);
+  });
+
+  it("le collecteur remplit l'historique d'un grand dossier, une seule fois, « à vérifier »", async () => {
+    const avant = (await (await requete('/api/ingest/jalons', { headers: auth })).json()) as any;
+    expect(avant.sansHistoire).toContain('f-gaza');
+    const r = await requete(
+      '/api/ingest/jalons/histoire',
+      json('POST', { front: 'f-gaza', jalons: [{ date: '2023-10-07', texte: 'Attaque du Hamas en Israël', portee: 'Ouverture de la guerre', majeur: true }] }, auth),
+    );
+    expect(((await r.json()) as any).ajoutes).toBe(1);
+    const apres = (await (await requete('/api/ingest/jalons', { headers: auth })).json()) as any;
+    expect(apres.sansHistoire).not.toContain('f-gaza');
+    const liste = (await api('/fronts/f-gaza/jalons')).corps.jalons;
+    expect(liste[0]).toMatchObject({ origine: 'modele', aVerifier: true, majeur: true });
+    // Une réponse vide compte aussi : le dossier n'est pas relancé à chaque collecte.
+    await requete('/api/ingest/jalons/histoire', json('POST', { front: 'f-taiwan', jalons: [] }, auth));
+    expect(((await (await requete('/api/ingest/jalons', { headers: auth })).json()) as any).sansHistoire).not.toContain('f-taiwan');
+    expect((await requete('/api/ingest/jalons/histoire', json('POST', { front: 'f-nulle-part', jalons: [] }, auth))).status).toBe(404);
   });
 
   it('ajoute, valide, modifie et supprime des jalons ; les propositions restent à vérifier', async () => {
