@@ -64,7 +64,7 @@ Hors du dossier `worker`, les commandes wrangler demandent `--name veille-geopo`
 
 - **En ligne : https://veille-geopo.moh-geopo.workers.dev** (sous-domaine `moh-geopo` du compte
   Cloudflare). D1 `veille` (WEUR, id dans `worker/wrangler.jsonc`), migrations 0001 à 0006
-  appliquées. Worker `45a0f70c` (16/11 nuit), migrations jusqu'à 0008, `main` poussée. **0 dossier, 0 note** au 15/11 au soir.
+  appliquées. Worker `34202841` (16/11 nuit), migrations jusqu'à 0008, `main` poussée. **0 dossier, 0 note** au 15/11 au soir.
 - Dépôt privé **momow-cloud/veille-geopo** (compte `gh` : momow-cloud), `main` poussée.
 - Secrets Worker : `APP_PASSPHRASE`, `SESSION_SECRET`, `INGEST_TOKEN`, `MCP_TOKEN`. `GEMINI_API_KEY`. Secrets
   GitHub : `VEILLE_API_URL`, `VEILLE_INGEST_TOKEN`, `GEMINI_API_KEY`. `SESSION_SECRET` et `INGEST_TOKEN` générés par Claude sans affichage :
@@ -100,6 +100,7 @@ Hors du dossier `worker`, les commandes wrangler demandent `--name veille-geopo`
 > `AVEC_SLASH`). Vérifié sur archive.ph : NYT, FT, Foreign Policy, WaPo en entier ; Nikkei,
 > Foreign Affairs, Monde diplo trouvés. **Pas d'instantané** pour Le Monde, Libé, Courrier,
 > Jeune Afrique, Le Temps, SCMP (personne ne les archive) ; Figaro : instantané vide.
+> Correctif déployé : Worker `34202841` ; la collecte (Actions, depuis main) garde l’URL publiée.
 
 > **16 novembre 2026 (soir) — thèse, indicateurs, grille.** MOH demande comment mieux comprendre
 > les grands dossiers et ne rien oublier ; il choisit « code d'abord ». Migration **0008** (dossiers :
