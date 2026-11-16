@@ -21,7 +21,7 @@ s'arrête vers fin 2024, la veille commence en novembre 2026 : rien entre les de
 ou une autre source ; pas d'API Wikipédia, décision antérieure). À juger avec MOH : dates de
 l'historique de l'Ukraine, « majeur », et si 4 jalons/jour c'est trop.
 
-**Grands dossiers élargis aux pays voisins pour le risque pays (16/11, nuit) : committé, à déployer.**
+**Grands dossiers élargis aux pays voisins pour le risque pays (16/11, nuit) : déployé et poussé** (Worker `d42bc9fc`, accord de MOH ; `/grands-dossiers/f-gaza` 200, API 401 sans session).
 `PAYS_RISQUE` (`shared/src/geo.ts`) : voisins et acteurs par grand dossier (Gaza : Égypte, Jordanie,
 Golfe, Turquie ; Iran : Golfe, Turquie, Pakistan, Azerbaïdjan ; Sahel : Algérie, Mauritanie, côtiers…),
 distinct de `ZONES.pays` (la carte ne colore toujours que le théâtre). Choix de Claude, à revoir par MOH.
@@ -158,7 +158,7 @@ Hors du dossier `worker`, les commandes wrangler demandent `--name veille-geopo`
 
 - **En ligne : https://veille-geopo.moh-geopo.workers.dev** (sous-domaine `moh-geopo` du compte
   Cloudflare). D1 `veille` (WEUR, id dans `worker/wrangler.jsonc`), migrations 0001 à 0006
-  appliquées. Worker `5c165e3f` (16/11 nuit, 79 fiches risque Bpifrance), migrations jusqu'à 0013, `main` poussée. **0 dossier, 0 note** au 15/11 au soir.
+  appliquées. Worker `d42bc9fc` (16/11 nuit, fiches risque des pays voisins), migrations jusqu'à 0013, `main` poussée. **0 dossier, 0 note** au 15/11 au soir.
 - Dépôt privé **momow-cloud/veille-geopo** (compte `gh` : momow-cloud), `main` poussée.
 - Secrets Worker : `APP_PASSPHRASE`, `SESSION_SECRET`, `INGEST_TOKEN`, `MCP_TOKEN`. `GEMINI_API_KEY`. Secrets
   GitHub : `VEILLE_API_URL`, `VEILLE_INGEST_TOKEN`, `GEMINI_API_KEY`. `SESSION_SECRET` et `INGEST_TOKEN` générés par Claude sans affichage :
