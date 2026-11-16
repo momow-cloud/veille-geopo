@@ -1,5 +1,19 @@
 # HANDOFF — archive du journal
 
+> **16 novembre 2026 (nuit, suite) — « Le fond » des grands dossiers.** MOH n'a pas le temps
+> d'écrire ses dossiers ; il veut que l'outil comprenne lui-même, à partir de Diploweb et des
+> analyses, les acteurs, les enjeux et l'histoire, avec des **N.B. historiques** sur chaque grand
+> dossier (« l'histoire est extrêmement importante »). Ajouté : migration **0009** (table `fonds`),
+> `promptFond` (acteurs : veut / ligne rouge / leviers / contraintes ; enjeux ; N.B. historiques
+> datés avec « *Aujourd'hui :* » ; lectures qui s'opposent ; ce qui vient de la mémoire de Gemini
+> finit par « (mémoire) »). Route `POST /fronts/:id/fond` (analyses de fond sur 365 j, 40 au plus,
+> puis 25 affaires du mois, chronologie), en cache ; rubrique « Le fond » sur la page d'un grand
+> dossier, touche `f`, « à refaire » à 30 j. Outil MCP **`lire_grand_dossier`** (fond, essentiel,
+> grands moments) pour que Claude s'en serve aussi. 126 tests verts, typecheck propre ; vérifié
+> en local (instance :8789, phrase générée ; fiche d'essai insérée puis retirée) : mobile clair,
+> grand écran sombre. Pas d'appel Gemini réel. Déployé et poussé avec l'accord de MOH (Worker `8d49758f`). Note : en local,
+> un vieux service worker servait l'ancien bundle (désinscrit à la main).
+
 > **16 novembre 2026 (fin d'après-midi) : mesure du plafond de 350 articles du briefing.**
 > Question de MOH : pourquoi 350 ? C'est `MAX_ARTICLES` (`collector/src/briefing.ts`), posé à la
 > v1 par prudence, sans mesure ; le Worker en renvoie 600 au plus. Mesuré en prod (D1, lecture

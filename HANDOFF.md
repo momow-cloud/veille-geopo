@@ -8,9 +8,13 @@
 
 **Rythme de publication (16/11, soir, suite) : déployé et poussé** (Worker `cb698dbd`, avec
 l'accord de MOH ; migration 0010 en prod : colonnes `pieces.publie_le` et `pieces.lien` présentes ;
-`/atelier` 200, API 401 sans session, bundle servi avec le bandeau « Rythme »). Suite de la boucle de publication (point 3 ci-dessous) : la **lecture
-hebdo** (Gemini relie la semaine, les dossiers et un angle à écrire, crée l'idée dans l'atelier),
-puis utile / inutile sur les sorties IA.
+`/atelier` 200, API 401 sans session, bundle servi avec le bandeau « Rythme »).
+
+**Lecture de la semaine (16/11, soir) : en local seulement, pas déployée.** Migration **0011**
+(table `hebdos`) à appliquer en prod (`npm run deployer`, avec l'accord de MOH). Puis, en prod :
+« Faire la lecture » une première fois et juger avec MOH (fils transversaux vraiment transversaux ?
+angles contestables et non génériques ?), régler `promptHebdo`. Rafraîchir le connecteur `veille`
+pour `lire_semaine`. Ensuite : utile / inutile sur les sorties IA (point 3).
 
 **Onglet Carte (16/11, soir) : déployé** (Worker `d89647bf`, avec l'accord de MOH ; `main` pas
 encore poussée). Vérifié par curl : `/carte` 200, `/pays-110m.geojson` 200, worker MapLibre servi
@@ -96,7 +100,7 @@ Hors du dossier `worker`, les commandes wrangler demandent `--name veille-geopo`
 - **MCP branché** dans Claude Desktop (connecteur `veille`, URL `/mcp/<jeton>`), appel réel OK.
   `MCP_TOKEN` régénéré par Claude sans affichage, copié dans le presse-papiers de MOH.
 - Prod : 1re collecte 854 articles (40 sources, 0 échec), 1er briefing réel OK
-  (`gemini-3.6-flash`, 350 articles, 0 dossier ; celui du 15/11 est passé en `gemini-3.8-flash`). 134 tests verts au 16/11 (soir), typecheck propre.
+  (`gemini-3.6-flash`, 350 articles, 0 dossier ; celui du 15/11 est passé en `gemini-3.8-flash`). 138 tests verts au 16/11 (soir), typecheck propre.
 - **Sujets en production** (migration 0002 appliquée, Worker redéployé) : 84 sujets à plusieurs
   articles au 14/11 au soir, 60 premiers apports écrits par Gemini (18 « rien de neuf »,
   4 fusions FR/EN). Correctifs du 14/11 (nuit, suite) en prod via la collecte. 85 tests
@@ -106,6 +110,18 @@ Hors du dossier `worker`, les commandes wrangler demandent `--name veille-geopo`
   et l'API GitHub en `curl --resolve api.github.com:443:<ip>` avec `gh auth token` (gh seul échoue).
 
 ## Journal
+
+> **16 novembre 2026 (soir, fin) — lecture de la semaine.** Suite de la boucle de publication.
+> Écran `/semaine` (`g l`, palette, colonne de gauche, accueil, lien depuis le bandeau « Rythme »
+> quand la semaine n'est pas tenue). `POST /hebdo` : 45 affaires les plus couvertes des 7 derniers
+> jours + 15 analyses de fond, dossiers actifs, pièces en cours, titres publiés sur 90 j →
+> `promptHebdo` (relier, signaux faibles, ce que les sources ne disent pas, delta dossiers et pièces,
+> 3 angles en bloc JSON final) ; `lireReponseHebdo` sépare lecture et angles (JSON cassé : la lecture
+> reste). Migration **0011** (`hebdos`, clé = lundi, heure de Paris ; refaire remplace).
+> `POST /hebdo/:semaine/angles/:n/piece` crée l'idée (titre, thèse, articles) une seule fois.
+> Outil MCP `lire_semaine`. 138 tests verts, typecheck propre ; vérifié en local (lecture d'essai
+> insérée dans D1 puis retirée) : grand écran clair, `g l`, touche `1` → idée ouverte, mobile sombre,
+> semaine passée. Pas d'appel Gemini réel (pas de clé en local). Pas déployé.
 
 > **16 novembre 2026 (soir, suite) — rythme de publication dans l'atelier.** MOH : « continue à
 > améliorer le site ». Première brique de la boucle de publication (le but du produit) : migration
@@ -132,20 +148,6 @@ Hors du dossier `worker`, les commandes wrangler demandent `--name veille-geopo`
 > impeccable (son lanceur télécharge un binaire au 1er usage : jamais lancé). 130 tests verts,
 > typecheck propre ; vérifié en local (terminal sombre et clair, mobile clair, `Entrée`). Local
 > sans articles depuis le 14/11 : pastilles à 0. Déployé ensuite : Worker `d89647bf`.
-
-> **16 novembre 2026 (nuit, suite) — « Le fond » des grands dossiers.** MOH n'a pas le temps
-> d'écrire ses dossiers ; il veut que l'outil comprenne lui-même, à partir de Diploweb et des
-> analyses, les acteurs, les enjeux et l'histoire, avec des **N.B. historiques** sur chaque grand
-> dossier (« l'histoire est extrêmement importante »). Ajouté : migration **0009** (table `fonds`),
-> `promptFond` (acteurs : veut / ligne rouge / leviers / contraintes ; enjeux ; N.B. historiques
-> datés avec « *Aujourd'hui :* » ; lectures qui s'opposent ; ce qui vient de la mémoire de Gemini
-> finit par « (mémoire) »). Route `POST /fronts/:id/fond` (analyses de fond sur 365 j, 40 au plus,
-> puis 25 affaires du mois, chronologie), en cache ; rubrique « Le fond » sur la page d'un grand
-> dossier, touche `f`, « à refaire » à 30 j. Outil MCP **`lire_grand_dossier`** (fond, essentiel,
-> grands moments) pour que Claude s'en serve aussi. 126 tests verts, typecheck propre ; vérifié
-> en local (instance :8789, phrase générée ; fiche d'essai insérée puis retirée) : mobile clair,
-> grand écran sombre. Pas d'appel Gemini réel. Déployé et poussé avec l'accord de MOH (Worker `8d49758f`). Note : en local,
-> un vieux service worker servait l'ancien bundle (désinscrit à la main).
 
 ## Décisions (et pourquoi)
 

@@ -5,7 +5,7 @@
  */
 import { FRONTS } from '@veille/shared/catalogue';
 import { LIBELLES_REGIONS, LIBELLES_THEMES, REGIONS, THEMES } from '@veille/shared/constantes';
-import { Activity, ArrowRight, Crosshair, Hourglass, FileText, Flame, FolderKanban, Globe, Newspaper, NotebookPen, PenLine } from 'lucide-react';
+import { Activity, ArrowRight, CalendarRange, Crosshair, Hourglass, FileText, Flame, FolderKanban, Globe, Newspaper, NotebookPen, PenLine } from 'lucide-react';
 import { useEffect, useState, type ReactNode } from 'react';
 import { Link, useLocation } from 'wouter';
 import { useRaccourcis } from '@/lib/clavier';
@@ -160,10 +160,11 @@ export function Accueil() {
       )}
 
       <Rubrique titre="Aussi">
-        <div className="grid grid-cols-2 gap-2.5 lg:grid-cols-6">
+        <div className="grid grid-cols-2 gap-2.5 lg:grid-cols-7">
           <Raccourci href="/dossiers" icone={<FolderKanban size={18} />} libelle="Dossiers" />
           <Raccourci href="/catalogue" icone={<Crosshair size={18} />} libelle="Catalogue" />
           <Raccourci href="/carte" icone={<Globe size={18} />} libelle="Carte" />
+          <Raccourci href="/semaine" icone={<CalendarRange size={18} />} libelle="Semaine" />
           <Raccourci href="/atelier" icone={<PenLine size={18} />} libelle="Atelier" />
           <Raccourci href="/atelier/carnet" icone={<NotebookPen size={18} />} libelle="Carnet" />
           <Raccourci href="/sources" icone={<Activity size={18} />} libelle="Sources" />

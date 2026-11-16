@@ -886,3 +886,132 @@ ${lignes.slice(nbAnalyses).join('\n') || '(aucune)'}
 ${options.chronologie.length ? options.chronologie.map(ligneJalon).join('\n') : '(aucun jalon enregistré)'}`;
   return { systeme, message, refs };
 }
+
+// ── Lecture de la semaine : relier la semaine, ses dossiers, et un angle à écrire ─────
+
+export interface PieceContexte {
+  titre: string;
+  these: string;
+  statut: string;
+}
+
+/** Un angle d'analyse proposé par la lecture de la semaine. */
+export interface AngleHebdo {
+  titre: string;
+  /** Thèse contestable, à éprouver dans l'atelier. */
+  these: string;
+  /** Pourquoi cette semaine (Markdown, références résolues en liens). */
+  pourquoi: string;
+  /** La lecture dominante que l'angle prend à contre-pied. */
+  contrePied: string;
+  /** Articles d'appui (identifiants). */
+  articleIds: string[];
+}
+
+/**
+ * Lecture hebdomadaire : ce qui relie les affaires de la semaine (pas un résumé par affaire),
+ * les signaux faibles, le delta pour ses dossiers et ses analyses en cours, et trois angles
+ * à écrire. Les angles reviennent en JSON pour devenir des idées dans l'atelier.
+ */
+export function promptHebdo(options: {
+  semaine: { debut: string; fin: string };
+  affaires: AffaireContexte[];
+  analyses: ArticleContexte[];
+  dossiers: DossierContexte[];
+  enCours: PieceContexte[];
+  publiees: string[];
+}): PromptBriefing {
+  const affaires = options.affaires.map((a) => ({
+    ...a.article,
+    resume: `${a.article.resume}${a.apport ? ` [neuf : ${a.apport}]` : ''} [sujet : ${a.titre}, ${a.nbSources} sources]`,
+  }));
+  const { texte, refs } = blocArticles([...affaires, ...options.analyses]);
+  const lignes = texte.split('\n');
+  const nbAffaires = affaires.length;
+  const avecDossiers = options.dossiers.length > 0;
+  const avecEnCours = options.enCours.length > 0;
+  const systeme = `${PROFIL_LECTEUR}
+
+C'est sa lecture de la semaine (du ${options.semaine.debut} au ${options.semaine.fin}). Il a lu les briefings quotidiens : ne refais pas la revue de presse, ne résume pas les affaires une à une. Ton travail : relier, puis lui donner de quoi écrire. Il publie une analyse par semaine ; un bon angle est contestable, daté par l'actualité de la semaine, et peu traité par les sources dominantes.
+
+Structure attendue, en Markdown, sans autre titre ni préambule :
+## Ce qui relie la semaine
+3 à 5 puces. Chacune commence par le fil en gras (une dynamique, un rapport de force, une contradiction) et montre comment plusieurs affaires, souvent de régions différentes, en relèvent. Une puce qui ne relie qu'une affaire n'a pas sa place.
+## Signaux faibles
+2 à 4 puces : ce qui est passé presque inaperçu (une source, un détail, une analyse de fond) et pourrait compter. Dis pourquoi en une phrase.
+## Ce que les sources ne disent pas
+1 à 3 puces : où la couverture de la semaine est déséquilibrée (une seule lecture, une région ou un acteur absent, un consensus trop rapide).
+${
+    avecDossiers
+      ? `## Pour tes dossiers
+Une puce par dossier qui a bougé : le titre du dossier en gras, ce qui change pour SA lecture (état des lieux, thèse, indicateurs). Omets les dossiers immobiles ; dis-le en une ligne s'ils le sont tous.
+`
+      : ''
+  }${
+    avecEnCours
+      ? `## Pour tes analyses en cours
+Une puce par analyse en cours que la semaine nourrit ou fragilise : son titre en gras, ce qui l'appuie ou la contredit, avec les références. Omets les autres.
+`
+      : ''
+  }## Angles
+Puis, et seulement à la toute fin, un bloc \`\`\`json contenant exactement :
+{"angles":[{"titre":"…","these":"…","pourquoi":"…","contrePied":"…","refs":["a3","a12"]}]}
+Trois angles, différents par la région ou par la nature (un seul peut toucher un grand dossier évident). Pour chacun :
+- titre : titre provisoire d'analyse, 12 mots au plus, pas de point d'interrogation racoleur ;
+- these : une thèse contestable en une phrase, qu'il pourra défendre ou réfuter ;
+- pourquoi : pourquoi cette semaine, une phrase, avec références [a12] ;
+- contrePied : la lecture dominante que l'angle conteste, une phrase ;
+- refs : 3 à 6 références d'appui prises dans la liste.
+N'en propose aucun qui recouvre une analyse en cours ou déjà publiée (listées plus bas).`;
+  const message = `## Affaires de la semaine (une ligne par sujet, les plus couvertes)
+${lignes.slice(0, nbAffaires).join('\n') || '(aucune)'}
+
+## Analyses de fond de la semaine (revues, think tanks, institutions)
+${lignes.slice(nbAffaires).join('\n') || '(aucune)'}${avecDossiers ? `\n\n## Sa lecture (ses dossiers actifs)\n${blocDossiers(options.dossiers)}` : ''}
+
+## Ses analyses en cours
+${avecEnCours ? options.enCours.map((p) => `- ${p.titre} (${p.statut})${p.these.trim() ? ` : ${p.these.trim().replace(/\n+/g, ' ')}` : ''}`).join('\n') : '(aucune)'}
+
+## Ses analyses publiées récemment
+${options.publiees.length ? options.publiees.map((t) => `- ${t}`).join('\n') : '(aucune)'}`;
+  return { systeme, message, refs };
+}
+
+const coupe = (v: unknown, max: number) => (typeof v === 'string' ? v.replace(/\s+/g, ' ').trim().slice(0, max) : '');
+
+/**
+ * Sépare la lecture (Markdown, références résolues) des angles (bloc JSON final). Si le bloc
+ * manque ou est illisible, la lecture reste et les angles sont vides : jamais d'échec total.
+ */
+export function lireReponseHebdo(texte: string, refs: Map<string, ArticleContexte>): { contenu: string; angles: AngleHebdo[] } {
+  const blocs = [...texte.matchAll(/```(?:json)?\s*\n?([\s\S]*?)```/g)];
+  const dernier = blocs.at(-1);
+  let angles: AngleHebdo[] = [];
+  let corps = texte;
+  if (dernier) {
+    corps = texte.slice(0, dernier.index) + texte.slice(dernier.index + dernier[0].length);
+    try {
+      const brut = JSON.parse(dernier[1] ?? '') as { angles?: unknown };
+      angles = (Array.isArray(brut.angles) ? brut.angles : [])
+        .map((a: Record<string, unknown>) => ({
+          titre: coupe(a.titre, 200),
+          these: coupe(a.these, 600),
+          pourquoi: resoudreReferences(coupe(a.pourquoi, 600), refs),
+          contrePied: coupe(a.contrePied, 400),
+          articleIds: [
+            ...new Set(
+              (Array.isArray(a.refs) ? a.refs : [])
+                .map((r: unknown) => refs.get(String(r).replace(/[[\]\s]/g, ''))?.id)
+                .filter((id: string | undefined): id is string => Boolean(id)),
+            ),
+          ].slice(0, 8),
+        }))
+        .filter((a) => a.titre && a.these)
+        .slice(0, 3);
+    } catch {
+      angles = [];
+    }
+  }
+  const contenu = resoudreReferences(retirerSection(corps, 'Angles'), refs).trim();
+  return { contenu, angles };
+}

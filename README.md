@@ -223,7 +223,7 @@ La session dure 90 jours par appareil. Hors ligne, les dernières pages consult�
 
 L'adresse du serveur MCP est `https://<ton-worker>.workers.dev/mcp`, avec l'en-tête `Authorization: Bearer <MCP_TOKEN>`.
 
-**Outils exposés** : `rechercher_articles`, `lire_briefing`, `lire_grand_dossier` (fiche de fond, « L'essentiel », grands moments), `lister_dossiers`, `lire_dossier`, `creer_dossier`, `modifier_dossier`, `supprimer_dossier`, `lister_notes`, `ajouter_note`, `etat_des_sources`. Les notes écrites par un agent apparaissent dans l'app avec la mention « MCP ». `modifier_dossier` ne change que les champs fournis (mots-clés ajoutés ou retirés un à un, `actif: false` pour mettre en sommeil) ; `supprimer_dossier` efface un dossier pour de bon (le titre exact est demandé en confirmation ; ses notes sont gardées, détachées).
+**Outils exposés** : `rechercher_articles`, `lire_briefing`, `lire_grand_dossier` (fiche de fond, « L'essentiel », grands moments), `lire_semaine` (la lecture de la semaine et ses angles), `lister_dossiers`, `lire_dossier`, `creer_dossier`, `modifier_dossier`, `supprimer_dossier`, `lister_notes`, `ajouter_note`, `etat_des_sources`. Les notes écrites par un agent apparaissent dans l'app avec la mention « MCP ». `modifier_dossier` ne change que les champs fournis (mots-clés ajoutés ou retirés un à un, `actif: false` pour mettre en sommeil) ; `supprimer_dossier` efface un dossier pour de bon (le titre exact est demandé en confirmation ; ses notes sont gardées, détachées).
 
 **Claude Code** :
 
@@ -327,7 +327,7 @@ En haut, une barre d'état indique l'heure de Paris, la santé des sources, l'an
 | `t` | Traduire en français titres et extraits (Gemini, mis en cache), ou revenir à l’original |
 | `h` | Ça rappelle… : précédents historiques du sujet sélectionné |
 | `/` | Chercher · `x` effacer les filtres · `r` actualiser |
-| `g` puis `h` `f` `c` `m` `b` `d` `a` `n` `s` | Aller à l'accueil, au fil, au catalogue, à la carte, au briefing, aux dossiers, à l'atelier, au carnet, aux sources |
+| `g` puis `h` `f` `c` `m` `b` `d` `a` `n` `l` `s` | Aller à l'accueil, au fil, au catalogue, à la carte, au briefing, aux dossiers, à l'atelier, au carnet, à la lecture de la semaine, aux sources |
 | `c` | Note rapide, de n'importe où |
 | `?` | Liste complète des raccourcis |
 
@@ -346,6 +346,8 @@ Chaque dossier porte aussi **ta thèse** (2 à 5 lignes) et **ce qui te ferait c
 - **Précédents historiques** : un précédent qui appuie ta thèse, un qui la contredit, un inattendu, et la place de ton sujet dans la chronologie du grand dossier
 
 L'IA ne rédige pas à ta place. L'export Markdown (copier ou télécharger) ajoute la liste des sources et se colle dans n'importe quel outil de publication.
+
+**La semaine** (`/semaine`, touche `g l` ; « Semaine » sur l'accueil et dans la colonne de gauche) : quand tu cherches quoi écrire, « Faire la lecture » demande à Gemini de relire les affaires les plus couvertes des sept derniers jours et les analyses de fond, face à tes dossiers et à tes analyses en cours. Il ne refait pas la revue de presse : ce qui relie la semaine, les signaux faibles, ce que les sources ne disent pas, le delta pour tes dossiers et tes analyses en cours, puis **trois angles à écrire** (titre provisoire, thèse contestable, pourquoi maintenant, la lecture dominante prise à contre-pied, articles d'appui). « Créer l'idée » (touches `1` `2` `3`) en fait une analyse de l'atelier au statut Idée, avec sa thèse et ses articles ; une seule fois par angle. La lecture est gardée pour la semaine (un appel Gemini) ; `r` la refait, et les semaines passées restent consultables.
 
 **Rythme de publication** : passe une analyse au statut **Publié** et l'outil note le jour (modifiable) ; ajoute le lien de la version en ligne. En tête de l'atelier, le bandeau « Rythme » montre les douze dernières semaines (une case par semaine, pleine si tu as publié), la série de semaines tenues, la dernière publication, le total sur 30 jours et, si rien n'est sorti cette semaine, l'analyse la plus avancée à finir. Objectif : une analyse par semaine.
 

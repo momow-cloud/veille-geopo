@@ -85,6 +85,7 @@ function PaletteOuverte({ fermer, ouvrirAide }: { fermer: () => void; ouvrirAide
       { id: 'nav-dossiers', groupe: 'Aller à', libelle: 'Dossiers', raccourci: 'g d', action: () => aller('/dossiers') },
       { id: 'nav-atelier', groupe: 'Aller à', libelle: 'Atelier : analyses', raccourci: 'g a', action: () => aller('/atelier') },
       { id: 'nav-carnet', groupe: 'Aller à', libelle: 'Atelier : carnet de notes', raccourci: 'g n', action: () => aller('/atelier/carnet') },
+      { id: 'nav-semaine', groupe: 'Aller à', libelle: 'Lecture de la semaine : angles à écrire', raccourci: 'g l', action: () => aller('/semaine') },
       { id: 'nav-catalogue', groupe: 'Aller à', libelle: 'Catalogue de cibles', raccourci: 'g c', action: () => aller('/catalogue') },
       { id: 'nav-carte', groupe: 'Aller à', libelle: 'Carte des grands dossiers', raccourci: 'g m', action: () => aller('/carte') },
       { id: 'nav-sources', groupe: 'Aller à', libelle: 'Sources et santé', raccourci: 'g s', action: () => aller('/sources') },

@@ -29,6 +29,7 @@ export function RaccourcisGlobaux() {
     { touches: 'g d', actif: libre, action: () => aller('/dossiers') },
     { touches: 'g a', actif: libre, action: () => aller('/atelier') },
     { touches: 'g n', actif: libre, action: () => aller('/atelier/carnet') },
+    { touches: 'g l', actif: libre, action: () => aller('/semaine') },
     { touches: 'g c', actif: libre, action: () => aller('/catalogue') },
     { touches: 'g m', actif: libre, action: () => aller('/carte') },
     { touches: 'g s', actif: libre, action: () => aller('/sources') },
@@ -65,6 +66,7 @@ const SECTIONS: [string, [string, string][]][] = [
       ['g d', 'Dossiers'],
       ['g a', 'Atelier'],
       ['g n', 'Carnet de notes'],
+      ['g l', 'Lecture de la semaine'],
       ['g c', 'Catalogue'],
       ['g m', 'Carte'],
       ['g s', 'Sources'],
@@ -76,6 +78,13 @@ const SECTIONS: [string, [string, string][]][] = [
       ['b', 'Briefing'],
       ['m', 'À chaud : les affaires en cours'],
       ['j', 'Le fil du jour'],
+    ],
+  ],
+  [
+    'Sur la lecture de la semaine',
+    [
+      ['r', 'Faire ou refaire la lecture (un appel Gemini)'],
+      ['1  2  3', 'Changer l’angle en idée de l’atelier'],
     ],
   ],
   [

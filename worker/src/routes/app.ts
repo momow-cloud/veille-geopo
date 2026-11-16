@@ -17,6 +17,8 @@ import {
   promptAtelier,
   promptEssentiel,
   promptFond,
+  promptHebdo,
+  lireReponseHebdo,
   decrireCouverture,
   promptPrecedents,
   promptPropositionsJalons,
@@ -31,6 +33,7 @@ import { articlesParIds, compterCibles, HEURES_JOUR, lireSujet, listerArticles, 
 import * as atelier from '../db/atelier.ts';
 import { datesBriefings, etatGeneral, exporter, lireBriefing, listerSources } from '../db/lecture.ts';
 import * as jalons from '../db/jalons.ts';
+import * as hebdo from '../db/hebdo.ts';
 import { enregistrerTraductions, preparerTraductions } from '../db/traductions.ts';
 import type { Contexte } from '../env.ts';
 
@@ -305,6 +308,95 @@ app.post('/fronts/:id/fond', async (c) => {
     const message = e instanceof ErreurGemini ? e.message : 'Erreur inattendue pendant l’appel à Gemini.';
     return c.json({ erreur: message }, 502);
   }
+});
+
+// ── Lecture de la semaine ─────────────────────────────────────────────
+// Sept derniers jours glissants, rangés sous le lundi de la semaine en cours (heure de Paris).
+
+const SEMAINE = /^\d{4}-\d{2}-\d{2}$/;
+
+app.get('/hebdo', async (c) => {
+  const db = c.env.DB;
+  const courante = hebdo.lundiDe(dateParis());
+  const demandee = c.req.query('semaine');
+  if (demandee && !SEMAINE.test(demandee)) return c.json({ erreur: 'semaine invalide' }, 400);
+  const [lecture, semaines] = await Promise.all([hebdo.lireHebdo(db, demandee ?? courante), hebdo.semainesLues(db)]);
+  return c.json({ courante, lecture, semaines });
+});
+
+app.post('/hebdo', async (c) => {
+  if (!c.env.GEMINI_API_KEY) return c.json({ erreur: 'GEMINI_API_KEY n’est pas configurée sur le Worker.' }, 503);
+  const db = c.env.DB;
+  const fin = dateParis();
+  const debut = dateParis(new Date(Date.now() - 6 * 86_400_000));
+  const [recents, analyses, dossiers, pieces] = await Promise.all([
+    listerArticles(db, { depuis: ilYaJours(7), grouper: true, limite: 120 }),
+    listerArticles(db, { typesSources: TYPES_ANALYSE, depuis: ilYaJours(7), limite: 15 }),
+    atelier.listerDossiers(db),
+    atelier.listerPieces(db),
+  ]);
+  const vus = new Set(analyses.articles.map((a) => a.id));
+  // Les affaires les plus couvertes de la semaine, remises dans l'ordre du temps.
+  const affaires = recents.articles
+    .filter((a) => !vus.has(a.id))
+    .sort((a, b) => (b.sujet?.nbSources ?? 1) - (a.sujet?.nbSources ?? 1))
+    .slice(0, 45)
+    .sort((a, b) => a.publieLe.localeCompare(b.publieLe));
+  if (affaires.length + analyses.articles.length === 0) return c.json({ erreur: 'Aucun article cette semaine : rien à relier.' }, 409);
+  const il90j = dateParis(new Date(Date.now() - 90 * 86_400_000));
+  const prompt = promptHebdo({
+    semaine: { debut, fin },
+    affaires: affaires.map((a) => ({
+      titre: a.sujet?.titre ?? a.titre,
+      nbSources: a.sujet?.nbSources ?? 1,
+      apport: a.sujet?.dernierApport ?? a.apport,
+      article: versContexte(a),
+    })),
+    analyses: analyses.articles.map(versContexte),
+    dossiers: dossiers.filter((d) => d.actif),
+    enCours: pieces.filter((p) => p.statut !== 'publie').slice(0, 12),
+    publiees: pieces.filter((p) => p.statut === 'publie' && (p.publieLe ?? '') >= il90j).map((p) => p.titre).slice(0, 15),
+  });
+  try {
+    const { texte, modele } = await appelerGemini({
+      cle: c.env.GEMINI_API_KEY,
+      modeles: lireModeles(c.env.GEMINI_MODELS),
+      systeme: prompt.systeme,
+      message: prompt.message,
+      temperature: 0.4,
+      maxSortie: 6144,
+    });
+    const { contenu, angles } = lireReponseHebdo(texte, prompt.refs);
+    const lecture = await hebdo.enregistrerHebdo(db, {
+      semaine: hebdo.lundiDe(fin),
+      debut,
+      fin,
+      contenu,
+      angles,
+      modele,
+      nbArticles: affaires.length + analyses.articles.length,
+    });
+    return c.json({ lecture });
+  } catch (e) {
+    const message = e instanceof ErreurGemini ? e.message : 'Erreur inattendue pendant l’appel à Gemini.';
+    return c.json({ erreur: message }, 502);
+  }
+});
+
+// Un angle devient une idée de l'atelier (titre, thèse, articles d'appui) ; une seule fois.
+app.post('/hebdo/:semaine/angles/:n/piece', async (c) => {
+  const db = c.env.DB;
+  const lecture = await hebdo.lireHebdo(db, c.req.param('semaine'));
+  const n = Number(c.req.param('n'));
+  const angle = lecture?.angles[n];
+  if (!lecture || !angle) return c.json({ erreur: 'angle introuvable' }, 404);
+  if (angle.pieceId && (await atelier.lirePiece(db, angle.pieceId))) return c.json({ piece: await atelier.lirePiece(db, angle.pieceId), existante: true });
+  const piece = await atelier.creerPiece(
+    db,
+    pieceSchema.parse({ titre: angle.titre.slice(0, 200), these: angle.these, articleIds: angle.articleIds.slice(0, 40) }),
+  );
+  await hebdo.lierAngle(db, lecture.semaine, lecture.angles.map((a, i) => (i === n ? { ...a, pieceId: piece.id } : a)));
+  return c.json({ piece, existante: false }, 201);
 });
 
 app.put('/jalons/:id', async (c) => {

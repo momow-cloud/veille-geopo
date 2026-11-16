@@ -11,6 +11,7 @@ import { Connexion } from '@/pages/Connexion';
 import { DossierPage, Dossiers } from '@/pages/Dossiers';
 import { Accueil } from '@/pages/Accueil';
 import { Fil } from '@/pages/Fil';
+import { Semaine } from '@/pages/Semaine';
 import { Sources } from '@/pages/Sources';
 import { api, quandDeconnecte } from '@/services/api';
 import { useSession } from '@/stores';
@@ -46,6 +47,8 @@ function App() {
         <Route path="/atelier" component={Atelier} />
         <Route path="/atelier/carnet" component={Carnet} />
         <Route path="/atelier/:id">{(p) => <PiecePage id={p.id} />}</Route>
+        <Route path="/semaine">{() => <Semaine />}</Route>
+        <Route path="/semaine/:lundi">{(p) => <Semaine semaine={p.lundi} />}</Route>
         <Route path="/catalogue" component={Catalogue} />
         <Route path="/carte">
           {() => (

@@ -2,7 +2,7 @@
  * Tous les appels réseau de l'app passent par ici. Un écran n'appelle jamais fetch.
  */
 import type { ActionAtelier, DossierSaisi, JalonEntrant, NoteEntrante, PieceEntrante } from '@veille/shared';
-import type { Article, Briefing, DetailPiece, DetailSujet, Dossier, Essentiel, Jalon, Note, PageGrandDossier, PageArticles, Piece, Precedents, SortieIa, Source, Traduction } from './types';
+import type { Article, Briefing, DetailPiece, DetailSujet, Dossier, Essentiel, Jalon, LectureHebdo, Note, PageGrandDossier, PageArticles, Piece, Precedents, SortieIa, Source, Traduction } from './types';
 
 export interface EtatGeneral {
   maintenant: string;
@@ -103,6 +103,13 @@ export const api = {
   genererEssentiel: (front: string) => appel<{ essentiel: Essentiel }>(`/fronts/${front}/essentiel`, envoyer('POST')),
   /** Fiche « Le fond » : acteurs, enjeux, N.B. historiques (remplace la précédente). */
   genererFond: (front: string) => appel<{ fond: Essentiel }>(`/fronts/${front}/fond`, envoyer('POST')),
+  /** Lecture de la semaine (la semaine en cours si `semaine` est absent) et semaines déjà lues. */
+  hebdo: (semaine?: string) =>
+    appel<{ courante: string; lecture: LectureHebdo | null; semaines: string[] }>(`/hebdo${semaine ? `?semaine=${encodeURIComponent(semaine)}` : ''}`),
+  /** Écrit (ou réécrit) la lecture de la semaine en cours : un appel Gemini. */
+  genererHebdo: () => appel<{ lecture: LectureHebdo }>('/hebdo', envoyer('POST')),
+  /** Change un angle en idée de l'atelier (ou renvoie celle déjà créée). */
+  angleEnIdee: (semaine: string, n: number) => appel<{ piece: Piece; existante: boolean }>(`/hebdo/${semaine}/angles/${n}/piece`, envoyer('POST')),
   jalons: (front: string) => appel<{ jalons: Jalon[] }>(`/fronts/${front}/jalons`),
   comptesJalons: () => appel<{ comptes: Record<string, number> }>('/jalons/comptes'),
   creerJalon: (front: string, j: JalonEntrant) => appel<{ jalon: Jalon }>(`/fronts/${front}/jalons`, envoyer('POST', j)),

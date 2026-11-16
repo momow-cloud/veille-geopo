@@ -15,6 +15,7 @@ import { FRONTS } from '@veille/shared/catalogue';
 import { bearerValide } from './auth.ts';
 import { listerArticles, type ArticleVue } from './db/articles.ts';
 import { creerDossier, creerNote, listerDossiers, listerNotes, lireDossier, modifierDossier, supprimerDossier } from './db/atelier.ts';
+import { lireHebdo, lundiDe, semainesLues } from './db/hebdo.ts';
 import { lireEssentiel, lireFond, listerJalons } from './db/jalons.ts';
 import { lireBriefing, listerSources } from './db/lecture.ts';
 import type { Contexte, Env } from './env.ts';
@@ -111,6 +112,20 @@ export const OUTILS = {
           .reverse()
           .map((j) => ({ date: j.date, texte: j.texte, portee: j.portee || undefined, a_verifier: j.aVerifier || undefined })),
       };
+    },
+  }),
+
+  lire_semaine: definir({
+    description:
+      'La dernière lecture de la semaine de l’utilisateur (ou celle d’une semaine donnée par son lundi, AAAA-MM-JJ) : ce qui relie les affaires, ' +
+      'signaux faibles, ce que les sources ne disent pas, delta pour ses dossiers, et les angles d’analyse proposés (avec, s’il existe, l’id de la pièce ' +
+      'de l’atelier qui en est née). Utile pour l’aider à choisir ou éprouver son analyse de la semaine.',
+    entree: z.object({ semaine: z.iso.date().optional() }),
+    lectureSeule: true,
+    async executer(env, a) {
+      const semaine = a.semaine ? lundiDe(a.semaine) : (await semainesLues(env.DB, 1))[0];
+      const lecture = semaine ? await lireHebdo(env.DB, semaine) : null;
+      return lecture ?? { message: 'Pas de lecture pour cette semaine : elle se fait depuis l’écran « La semaine » de l’app.' };
     },
   }),
 

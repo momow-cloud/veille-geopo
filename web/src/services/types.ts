@@ -187,3 +187,27 @@ export interface Traduction {
   titre: string;
   resume: string;
 }
+
+/** Un angle d'analyse proposé par la lecture de la semaine. */
+export interface AngleHebdo {
+  titre: string;
+  these: string;
+  /** Markdown (liens vers les sources). */
+  pourquoi: string;
+  contrePied: string;
+  articleIds: string[];
+  /** Idée de l'atelier née de cet angle. */
+  pieceId: string | null;
+}
+
+export interface LectureHebdo {
+  /** Lundi de la semaine (AAAA-MM-JJ). */
+  semaine: string;
+  debut: string;
+  fin: string;
+  contenu: string;
+  angles: AngleHebdo[];
+  modele: string;
+  nbArticles: number;
+  creeLe: string;
+}

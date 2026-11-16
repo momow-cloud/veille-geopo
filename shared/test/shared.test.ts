@@ -15,6 +15,8 @@ import {
   promptAtelier,
   promptEssentiel,
   promptFond,
+  promptHebdo,
+  lireReponseHebdo,
   decrireCouverture,
   retirerSection,
   requeteFts,
@@ -509,5 +511,50 @@ describe('géographie des grands dossiers', () => {
     expect(acceleration(6, 14)).toBe(3);
     expect(acceleration(2, 14)).toBe(1);
     expect(acceleration(3, 6)).toBeNull(); // semaine trop maigre pour conclure
+  });
+});
+
+describe('lecture de la semaine', () => {
+  const art = (id: string, source: string) => ({ id, source, url: `https://${source.toLowerCase()}.fr/${id}`, titre: `Titre ${id}`, resume: 'Extrait', publieLe: '2026-11-12T08:00:00Z' });
+
+  it('ne demande les rubriques dossiers et analyses en cours que si elles existent', () => {
+    const base = { semaine: { debut: '2026-11-09', fin: '2026-11-15' }, affaires: [], analyses: [art('x1', 'IRIS')], publiees: [] };
+    const nu = promptHebdo({ ...base, dossiers: [], enCours: [] });
+    expect(nu.systeme).not.toContain('## Pour tes dossiers');
+    expect(nu.systeme).not.toContain('## Pour tes analyses en cours');
+    const plein = promptHebdo({ ...base, dossiers: [{ id: 'd', titre: 'Ukraine', etat: 'Je sais', motsCles: ['ukraine'] }], enCours: [{ titre: 'Sahel', these: 'T', statut: 'plan' }] });
+    expect(plein.systeme).toContain('## Pour tes dossiers');
+    expect(plein.message).toContain('- Sahel (plan) : T');
+    expect(plein.refs.get('a1')?.id).toBe('x1');
+  });
+
+  it('sépare la lecture des angles, résout les références et écarte l’invention', () => {
+    const refs = new Map([
+      ['a1', art('id00000000000001', 'RFI')],
+      ['a2', art('id00000000000002', 'IRIS')],
+    ]);
+    const texte = `## Ce qui relie la semaine
+- **Le Golfe arbitre** [a1][a9].
+
+## Angles
+\`\`\`json
+{"angles":[{"titre":"Le Golfe, nouveau courtier","these":"Riyad gagne à la médiation","pourquoi":"Trois rencontres [a2]","contrePied":"On y voit un suiveur","refs":["a1","[a2]","a9","a1"]},{"titre":"","these":"vide"}]}
+\`\`\``;
+    const { contenu, angles } = lireReponseHebdo(texte, refs);
+    expect(contenu).toBe('## Ce qui relie la semaine\n- **Le Golfe arbitre** [RFI](https://rfi.fr/id00000000000001).');
+    expect(angles).toEqual([
+      {
+        titre: 'Le Golfe, nouveau courtier',
+        these: 'Riyad gagne à la médiation',
+        pourquoi: 'Trois rencontres [IRIS](https://iris.fr/id00000000000002)',
+        contrePied: 'On y voit un suiveur',
+        articleIds: ['id00000000000001', 'id00000000000002'],
+      },
+    ]);
+  });
+
+  it('garde la lecture si le JSON est cassé', () => {
+    const r = lireReponseHebdo('## Signaux faibles\n- Rien.\n\n```json\n{"angles":[\n```', new Map());
+    expect(r).toEqual({ contenu: '## Signaux faibles\n- Rien.', angles: [] });
   });
 });

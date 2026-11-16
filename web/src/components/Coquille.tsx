@@ -1,5 +1,5 @@
 /** Structure de l'app : barre d'onglets en bas sur téléphone, colonne latérale sur grand écran. */
-import { Activity, Crosshair, FileText, FolderKanban, Globe, House, Newspaper, PenLine } from 'lucide-react';
+import { Activity, CalendarRange, Crosshair, FileText, FolderKanban, Globe, House, Newspaper, PenLine } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { Link, useLocation } from 'wouter';
 import { Palette } from './Palette';
@@ -12,6 +12,7 @@ const ONGLETS = [
   { href: '/briefing', libelle: 'Briefing', icone: FileText, mobile: true, actif: (p: string) => p.startsWith('/briefing') },
   { href: '/dossiers', libelle: 'Dossiers', icone: FolderKanban, mobile: true, actif: (p: string) => p.startsWith('/dossiers') },
   { href: '/atelier', libelle: 'Atelier', icone: PenLine, mobile: true, actif: (p: string) => p.startsWith('/atelier') },
+  { href: '/semaine', libelle: 'Semaine', icone: CalendarRange, mobile: false, actif: (p: string) => p.startsWith('/semaine') },
   { href: '/catalogue', libelle: 'Catalogue', icone: Crosshair, mobile: false, actif: (p: string) => p.startsWith('/catalogue') },
   { href: '/carte', libelle: 'Carte', icone: Globe, mobile: false, actif: (p: string) => p === '/carte' },
   { href: '/sources', libelle: 'Sources', icone: Activity, mobile: false, actif: (p: string) => p.startsWith('/sources') },
@@ -20,7 +21,7 @@ const ONGLETS = [
 export function Coquille({ children }: { children: ReactNode }) {
   const [chemin] = useLocation();
   // L'accueil et l'éditeur d'analyse profitent de toute la largeur sur grand écran.
-  const large = chemin === '/' || /^\/atelier\/(?!carnet$)[^/]+$/.test(chemin);
+  const large = chemin === '/' || chemin.startsWith('/semaine') || /^\/atelier\/(?!carnet$)[^/]+$/.test(chemin);
   // Le fil, le catalogue et la carte, en mode terminal, occupent tout l'écran.
   const pleinEcran = chemin === '/fil' || chemin === '/catalogue' || chemin === '/carte';
   return (

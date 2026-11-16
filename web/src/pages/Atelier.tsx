@@ -177,6 +177,11 @@ function Rythme({ pieces }: { pieces: Piece[] }) {
           'Rien de publié cette semaine, et aucune analyse en cours.'
         )}
       </p>
+      {!r.semaineFaite && (
+        <Link href="/semaine" className="mt-2 inline-flex items-center gap-1 text-sm font-semibold text-accent underline-offset-2 hover:underline">
+          Chercher un angle dans la lecture de la semaine <span aria-hidden>→</span>
+        </Link>
+      )}
     </section>
   );
 }

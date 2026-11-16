@@ -713,6 +713,51 @@ describe('chronologie des grands dossiers et précédents', () => {
     expect(lu).toMatchObject({ libelle: 'Guerre en Ukraine', fond: { contenu: expect.stringContaining('Budapest') }, essentiel: { contenu: expect.stringContaining('Pourparlers') } });
   });
 
+  it('lecture de la semaine : relie la semaine, met en cache, change un angle en idée une seule fois', async () => {
+    const vide = await api('/hebdo');
+    expect(vide.corps).toMatchObject({ lecture: null, semaines: [] });
+    expect(vide.corps.courante).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    expect(new Date(`${vide.corps.courante}T12:00:00Z`).getUTCDay()).toBe(1);
+    expect((await api('/hebdo?semaine=hier')).statut).toBe(400);
+    expect((await api('/hebdo', json('POST', {}))).statut).toBe(409);
+
+    const donnees = await jeuDeDonnees();
+    const vieux = await article('https://rfi.fr/vieux', { titre: 'Vieille affaire', publieLe: ilYa(24 * 10) });
+    await ingerer({ ...donnees, articles: [...donnees.articles, vieux] });
+    await api('/dossiers', json('POST', { titre: 'Russie : sanctions', motsCles: ['sanctions'], these: 'Elles mordent enfin.' }));
+    await api('/pieces', json('POST', { titre: 'Le Sahel sans la France', statut: 'plan' }));
+
+    const espion = vi.spyOn(globalThis, 'fetch').mockImplementation(async (_e, init) => {
+      const corps = JSON.stringify(JSON.parse(String(init?.body)));
+      expect(corps).toContain('Sanctions européennes contre la Russie');
+      expect(corps).not.toContain('Vieille affaire');
+      expect(corps).toContain('Elles mordent enfin.');
+      expect(corps).toContain('Le Sahel sans la France (plan)');
+      return reponseGemini(
+        '## Ce qui relie la semaine\n- **Pression sur Moscou** [a3][a2].\n\n## Angles\n```json\n{"angles":[{"titre":"Taïwan, test de l’après-Ukraine","these":"Pékin calibre sur Moscou","pourquoi":"Manœuvres [a1]","contrePied":"On les lit isolément","refs":["a1","a3"]}]}\n```',
+      );
+    });
+    const genere = await api('/hebdo', json('POST', {}));
+    expect(genere.statut).toBe(200);
+    const { lecture } = genere.corps;
+    expect(lecture.semaine).toBe(vide.corps.courante);
+    expect(lecture.contenu).toContain('**Pression sur Moscou** [RFI](https://rfi.fr/a3)');
+    expect(lecture.contenu).not.toContain('json');
+    expect(lecture.angles).toHaveLength(1);
+    expect(lecture.angles[0]).toMatchObject({ titre: 'Taïwan, test de l’après-Ukraine', pieceId: null, articleIds: [donnees.articles[0]!.id, donnees.articles[2]!.id] });
+    expect(espion).toHaveBeenCalledTimes(1);
+    expect((await api('/hebdo')).corps).toMatchObject({ lecture: { contenu: lecture.contenu }, semaines: [lecture.semaine] });
+
+    const cree = await api(`/hebdo/${lecture.semaine}/angles/0/piece`, json('POST', {}));
+    expect(cree.statut).toBe(201);
+    expect(cree.corps.piece).toMatchObject({ titre: 'Taïwan, test de l’après-Ukraine', these: 'Pékin calibre sur Moscou', statut: 'idee', articleIds: lecture.angles[0].articleIds });
+    const encore = await api(`/hebdo/${lecture.semaine}/angles/0/piece`, json('POST', {}));
+    expect(encore.corps).toMatchObject({ existante: true, piece: { id: cree.corps.piece.id } });
+    expect((await api('/hebdo')).corps.lecture.angles[0].pieceId).toBe(cree.corps.piece.id);
+    expect((await api(`/hebdo/${lecture.semaine}/angles/5/piece`, json('POST', {}))).statut).toBe(404);
+    expect((await api('/pieces')).corps.pieces).toHaveLength(2);
+  });
+
   it('rattache un sujet à ses grands dossiers et met ses précédents en cache', async () => {
     const a = await article('https://rfi.fr/kyiv', { titre: 'Frappes massives sur Kyiv', resume: 'Le réseau électrique visé.' });
     const b = await article('https://bbc.co.uk/kyiv', { sourceId: 'bbc', titre: 'Kyiv hit by drones', publieLe: ilYa(0.5) });
