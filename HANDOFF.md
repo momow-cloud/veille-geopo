@@ -6,16 +6,13 @@
 
 ## Prochaine étape
 
-**Comptes (17/11, nuit) : codé, testé, PAS déployé.** Demande de MOH : une version pour lui et x
-membres (chacun ses dossiers, notes, pièces, favoris, plus « Les autres » = pièces publiées des autres),
-une version visiteurs (accueil, fil, briefing, catalogue, carte, semaine ; rien des dossiers). Choix
-validés par MOH : partage = pièces publiées seules ; briefing commun pour les membres + version neutre
-visiteurs ; grands dossiers visibles en lecture pour les visiteurs ; page « Comptes » à lui.
-**À faire, avec l'accord de MOH** : `npm run deployer` (migration 0015 : table `comptes`, `compte_id`
-sur dossiers / notes / pièces, `favoris`, `briefings_publics`, `hebdos` reconstruite avec clé
-(semaine, compte)), puis vérifier en prod : sa session actuelle reste valide (jeton v1 = admin),
-`/api/auth/etat` renvoie `compte`, page Comptes ; créer avec lui un compte visiteur et un membre.
-Le premier briefing visiteurs arrive au cron suivant (pousser `main` pour que le collecteur le fasse).
+**Comptes (17/11, nuit) : déployés et poussés** (Worker `6a8c1fb7`, accord de MOH ; migration 0015
+en prod : `comptes` = admin seul, `briefings_publics` et `hebdos` présentes ; `/api/comptes` 401 sans
+session ; la session v1 de MOH dans le panneau de Claude est bien lue comme admin, page Comptes vue).
+**À faire avec MOH** : créer dans Comptes un premier visiteur et un premier membre (MOH tape les
+phrases, jamais Claude), s'y connecter une fois chacun ; demain matin, vérifier dans les logs du
+briefing « Briefing des visiteurs enregistré » et le lire en visiteur (fuite de dossiers ? il n'en a
+aucun pour l'instant, donc la version commune est réutilisée sans appel de plus).
 
 **Page d'un grand dossier en onglets (17/11, nuit) : déployée et poussée** (Worker `f075afb7`,
 accord de MOH ; vue en prod sur `/grands-dossiers/f-ukraine/fond`, grand écran sombre). À faire
@@ -199,7 +196,7 @@ Hors du dossier `worker`, les commandes wrangler demandent `--name veille-geopo`
 
 - **En ligne : https://veille-geopo.moh-geopo.workers.dev** (sous-domaine `moh-geopo` du compte
   Cloudflare). D1 `veille` (WEUR, id dans `worker/wrangler.jsonc`), migrations 0001 à 0006
-  appliquées. Worker `f075afb7` (17/11, page d'un grand dossier en onglets), migrations jusqu’à 0014 en prod (0015 « comptes » écrite, pas appliquée en prod), `main` poussée jusqu'à `7a77ed8`. **0 dossier, 0 note** au 15/11 au soir.
+  appliquées. Worker `f075afb7` (17/11, page d'un grand dossier en onglets), migrations jusqu’à 0015 en prod, Worker `6a8c1fb7` (17/11, comptes), `main` poussée. **0 dossier, 0 note** au 15/11 au soir.
 - Dépôt privé **momow-cloud/veille-geopo** (compte `gh` : momow-cloud), `main` poussée.
 - Secrets Worker : `APP_PASSPHRASE`, `SESSION_SECRET`, `INGEST_TOKEN`, `MCP_TOKEN`. `GEMINI_API_KEY`. Secrets
   GitHub : `VEILLE_API_URL`, `VEILLE_INGEST_TOKEN`, `GEMINI_API_KEY`. `SESSION_SECRET` et `INGEST_TOKEN` générés par Claude sans affichage :
@@ -232,7 +229,7 @@ Hors du dossier `worker`, les commandes wrangler demandent `--name veille-geopo`
 > jalons / dépôt risque masqués aux visiteurs, déconnexion en bas de la colonne et de l'accueil.
 > 166 tests verts (6 nouveaux), typecheck propre. Vu en local (secrets jetables, comptes d'essai
 > supprimés ensuite) : visiteur grand écran sombre et mobile clair, membre (« Les autres », dossiers
-> vides), admin (Comptes, feuille de création). **Pas déployé.**
+> vides), admin (Comptes, feuille de création). Déployé ensuite (Worker `6a8c1fb7`).
 
 > **17 novembre 2026 (nuit) — page d'un grand dossier refaite.** MOH : « la page des grands dossiers
 > n'est pas du tout optimale ». Mesuré en prod (Ukraine, 1 024 px) : 11 400 px d'un seul tenant, dont
