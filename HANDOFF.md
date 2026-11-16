@@ -33,6 +33,13 @@ avec l'accord de MOH ; table `avis` en prod, `/sources` 200, `/api/avis/bilan` e
 (Sources, ou `SELECT type, detail, motifs, commentaire, contenu FROM avis WHERE verdict < 0` en
 `--remote`) et corriger `shared/src/prompts.ts` sur ces preuves.
 
+**Carte vue en prod avec de vrais chiffres (16/11, nuit, MOH connecté dans le panneau de Claude).**
+Toutes les zones affichent ×2,4 à ×3,3 : normal, la base n'a de journées pleines que depuis le 14/11
+(avant : ce que les flux gardaient, 12 à 275 articles/j ; ensuite 620 à 936). L'accélération ne veut
+rien dire avant le **21/11** ; ne pas toucher au calcul avant de l'avoir revue après cette date.
+Corrigé : les pastilles de l'autre côté du globe transparaissaient (Chine – États-Unis par-dessus
+l'Ukraine) ; masquées (`opacityWhenCovered: '0'` + `.maplibregl-marker-covered`). Commité, pas déployé.
+
 **Onglet Carte (16/11, soir) : déployé** (Worker `d89647bf`, avec l'accord de MOH ; `main` pas
 encore poussée). Vérifié par curl : `/carte` 200, `/pays-110m.geojson` 200, worker MapLibre servi
 en `text/javascript`, API 401 sans session. **Pas vu avec de vrais chiffres** (connexion prod =

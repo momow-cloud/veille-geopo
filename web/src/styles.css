@@ -327,6 +327,13 @@
 }
 
 /* ── Carte : pastilles des grands dossiers et contrôles MapLibre aux couleurs de l'app ── */
+/* Pastille de l'autre côté du globe : invisible et hors d'atteinte (sinon elle transparaît
+   sur une autre zone, ex. Chine – États-Unis, centrée sur le Pacifique, par-dessus l'Ukraine). */
+.maplibregl-marker-covered {
+  visibility: hidden;
+  pointer-events: none;
+}
+
 .pastille-zone {
   display: inline-flex;
   align-items: center;
