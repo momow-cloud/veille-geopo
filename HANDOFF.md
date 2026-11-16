@@ -17,9 +17,9 @@ servi avec « Angles à écrire »). À faire en prod :
 angles contestables et non génériques ?), régler `promptHebdo`. Rafraîchir le connecteur `veille`
 pour `lire_semaine`.
 
-**Avis utile / inutile sur les sorties IA (16/11, soir) : en local seulement, pas déployé.**
-Migration **0012** (table `avis`) à appliquer en prod (`npm run deployer`, avec l'accord de MOH).
-Ensuite, MOH donne des avis au fil de l'eau ; **dès une dizaine d'avis négatifs**, relire le bilan
+**Avis utile / inutile sur les sorties IA (16/11, soir) : déployé et poussé** (Worker `639476eb`,
+avec l'accord de MOH ; table `avis` en prod, `/sources` 200, `/api/avis/bilan` et `PUT /api/avis`
+401 sans session, bundle servi avec « À corriger d'abord »). Ensuite, MOH donne des avis au fil de l'eau ; **dès une dizaine d'avis négatifs**, relire le bilan
 (Sources, ou `SELECT type, detail, motifs, commentaire, contenu FROM avis WHERE verdict < 0` en
 `--remote`) et corriger `shared/src/prompts.ts` sur ces preuves.
 
@@ -99,7 +99,7 @@ Hors du dossier `worker`, les commandes wrangler demandent `--name veille-geopo`
 
 - **En ligne : https://veille-geopo.moh-geopo.workers.dev** (sous-domaine `moh-geopo` du compte
   Cloudflare). D1 `veille` (WEUR, id dans `worker/wrangler.jsonc`), migrations 0001 à 0006
-  appliquées. Worker `807d4c7b` (16/11 soir, lecture de la semaine), migrations jusqu'à 0011, `main` poussée. **0 dossier, 0 note** au 15/11 au soir.
+  appliquées. Worker `639476eb` (16/11 soir, avis sur l'IA), migrations jusqu'à 0012, `main` poussée. **0 dossier, 0 note** au 15/11 au soir.
 - Dépôt privé **momow-cloud/veille-geopo** (compte `gh` : momow-cloud), `main` poussée.
 - Secrets Worker : `APP_PASSPHRASE`, `SESSION_SECRET`, `INGEST_TOKEN`, `MCP_TOKEN`. `GEMINI_API_KEY`. Secrets
   GitHub : `VEILLE_API_URL`, `VEILLE_INGEST_TOKEN`, `GEMINI_API_KEY`. `SESSION_SECRET` et `INGEST_TOKEN` générés par Claude sans affichage :
@@ -126,7 +126,7 @@ Hors du dossier `worker`, les commandes wrangler demandent `--name veille-geopo`
 > changement de verdict). Migration **0012** (`avis`), routes `GET/PUT /avis`, `DELETE /avis/:cle`,
 > `GET /avis/bilan` ; bilan en bas de Sources (par type, motifs, « À corriger d'abord ») ; avis dans
 > l'export JSON (`avisIa`). 139 tests verts, typecheck propre ; vérifié en local (briefing d'essai
-> inséré puis retiré) : avis + motif + commentaire, relu au rechargement, bilan sur mobile sombre.
+> inséré puis retiré) : avis + motif + commentaire, relu au rechargement, bilan sur mobile sombre. Déployé : Worker `639476eb`.
 
 > **16 novembre 2026 (soir, fin) — lecture de la semaine.** Suite de la boucle de publication.
 > Écran `/semaine` (`g l`, palette, colonne de gauche, accueil, lien depuis le bandeau « Rythme »
