@@ -6,6 +6,8 @@ import { exigerJetonIngestion } from '../auth.ts';
 import { contexteBriefing, contexteSujets, enregistrerBriefing, enregistrerSujets, ingerer } from '../db/ingestion.ts';
 import { contexteJalons, enregistrerHistoire, enregistrerJalons, enregistrerRattrapage } from '../db/jalons.ts';
 import type { Contexte } from '../env.ts';
+import { demanderSecours } from '../secours.ts';
+import { z } from 'zod';
 
 export const ingest = new Hono<Contexte>();
 
@@ -64,4 +66,24 @@ ingest.post('/jalons/rattrapage', async (c) => {
   if (!r.success) return c.json({ erreur: 'données invalides', details: r.error.issues.slice(0, 10) }, 400);
   if (!FRONTS.some((f) => f.id === r.data.front)) return c.json({ erreur: 'grand dossier inconnu' }, 404);
   return c.json(await enregistrerRattrapage(c.env.DB, r.data.front, r.data.jalons));
+});
+
+// Secours de Gemini pour le collecteur : Workers AI, par la liaison du Worker (aucun secret en plus).
+const demandeSecoursSchema = z.object({
+  systeme: z.string().min(1).max(20_000),
+  message: z.string().min(1).max(400_000),
+  temperature: z.number().min(0).max(2).optional(),
+  maxSortie: z.number().int().min(1).max(8192).optional(),
+  json: z.boolean().optional(),
+});
+
+ingest.post('/ia', async (c) => {
+  const r = demandeSecoursSchema.safeParse(await c.req.json().catch(() => undefined));
+  if (!r.success) return c.json({ erreur: 'données invalides', details: r.error.issues.slice(0, 10) }, 400);
+  if (!c.env.AI) return c.json({ erreur: 'Workers AI n’est pas lié au Worker.' }, 503);
+  try {
+    return c.json(await demanderSecours(c.env.AI, r.data));
+  } catch (e) {
+    return c.json({ erreur: (e as Error).message.slice(0, 300) }, 502);
+  }
 });

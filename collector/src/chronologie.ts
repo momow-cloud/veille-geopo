@@ -27,7 +27,7 @@ import {
   type OptionsGemini,
 } from '@veille/shared';
 import { FRONTS } from '@veille/shared/catalogue';
-import { configDepuisEnv, envoyerHistoire, envoyerJalons, envoyerRattrapage, lireContexteJalons, lireContexteSujets } from './api.ts';
+import { configDepuisEnv, secoursParWorker, envoyerHistoire, envoyerJalons, envoyerRattrapage, lireContexteJalons, lireContexteSujets } from './api.ts';
 import { releverTitres } from './rattrapage.ts';
 import { debutFenetre, HEURES_MAX, HISTOIRES_PAR_PASSAGE, planifierJalons, raisonDeSauterJalons } from './jalons.ts';
 
@@ -57,6 +57,7 @@ const gemini = {
   secondTourApresMs: SECOND_TOUR_COLLECTEUR_MS,
   cle,
   modeles: lireModeles(process.env.GEMINI_MODELS),
+  secours: secoursParWorker(config),
   json: true,
   maxSortie: 8_192,
   fetch: (url: string | URL | Request, init?: RequestInit) => fetch(url, { ...init, signal: AbortSignal.timeout(DELAI_REQUETE_MS) }),

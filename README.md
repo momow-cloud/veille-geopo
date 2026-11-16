@@ -189,6 +189,8 @@ cd worker && npx wrangler secret put GEMINI_API_KEY
 
 Quotas : Google ne publie plus de chiffres pour le palier gratuit. Les tiens sont visibles dans AI Studio, à la rubrique *Rate limits*. Le code essaie les modèles dans l'ordre de `GEMINI_MODELS` (`worker/wrangler.jsonc`) et passe au suivant quand l'un est saturé. Comme tu es en France, Google applique à tes données les conditions de l'offre payante : elles ne servent pas à entraîner ses modèles.
 
+**Secours quand Gemini est saturé** : constaté le 16/11/2026, la limite gratuite est de 20 requêtes par jour et par modèle *flash*. Quand tous les modèles de la liste échouent (quota, surcharge), l'appel passe à **Cloudflare Workers AI** (Mistral Small 3.1, `MODELE_SECOURS` dans `shared/src/gemini.ts`), inclus dans le compte Cloudflare gratuit : 10 000 « neurones » par jour, soit une vingtaine de gros appels, remis à zéro à minuit UTC, sans carte. Rien à configurer : le Worker y accède par sa liaison `AI` (`worker/wrangler.jsonc`), et le collecteur passe par le Worker (`/api/ingest/ia`, même jeton que l'ingestion). Le nom du modèle qui a répondu apparaît dans les logs (`workers-ai/mistral-small-3.1`). Pas de secours pour les fiches risque pays (PDF) : Gemini seulement. Si le secours échoue aussi, le collecteur fait son second tour Gemini après une minute, comme avant.
+
 ### 3.5 Secrets GitHub et première collecte
 
 Sur GitHub, dans ton dépôt : **Settings**, **Secrets and variables**, **Actions**, **New repository secret**. Crée ces trois secrets :

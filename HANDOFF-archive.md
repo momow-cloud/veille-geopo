@@ -1,5 +1,19 @@
 # HANDOFF — archive du journal
 
+> **16 novembre 2026 (nuit, fin) — fiches de risque pays.** Idée de MOH : récupérer les analyses
+> risque pays de Bpifrance (PDF par pays). Le scraping est exclu par les règles du projet : c'est donc
+> MOH qui télécharge le PDF et le dépose (« Déposer une fiche risque (PDF) », page d'un grand dossier
+> et écran Sources). Gemini lit le PDF (`appelerGemini` accepte `fichiers`, en `inlineData`) et rend
+> une fiche : pays ISO-3, notes recopiées, date, tendance, 3 à 5 points reformulés plafonnés à 600
+> caractères. Le PDF n'est pas gardé. Table `risques_pays` (migration 0013), une fiche par pays,
+> remplacée au dépôt suivant (le lien précédent est gardé si aucun n'est donné). Servie à « L'essentiel »
+> (rubrique « Face au risque pays », pays du théâtre via `ZONES` + `versIso`), à l'atelier
+> (oublis, angles morts, contradiction), au briefing (notes et dates seulement) et au MCP
+> (`lire_risques_pays`). Consigne commune `CONSIGNE_RISQUES` : point de comparaison, jamais source de
+> faits ; fiche de plus de 180 jours marquée ANCIENNE. 145 tests verts, typecheck propre ; vu en
+> local (instance :8789, D1 jetable dans le scratchpad, deux fiches [ESSAI]) : mobile clair, grand
+> écran sombre, fenêtre de dépôt, erreur 503 sans clé Gemini bien affichée.
+
 > **16 novembre 2026 (nuit, fin) — raccourcis clavier retirés.** Demande de MOH : « enlève les
 > raccourcis ». Retirés : palette ⌘K (`Palette.tsx` supprimé), aide « ? », boutons « Commandes / Aide »
 > de la barre d'état, tous les `useRaccourcis` (fil terminal, accueil, semaine, carte, catalogue, grand

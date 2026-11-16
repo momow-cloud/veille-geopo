@@ -8,7 +8,7 @@
  *                                      (rattrapage lancé après chaque collecte, voir creneau.ts)
  */
 import { appelerGemini, blocRisques, SECOND_TOUR_COLLECTEUR_MS, dateParis, lireModeles, promptBriefing, resoudreReferences, retirerSection } from '@veille/shared';
-import { configDepuisEnv, envoyerBriefing, lireContexte } from './api.ts';
+import { configDepuisEnv, envoyerBriefing, lireContexte, secoursParWorker } from './api.ts';
 import { raisonDeSauter } from './creneau.ts';
 
 /** Au-delà, on garde les plus récents : le palier gratuit n'aime pas les très longs prompts. */
@@ -61,6 +61,7 @@ const { texte, modele, jetons } = await appelerGemini({
   secondTourApresMs: SECOND_TOUR_COLLECTEUR_MS,
   cle,
   modeles: lireModeles(process.env.GEMINI_MODELS),
+  secours: secoursParWorker(config),
   systeme: prompt.systeme,
   message: prompt.message,
   temperature: 0.3,

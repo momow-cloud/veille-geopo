@@ -198,6 +198,39 @@ describe('appelerGemini', () => {
       appelerGemini({ cle: 'k', modeles: ['a', 'b'], systeme: 's', message: 'm', fetch: faux }),
     ).rejects.toThrow(/a : HTTP 403/);
   });
+  it('passe au secours quand tous les modèles Gemini échouent, avant le second tour', async () => {
+    const pauses: number[] = [];
+    const demandes: unknown[] = [];
+    const faux: typeof fetch = async () => new Response('{"error":{"message":"quota"}}', { status: 429 });
+    const r = await appelerGemini({
+      cle: 'k',
+      modeles: ['a'],
+      systeme: 's',
+      message: 'm',
+      json: true,
+      fetch: faux,
+      secondTourApresMs: 60_000,
+      attendre: async (ms) => void pauses.push(ms),
+      secours: async (d) => (demandes.push(d), { texte: ' {"ok":1} ', modele: 'workers-ai' }),
+    });
+    expect(r).toEqual({ texte: '{"ok":1}', modele: 'workers-ai' });
+    expect(demandes).toEqual([{ systeme: 's', message: 'm', json: true }]);
+    expect(pauses).toEqual([]);
+  });
+  it('secours en échec : second tour quand même, et l’erreur le mentionne', async () => {
+    const faux: typeof fetch = async () => new Response('{}', { status: 503 });
+    await expect(
+      appelerGemini({ cle: 'k', modeles: ['a'], systeme: 's', message: 'm', fetch: faux, secondTourApresMs: 1, attendre: async () => {}, secours: async () => { throw new Error('quota neurones'); } }),
+    ).rejects.toThrow(/secours : quota neurones.*2e tour, a : HTTP 503/);
+  });
+  it('pas de secours pour une demande avec fichier joint', async () => {
+    let appele = false;
+    const faux: typeof fetch = async () => new Response('{}', { status: 503 });
+    await expect(
+      appelerGemini({ cle: 'k', modeles: ['a'], systeme: 's', message: 'm', fichiers: [{ mimeType: 'application/pdf', donnees: 'eA==' }], fetch: faux, secours: async () => ((appele = true), { texte: 'x', modele: 'y' }) }),
+    ).rejects.toThrow();
+    expect(appele).toBe(false);
+  });
   it('refait un tour après une pause si tous les modèles sont saturés', async () => {
     let n = 0;
     const pauses: number[] = [];

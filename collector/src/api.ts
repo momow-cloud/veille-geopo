@@ -1,5 +1,5 @@
 /** Échanges avec le Worker (l'API privée de l'app). */
-import type { Article, BriefingEntrant, HistoireEntrante, Ingestion, JalonsEntrant, RattrapageEntrant, SujetsEntrant } from '@veille/shared';
+import type { Article, BriefingEntrant, Secours, HistoireEntrante, Ingestion, JalonsEntrant, RattrapageEntrant, SujetsEntrant } from '@veille/shared';
 import type { ContexteJalons } from './jalons.ts';
 import type { ContexteSujets } from './sujets.ts';
 
@@ -104,4 +104,9 @@ export function envoyerHistoire(config: ConfigApi, d: HistoireEntrante): Promise
 
 export function envoyerRattrapage(config: ConfigApi, d: RattrapageEntrant): Promise<{ ajoutes: number }> {
   return appeler(config, '/api/ingest/jalons/rattrapage', { method: 'POST', body: JSON.stringify(d) });
+}
+
+/** Secours de Gemini (Workers AI) par le Worker : le collecteur n'a pas besoin d'autre secret. */
+export function secoursParWorker(config: ConfigApi): Secours {
+  return (d) => appeler(config, '/api/ingest/ia', { method: 'POST', body: JSON.stringify(d), signal: AbortSignal.timeout(120_000) });
 }

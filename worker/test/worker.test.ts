@@ -633,6 +633,12 @@ describe('chronologie des grands dossiers et précédents', () => {
     expect((await requete('/api/ingest/jalons/histoire', json('POST', { front: 'f-nulle-part', jalons: [] }, auth))).status).toBe(404);
   });
 
+  it('secours Workers AI pour le collecteur : jeton exigé, demande validée', async () => {
+    expect((await requete('/api/ingest/ia', json('POST', { systeme: 's', message: 'm' }))).status).toBe(401);
+    expect((await requete('/api/ingest/ia', json('POST', { systeme: '', message: 'm' }, auth))).status).toBe(400);
+    expect((await requete('/api/ingest/ia', json('POST', { systeme: 's', message: 'm', maxSortie: 99_999 }, auth))).status).toBe(400);
+  });
+
   it('le collecteur rattrape une période par la presse : origine « presse », lien, une seule fois', async () => {
     const avant = (await (await requete('/api/ingest/jalons', { headers: auth })).json()) as any;
     expect(avant.sansRattrapage).toContain('f-soudan');

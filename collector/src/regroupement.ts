@@ -6,7 +6,7 @@
  *   npm run sujets -- --a-sec     → affiche le plan et la réponse de Gemini sans rien enregistrer
  */
 import { appelerGemini, SECOND_TOUR_COLLECTEUR_MS, derniereErreurJson, lireModeles, lireReponseApports, lireReponseTri, promptApports, promptTri } from '@veille/shared';
-import { configDepuisEnv, envoyerSujets, lireContexteSujets } from './api.ts';
+import { configDepuisEnv, envoyerSujets, lireContexteSujets, secoursParWorker } from './api.ts';
 import { appliquerReponse, planifier, planifierTri, verdictsTri } from './sujets.ts';
 
 /** Le tri passe d'abord par les modèles « lite » : quota séparé, celui des autres reste aux apports et au briefing. */
@@ -32,6 +32,7 @@ if (planTri.aJuger.length && cle) {
       secondTourApresMs: SECOND_TOUR_COLLECTEUR_MS,
       cle,
       modeles: [...MODELES_TRI, ...lireModeles(process.env.GEMINI_MODELS)],
+      secours: secoursParWorker(config),
       systeme: prompt.systeme,
       message: prompt.message,
       temperature: 0,
@@ -70,6 +71,7 @@ if (plan.aEvaluer.length && cle) {
       secondTourApresMs: SECOND_TOUR_COLLECTEUR_MS,
       cle,
       modeles: lireModeles(process.env.GEMINI_MODELS),
+      secours: secoursParWorker(config),
       systeme: prompt.systeme,
       message: prompt.message,
       temperature: 0.2,

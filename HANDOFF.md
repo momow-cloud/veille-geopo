@@ -6,6 +6,13 @@
 
 ## Prochaine étape
 
+**Secours de Gemini par Cloudflare Workers AI (17/11, nuit) : committé, PAS déployé ni poussé**
+(attend l'accord de MOH). GitHub Models, prévu d'abord, est fermé depuis le 30/07/2026 (doc GitHub).
+Ordre : `npm run deployer` (liaison `AI` ajoutée à `wrangler.jsonc`), puis pousser `main`. Vérifier
+ensuite dans les logs d'une collecte un jour de quota épuisé : `workers-ai/mistral-small-3.1` comme
+modèle. Essai réel fait en local (`getPlatformProxy`, clé Gemini bidon) : JSON propre en 2,8 s.
+Qualité de Mistral Small sur le briefing **jamais jugée** : à regarder la première fois qu'il sert.
+
 **Rattrapage des chronologies (16/11, nuit) : en prod** (Worker `14a45575`, migration 0014, `main`
 poussée, accord de MOH). Workflow « Chronologies » lancé : historiques de mémoire des 11 dossiers
 (149 jalons) ; rattrapage presse de 9 dossiers (109 jalons, 9 à 14 chacun ; 330 à 740 titres par
@@ -181,6 +188,16 @@ Hors du dossier `worker`, les commandes wrangler demandent `--name veille-geopo`
 
 ## Journal
 
+> **17 novembre 2026 (nuit) — secours de Gemini.** MOH : « on est obligé de passer par Gemini ? ».
+> Quota constaté : 20 requêtes/jour par modèle flash. GitHub Models vérifié : fermé le 30/07/2026.
+> Retenu : Cloudflare Workers AI, offre gratuite du compte existant (10 000 neurones/j, sans carte,
+> sans nouveau secret), Mistral Small 3.1 (format `messages` / `response` documenté, bon en français).
+> `appelerGemini` accepte `secours` (essayé après l'échec du 1er tour, avant la pause du 2e ; jamais
+> avec un PDF joint). Worker : `src/secours.ts`, liaison `AI`, 7 routes de `app.ts`, route
+> `POST /api/ingest/ia` pour le collecteur (`secoursParWorker`, briefing, sujets, tri, jalons).
+> 160 tests verts (4 nouveaux), typecheck propre. Groq (1 000 req/j annoncées, inscription) écarté pour
+> l'instant : demande un compte, chiffres non confirmés par une source officielle.
+
 > **16 novembre 2026 (nuit, fin) — le trou des chronologies.** MOH : « comble le trou entre fin 2024
 > et novembre 2026 ». Recherche RSS Google News datée (`after:` / `before:`, vérifiée : elle respecte
 > les bornes), mois par mois, FR + EN, requêtes par dossier (`REQUETES`, `collector/src/rattrapage.ts`) :
@@ -204,20 +221,6 @@ Hors du dossier `worker`, les commandes wrangler demandent `--name veille-geopo`
 > 1re collecte en prod coupée à 10 min (requête Gemini pendue sur Gaza) : délai de 90 s par
 > requête (`fetch` avec `AbortSignal.timeout`), passage du jour d'abord, historique dans un budget de
 > 4 min. 2e collecte : tout passé.
-
-> **16 novembre 2026 (nuit, fin) — fiches de risque pays.** Idée de MOH : récupérer les analyses
-> risque pays de Bpifrance (PDF par pays). Le scraping est exclu par les règles du projet : c'est donc
-> MOH qui télécharge le PDF et le dépose (« Déposer une fiche risque (PDF) », page d'un grand dossier
-> et écran Sources). Gemini lit le PDF (`appelerGemini` accepte `fichiers`, en `inlineData`) et rend
-> une fiche : pays ISO-3, notes recopiées, date, tendance, 3 à 5 points reformulés plafonnés à 600
-> caractères. Le PDF n'est pas gardé. Table `risques_pays` (migration 0013), une fiche par pays,
-> remplacée au dépôt suivant (le lien précédent est gardé si aucun n'est donné). Servie à « L'essentiel »
-> (rubrique « Face au risque pays », pays du théâtre via `ZONES` + `versIso`), à l'atelier
-> (oublis, angles morts, contradiction), au briefing (notes et dates seulement) et au MCP
-> (`lire_risques_pays`). Consigne commune `CONSIGNE_RISQUES` : point de comparaison, jamais source de
-> faits ; fiche de plus de 180 jours marquée ANCIENNE. 145 tests verts, typecheck propre ; vu en
-> local (instance :8789, D1 jetable dans le scratchpad, deux fiches [ESSAI]) : mobile clair, grand
-> écran sombre, fenêtre de dépôt, erreur 503 sans clé Gemini bien affichée.
 
 ## Décisions (et pourquoi)
 
@@ -247,6 +250,8 @@ Hors du dossier `worker`, les commandes wrangler demandent `--name veille-geopo`
 - **Tri géopolitique par Gemini flash-lite, pas par mots-clés** : juger l'importance d'un article
   dépasse les mots-clés ; un appel plafonné par collecte, sur un modèle dont le quota est séparé.
   Masquer, jamais supprimer, et une vue « Écartés » pour contrôler.
+- **Secours de Gemini = Cloudflare Workers AI** : déjà dans le compte gratuit, sans carte ni
+  nouveau secret ; le collecteur y passe par le Worker. GitHub Models fermé (30/07/2026).
 - **Export neutre en Markdown** tant que le canal de publication n'est pas choisi.
 
 ## Faits vérifiés (14/11/2026)

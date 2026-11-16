@@ -40,6 +40,7 @@ import { connexion, deconnexion, etatSession, exigerSession } from '../auth.ts';
 import { articlesParIds, compterCibles, HEURES_JOUR, lireSujet, listerArticles, listerMoment, marquerFavori, type ArticleVue } from '../db/articles.ts';
 import * as atelier from '../db/atelier.ts';
 import { datesBriefings, etatGeneral, exporter, lireBriefing, listerSources } from '../db/lecture.ts';
+import { secoursIa } from '../secours.ts';
 import * as jalons from '../db/jalons.ts';
 import * as hebdo from '../db/hebdo.ts';
 import * as avis from '../db/avis.ts';
@@ -146,6 +147,7 @@ app.post('/sujets/:id/precedents', async (c) => {
     const { texte, modele } = await appelerGemini({
       cle: c.env.GEMINI_API_KEY,
       modeles: lireModeles(c.env.GEMINI_MODELS),
+      secours: secoursIa(c.env),
       systeme: prompt.systeme,
       message: prompt.message,
       temperature: 0.5,
@@ -186,6 +188,7 @@ app.post('/fronts/:id/jalons/proposer', async (c) => {
     const { texte } = await appelerGemini({
       cle: c.env.GEMINI_API_KEY,
       modeles: lireModeles(c.env.GEMINI_MODELS),
+      secours: secoursIa(c.env),
       systeme: prompt.systeme,
       message: prompt.message,
       temperature: 0.2,
@@ -269,6 +272,7 @@ app.post('/fronts/:id/essentiel', async (c) => {
     const { texte, modele } = await appelerGemini({
       cle: c.env.GEMINI_API_KEY,
       modeles: lireModeles(c.env.GEMINI_MODELS),
+      secours: secoursIa(c.env),
       systeme: prompt.systeme,
       message: prompt.message,
       temperature: 0.3,
@@ -313,6 +317,7 @@ app.post('/fronts/:id/fond', async (c) => {
     const { texte, modele } = await appelerGemini({
       cle: c.env.GEMINI_API_KEY,
       modeles: lireModeles(c.env.GEMINI_MODELS),
+      secours: secoursIa(c.env),
       systeme: prompt.systeme,
       message: prompt.message,
       temperature: 0.3,
@@ -377,6 +382,7 @@ app.post('/hebdo', async (c) => {
     const { texte, modele } = await appelerGemini({
       cle: c.env.GEMINI_API_KEY,
       modeles: lireModeles(c.env.GEMINI_MODELS),
+      secours: secoursIa(c.env),
       systeme: prompt.systeme,
       message: prompt.message,
       temperature: 0.4,
@@ -508,6 +514,7 @@ app.post('/risques', async (c) => {
     ({ texte, modele } = await appelerGemini({
       cle: c.env.GEMINI_API_KEY,
       modeles: lireModeles(c.env.GEMINI_MODELS),
+      secours: secoursIa(c.env),
       systeme: prompt.systeme,
       message: prompt.message,
       fichiers: [{ mimeType: 'application/pdf', donnees: corps.pdf }],
@@ -685,6 +692,7 @@ app.post('/pieces/:id/ia', async (c) => {
     const { texte, modele } = await appelerGemini({
       cle: c.env.GEMINI_API_KEY,
       modeles: lireModeles(c.env.GEMINI_MODELS),
+      secours: secoursIa(c.env),
       systeme: prompt.systeme,
       message: prompt.message,
       temperature: 0.6,

@@ -3,9 +3,25 @@
  *
  * Les quotas du palier gratuit ne sont pas publiés et changent souvent : on
  * essaie donc une liste de modèles dans l'ordre, et on passe au suivant si
- * l'un est saturé (429), indisponible (5xx) ou retiré (404). Le collecteur peut
- * demander un second tour après une pause (pics de 503 passagers).
+ * l'un est saturé (429), indisponible (5xx) ou retiré (404). Si tous échouent, un
+ * fournisseur de secours (Cloudflare Workers AI, quota séparé) peut prendre le relais ;
+ * le collecteur peut ensuite demander un second tour après une pause (pics de 503 passagers).
  */
+
+/** Ce qu'on transmet au fournisseur de secours (pas de fichier joint : texte seulement). */
+export interface DemandeSecours {
+  systeme: string;
+  message: string;
+  temperature?: number | undefined;
+  maxSortie?: number | undefined;
+  json?: boolean | undefined;
+}
+
+/** Fournisseur de secours : rend le texte et le nom du modèle, ou lève une erreur. */
+export type Secours = (d: DemandeSecours) => Promise<{ texte: string; modele: string }>;
+
+/** Modèle de secours sur Cloudflare Workers AI (offre gratuite : 10 000 neurones par jour). */
+export const MODELE_SECOURS = '@cf/mistralai/mistral-small-3.1-24b-instruct';
 
 export interface OptionsGemini {
   cle: string;
@@ -25,6 +41,11 @@ export interface OptionsGemini {
    * (Actions) seulement : dans le Worker, l'utilisateur attend la réponse.
    */
   secondTourApresMs?: number;
+  /**
+   * Essayé quand tous les modèles Gemini ont échoué au premier tour, avant le second tour.
+   * Ignoré s'il y a des fichiers joints.
+   */
+  secours?: Secours | undefined;
   /** Injection de fetch pour les tests. */
   fetch?: typeof fetch;
   /** Injection de l'attente pour les tests. */
@@ -69,6 +90,17 @@ export async function appelerGemini(options: OptionsGemini): Promise<ReponseGemi
   const tentatives: string[] = [];
   const premier = await unTour(options, tentatives, '');
   if (premier.reponse) return premier.reponse;
+  if (options.secours && !options.fichiers?.length) {
+    try {
+      const { systeme, message, temperature, maxSortie, json } = options;
+      const r = await options.secours({ systeme, message, ...(temperature != null ? { temperature } : {}), ...(maxSortie != null ? { maxSortie } : {}), ...(json != null ? { json } : {}) });
+      const texte = r.texte.trim();
+      if (texte) return { texte, modele: r.modele };
+      tentatives.push(`secours ${r.modele} : réponse vide`);
+    } catch (e) {
+      tentatives.push(`secours : ${(e as Error).message}`.slice(0, 300));
+    }
+  }
   if (!premier.definitif && options.secondTourApresMs != null) {
     const attendre = options.attendre ?? ((ms: number) => new Promise<void>((r) => setTimeout(r, ms)));
     await attendre(options.secondTourApresMs);

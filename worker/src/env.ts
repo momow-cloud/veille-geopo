@@ -1,6 +1,8 @@
 export interface Env {
   DB: D1Database;
   ASSETS: Fetcher;
+  /** Cloudflare Workers AI : secours quand Gemini est saturé. */
+  AI?: Ai;
   /** Modèles Gemini à essayer dans l'ordre, séparés par des virgules. */
   GEMINI_MODELS?: string;
   RETENTION_JOURS?: string;
