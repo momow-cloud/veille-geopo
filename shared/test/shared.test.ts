@@ -12,6 +12,7 @@ import {
   promptBriefing,
   promptAtelier,
   promptEssentiel,
+  promptFond,
   decrireCouverture,
   retirerSection,
   requeteFts,
@@ -126,6 +127,20 @@ describe('thèse et indicateurs', () => {
     expect(p.message).toContain('Sa thèse :\nGel sans accord.');
     expect(p.message).toContain('I2. Aide US suspendue');
     expect(p.systeme).toContain('⚑ Indicateur');
+  });
+
+  it('« Le fond » demande acteurs, enjeux et N.B. historiques, et trace la mémoire du modèle', () => {
+    const p = promptFond({
+      front: { libelle: 'Guerre en Ukraine', depuis: 'février 2022' },
+      analyses: articles,
+      affaires: [{ ...articles[0]!, id: '2', url: 'https://rfi.fr/2', titre: 'Pourparlers' }],
+      chronologie: [{ date: '2022-02-24', texte: 'Invasion à grande échelle', majeur: true }],
+      aujourdhui: '2026-11-16',
+    });
+    for (const section of ['## Les acteurs', '**Ligne rouge**', '## Les enjeux', '## N.B. historiques', '*Aujourd\'hui :*', '(mémoire)']) expect(p.systeme).toContain(section);
+    expect(p.message).toMatch(/## Analyses de fond[^#]*\[a1\][^#]*## Actualité récente[^#]*\[a2\] .*Pourparlers/s);
+    expect(p.message).toContain('2022-02-24 : Invasion à grande échelle (grand moment)');
+    expect([...p.refs.keys()]).toEqual(['a1', 'a2']);
   });
 
   it('« L’essentiel » ne confronte à sa lecture que si un dossier est rattaché', () => {

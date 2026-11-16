@@ -15,6 +15,7 @@ import { FRONTS } from '@veille/shared/catalogue';
 import { bearerValide } from './auth.ts';
 import { listerArticles, type ArticleVue } from './db/articles.ts';
 import { creerDossier, creerNote, listerDossiers, listerNotes, lireDossier, modifierDossier, supprimerDossier } from './db/atelier.ts';
+import { lireEssentiel, lireFond, listerJalons } from './db/jalons.ts';
 import { lireBriefing, listerSources } from './db/lecture.ts';
 import type { Contexte, Env } from './env.ts';
 
@@ -85,6 +86,31 @@ export const OUTILS = {
     lectureSeule: true,
     async executer(env, a) {
       return (await lireBriefing(env.DB, a.date)) ?? { message: 'Aucun briefing pour cette date.' };
+    },
+  }),
+
+  lire_grand_dossier: definir({
+    description:
+      'Un grand dossier en cours (guerre, rivalité structurante) : sa fiche de fond (acteurs avec ce qu’ils veulent, lignes rouges, leviers, ' +
+      'contraintes ; enjeux ; N.B. historiques), sa fiche de situation « L’essentiel » et ses grands moments. ' +
+      'Les éléments marqués « (mémoire) » ou « à vérifier » viennent de la mémoire d’un modèle, pas d’un article. ' +
+      `Grands dossiers : ${FRONTS.map((f) => `${f.id} (${f.libelle})`).join(', ')}.`,
+    entree: z.object({ id: z.enum(FRONTS.map((f) => f.id) as [string, ...string[]]) }),
+    lectureSeule: true,
+    async executer(env, a) {
+      const front = FRONTS.find((f) => f.id === a.id);
+      const [fond, essentiel, jalons] = await Promise.all([lireFond(env.DB, a.id), lireEssentiel(env.DB, a.id), listerJalons(env.DB, a.id)]);
+      return {
+        id: a.id,
+        libelle: front?.libelle,
+        depuis: front?.depuis,
+        fond: fond ?? 'Pas encore de fiche de fond : à générer depuis la page du grand dossier.',
+        essentiel: essentiel ?? 'Pas encore de fiche « L’essentiel ».',
+        grands_moments: jalons
+          .filter((j) => j.majeur)
+          .reverse()
+          .map((j) => ({ date: j.date, texte: j.texte, portee: j.portee || undefined, a_verifier: j.aVerifier || undefined })),
+      };
     },
   }),
 
@@ -285,6 +311,7 @@ export async function traiterMessage(env: Env, m: RequeteJsonRpc): Promise<objec
         instructions:
           "Base de veille géopolitique personnelle d'un analyste confirmé. Commence par lister_dossiers pour connaître ce qu'il sait déjà ; " +
           'ne lui répète pas le contexte connu, concentre-toi sur le nouveau, les signaux faibles et les désaccords entre sources. ' +
+          'Sur un grand dossier (Ukraine, Gaza, Soudan…), lire_grand_dossier donne les acteurs, les enjeux et les N.B. historiques. ' +
           'Cite toujours les articles par leur source et leur URL.',
       });
     }

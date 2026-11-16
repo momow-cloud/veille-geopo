@@ -81,6 +81,8 @@ export interface Essentiel {
 /** Page d'un grand dossier, hors chronologie. */
 export interface PageGrandDossier {
   essentiel: Essentiel | null;
+  /** « Le fond » : acteurs, enjeux, N.B. historiques (même forme que L'essentiel). */
+  fond: Essentiel | null;
   /** Affaires des 7 derniers jours, une par sujet (vue « du moment »). */
   affaires: Article[];
   /** Revues, think tanks et institutions, 90 jours. */

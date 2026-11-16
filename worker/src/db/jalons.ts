@@ -194,22 +194,34 @@ export interface Essentiel {
   creeLe: string;
 }
 
-export async function lireEssentiel(db: D1Database, front: string): Promise<Essentiel | null> {
+/** Fiches écrites par Gemini et mises en cache, une par grand dossier. */
+type TableFiche = 'essentiels' | 'fonds';
+
+async function lireFiche(db: D1Database, table: TableFiche, front: string): Promise<Essentiel | null> {
   const l = await db
-    .prepare('SELECT contenu, modele, nb_articles, cree_le FROM essentiels WHERE front = ?')
+    .prepare(`SELECT contenu, modele, nb_articles, cree_le FROM ${table} WHERE front = ?`)
     .bind(front)
     .first<{ contenu: string; modele: string; nb_articles: number; cree_le: string }>();
   return l ? { contenu: l.contenu, modele: l.modele, nbArticles: l.nb_articles, creeLe: l.cree_le } : null;
 }
 
-export async function enregistrerEssentiel(db: D1Database, front: string, contenu: string, modele: string, nbArticles: number): Promise<Essentiel> {
+async function enregistrerFiche(db: D1Database, table: TableFiche, front: string, contenu: string, modele: string, nbArticles: number): Promise<Essentiel> {
   const creeLe = maintenantIso();
   await db
     .prepare(
-      `INSERT INTO essentiels (front, contenu, modele, nb_articles, cree_le) VALUES (?1, ?2, ?3, ?4, ?5)
+      `INSERT INTO ${table} (front, contenu, modele, nb_articles, cree_le) VALUES (?1, ?2, ?3, ?4, ?5)
        ON CONFLICT (front) DO UPDATE SET contenu = ?2, modele = ?3, nb_articles = ?4, cree_le = ?5`,
     )
     .bind(front, contenu, modele, nbArticles, creeLe)
     .run();
   return { contenu, modele, nbArticles, creeLe };
 }
+
+export const lireEssentiel = (db: D1Database, front: string) => lireFiche(db, 'essentiels', front);
+export const enregistrerEssentiel = (db: D1Database, front: string, contenu: string, modele: string, nbArticles: number) =>
+  enregistrerFiche(db, 'essentiels', front, contenu, modele, nbArticles);
+
+// « Le fond » : acteurs, enjeux, N.B. historiques (même forme, refait plus rarement).
+export const lireFond = (db: D1Database, front: string) => lireFiche(db, 'fonds', front);
+export const enregistrerFond = (db: D1Database, front: string, contenu: string, modele: string, nbArticles: number) =>
+  enregistrerFiche(db, 'fonds', front, contenu, modele, nbArticles);

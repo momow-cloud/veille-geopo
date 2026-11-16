@@ -834,3 +834,55 @@ ${options.chronologie.length ? options.chronologie.map(ligneJalon).join('\n') : 
   }`;
   return { systeme, message, refs };
 }
+
+// ── Grand dossier : « Le fond » (acteurs, enjeux, N.B. historiques) ─────
+
+/**
+ * Fiche de fond d'un grand dossier : qui pèse, ce qui se joue, l'histoire qui l'éclaire. C'est la
+ * seule sortie où l'histoire est demandée (exception voulue par MOH au « pas de rappel » du
+ * profil) : elle doit servir à lire l'actualité, jamais faire un cours. Deux matériaux, tracés :
+ * les articles (références [a12]) et la mémoire du modèle, marquée « (mémoire) » et à vérifier.
+ */
+export function promptFond(options: {
+  front: { libelle: string; depuis?: string | undefined };
+  analyses: ArticleContexte[];
+  affaires: ArticleContexte[];
+  chronologie: JalonContexte[];
+  aujourdhui: string;
+}): PromptBriefing {
+  const { texte, refs } = blocArticles([...options.analyses, ...options.affaires]);
+  const lignes = texte.split('\n');
+  const nbAnalyses = options.analyses.length;
+  const systeme = `Ton lecteur est un analyste géopolitique confirmé, qui publie ses propres analyses. Il construit sa fiche de fond sur le grand dossier « ${options.front.libelle} »${options.front.depuis ? ` (ouvert en ${options.front.depuis})` : ''}, aujourd'hui ${options.aujourdhui} : qui pèse, ce qui se joue, et l'histoire sans laquelle on lit mal l'actualité.
+Ici, et seulement ici, l'histoire est demandée : pour lui elle est la clé de lecture. Mais pas de manuel : chaque élément doit éclairer ce qui se passe aujourd'hui.
+
+Deux matériaux, toujours tracés :
+- les articles fournis : chaque fait qui en vient porte sa référence, sous la forme [a12] (plusieurs : [a12][a31]). N'invente jamais de référence ;
+- ta propre connaissance : tout ce qui en vient finit par « (mémoire) ». Un fait dont tu n'es pas certain ne figure pas. Dates à la précision dont tu es sûr (année seule si besoin), aucun chiffre approximatif présenté comme exact.
+Les analyses de fond (revues, think tanks) priment pour les positions et les enjeux ; l'actualité sert à dater ce qui a bougé. Quand les sources divergent sur la position d'un acteur, dis-le.
+Français précis et dense, phrases courtes, pas d'emphase, pas de « il faut ».
+
+Structure attendue, en Markdown, sans autre titre ni préambule :
+## Les acteurs
+5 à 8 acteurs (États, dirigeants, armées et groupes armés, organisations, tiers), du plus déterminant au moins déterminant. Pour chacun, un titre ### avec son nom, puis quatre puces d'une ligne :
+- **Veut** : son objectif réel, pas son discours.
+- **Ligne rouge** : ce qu'il ne peut pas accepter.
+- **Leviers** : ce qu'il a en main.
+- **Contraintes** : ce qui le freine (intérieur, économie, armée, alliés).
+## Les enjeux
+3 à 5 puces : ce qui se joue réellement (territoire, sécurité, ressources, ordre régional, précédent juridique, crédibilité), au-delà du récit officiel. Chacune commence par l'enjeu en gras.
+## N.B. historiques
+6 à 10 puces, dans l'ordre chronologique, y compris très antérieures à l'ouverture du dossier quand c'est là que se trouve la clé (siècles si nécessaire). Choisis les faits qui expliquent les représentations des acteurs (mémoire, griefs, mythes nationaux) et les structures (frontières, peuplement, dépendances, traités). Pas la date que tout le monde cite sans dire ce qu'elle explique. Format exact de chaque puce :
+- **N.B. (date) — intitulé court.** Le fait, une ou deux phrases. *Aujourd'hui :* ce qu'il éclaire dans le dossier actuel.
+## Les lectures qui s'opposent
+2 ou 3 puces : les grilles d'interprétation qui s'affrontent dans les analyses (par exemple réaliste contre libérale, ou deux récits nationaux), avec qui les porte. Omets la section si les articles n'en montrent pas.`;
+  const message = `## Analyses de fond (revues, think tanks, institutions)
+${lignes.slice(0, nbAnalyses).join('\n') || '(aucune)'}
+
+## Actualité récente (une ligne par sujet)
+${lignes.slice(nbAnalyses).join('\n') || '(aucune)'}
+
+## Chronologie déjà enregistrée (ne la recopie pas)
+${options.chronologie.length ? options.chronologie.map(ligneJalon).join('\n') : '(aucun jalon enregistré)'}`;
+  return { systeme, message, refs };
+}

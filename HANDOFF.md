@@ -6,6 +6,12 @@
 
 ## Prochaine étape
 
+**« Le fond » des grands dossiers (16/11, nuit) : codé, testé, PAS déployé.** À faire : avec
+l'accord de MOH, `npm run deployer` (applique la migration 0009 en prod) et pousser `main`. Puis
+sur l'Ukraine, « Construire le fond » (`f`) : juger les acteurs, les N.B. historiques (justes ?
+assez anciens ? « (mémoire) » bien posé ?), régler `promptFond`. Rafraîchir le connecteur `veille`
+pour `lire_grand_dossier`. MOH remet ses propres dossiers à plus tard : le fond en tient lieu.
+
 **Thèse, indicateurs, grille, « Qu'est-ce que j'oublie ? » : déployés le 16/11 au soir**
 (Worker `f4b38854`, migration 0008 en prod : colonnes `these`, `indicateurs`, `front_id`
 présentes ; page 200, API 401 sans session, bundle servi à jour). Le connecteur `veille` de Claude
@@ -69,7 +75,7 @@ Hors du dossier `worker`, les commandes wrangler demandent `--name veille-geopo`
 
 - **En ligne : https://veille-geopo.moh-geopo.workers.dev** (sous-domaine `moh-geopo` du compte
   Cloudflare). D1 `veille` (WEUR, id dans `worker/wrangler.jsonc`), migrations 0001 à 0006
-  appliquées. Worker `279c7a62` (16/11 nuit), migrations jusqu'à 0008, `main` poussée. **0 dossier, 0 note** au 15/11 au soir.
+  appliquées. Worker `279c7a62` (16/11 nuit), migrations jusqu'à 0008 (0009 `fonds` en local seulement), `main` poussée. **0 dossier, 0 note** au 15/11 au soir.
 - Dépôt privé **momow-cloud/veille-geopo** (compte `gh` : momow-cloud), `main` poussée.
 - Secrets Worker : `APP_PASSPHRASE`, `SESSION_SECRET`, `INGEST_TOKEN`, `MCP_TOKEN`. `GEMINI_API_KEY`. Secrets
   GitHub : `VEILLE_API_URL`, `VEILLE_INGEST_TOKEN`, `GEMINI_API_KEY`. `SESSION_SECRET` et `INGEST_TOKEN` générés par Claude sans affichage :
@@ -87,6 +93,20 @@ Hors du dossier `worker`, les commandes wrangler demandent `--name veille-geopo`
   et l'API GitHub en `curl --resolve api.github.com:443:<ip>` avec `gh auth token` (gh seul échoue).
 
 ## Journal
+
+> **16 novembre 2026 (nuit, suite) — « Le fond » des grands dossiers.** MOH n'a pas le temps
+> d'écrire ses dossiers ; il veut que l'outil comprenne lui-même, à partir de Diploweb et des
+> analyses, les acteurs, les enjeux et l'histoire, avec des **N.B. historiques** sur chaque grand
+> dossier (« l'histoire est extrêmement importante »). Ajouté : migration **0009** (table `fonds`),
+> `promptFond` (acteurs : veut / ligne rouge / leviers / contraintes ; enjeux ; N.B. historiques
+> datés avec « *Aujourd'hui :* » ; lectures qui s'opposent ; ce qui vient de la mémoire de Gemini
+> finit par « (mémoire) »). Route `POST /fronts/:id/fond` (analyses de fond sur 365 j, 40 au plus,
+> puis 25 affaires du mois, chronologie), en cache ; rubrique « Le fond » sur la page d'un grand
+> dossier, touche `f`, « à refaire » à 30 j. Outil MCP **`lire_grand_dossier`** (fond, essentiel,
+> grands moments) pour que Claude s'en serve aussi. 126 tests verts, typecheck propre ; vérifié
+> en local (instance :8789, phrase générée ; fiche d'essai insérée puis retirée) : mobile clair,
+> grand écran sombre. Pas d'appel Gemini réel. **Pas encore déployé ni poussé.** Note : en local,
+> un vieux service worker servait l'ancien bundle (désinscrit à la main).
 
 > **16 novembre 2026 (fin d'après-midi) : mesure du plafond de 350 articles du briefing.**
 > Question de MOH : pourquoi 350 ? C'est `MAX_ARTICLES` (`collector/src/briefing.ts`), posé à la
@@ -121,23 +141,6 @@ Hors du dossier `worker`, les commandes wrangler demandent `--name veille-geopo`
 > `shared/src/constantes.ts`) : NYT, FT, WaPo, Foreign Policy, Foreign Affairs, Nikkei Asia,
 > Monde diplo (article entier vu sur archive.ph, un chacun). Ailleurs, pas de lien ni de touche
 > `l`. The Economist ajouté aux écartés (instantané vide). Déployé : Worker `279c7a62`.
-
-> **16 novembre 2026 (soir) — thèse, indicateurs, grille.** MOH demande comment mieux comprendre
-> les grands dossiers et ne rien oublier ; il choisit « code d'abord ». Migration **0008** (dossiers :
-> `these`, `indicateurs` JSON, `front_id`). Un dossier se **rattache à un grand dossier** (select
-> « Grand dossier éclairé », d'office depuis le catalogue si un seul front choisi ; validé contre
-> `FRONTS`). **L'essentiel** reçoit la lecture des dossiers actifs rattachés : sections « Face à ta
-> lecture » (Conforte / Contredit / A vieilli / Absent) et « Ses indicateurs » ; bandeau sous la fiche
-> (« Confrontée à ta lecture… », « ta lecture a changé depuis : à refaire »). **Briefing** : thèse
-> et indicateurs numérotés I1…, ligne « ⚑ Indicateur » quand un fait les touche. **Grille**
-> `GRILLE_ANALYSE` + `MODELE_ETAT` (constantes) : aide-mémoire dépliable sous l'état des lieux,
-> consignes du MCP `creer_dossier`. **Atelier** : action `oublis` « Qu'est-ce que j'oublie ? »
-> (grille dimension par dimension, couverture de la sélection par langue / type / source via
-> `decrireCouverture`, 3 trous à combler). MCP : `these`, `indicateurs`, `front_id` sur
-> créer / modifier. Vérifié en local (instance d'essai :8789 avec phrase générée, sans lire celle
-> de MOH ; dossier d'essai supprimé) : dossier sur téléphone clair, grand dossier en sombre.
-> Pas d'appel Gemini réel. 120 tests verts, typecheck propre. Déployé et poussé avec l'accord de
-> MOH (Worker `f4b38854`).
 
 ## Décisions (et pourquoi)
 

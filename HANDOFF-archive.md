@@ -1,5 +1,22 @@
 # HANDOFF — archive du journal
 
+> **16 novembre 2026 (soir) — thèse, indicateurs, grille.** MOH demande comment mieux comprendre
+> les grands dossiers et ne rien oublier ; il choisit « code d'abord ». Migration **0008** (dossiers :
+> `these`, `indicateurs` JSON, `front_id`). Un dossier se **rattache à un grand dossier** (select
+> « Grand dossier éclairé », d'office depuis le catalogue si un seul front choisi ; validé contre
+> `FRONTS`). **L'essentiel** reçoit la lecture des dossiers actifs rattachés : sections « Face à ta
+> lecture » (Conforte / Contredit / A vieilli / Absent) et « Ses indicateurs » ; bandeau sous la fiche
+> (« Confrontée à ta lecture… », « ta lecture a changé depuis : à refaire »). **Briefing** : thèse
+> et indicateurs numérotés I1…, ligne « ⚑ Indicateur » quand un fait les touche. **Grille**
+> `GRILLE_ANALYSE` + `MODELE_ETAT` (constantes) : aide-mémoire dépliable sous l'état des lieux,
+> consignes du MCP `creer_dossier`. **Atelier** : action `oublis` « Qu'est-ce que j'oublie ? »
+> (grille dimension par dimension, couverture de la sélection par langue / type / source via
+> `decrireCouverture`, 3 trous à combler). MCP : `these`, `indicateurs`, `front_id` sur
+> créer / modifier. Vérifié en local (instance d'essai :8789 avec phrase générée, sans lire celle
+> de MOH ; dossier d'essai supprimé) : dossier sur téléphone clair, grand dossier en sombre.
+> Pas d'appel Gemini réel. 120 tests verts, typecheck propre. Déployé et poussé avec l'accord de
+> MOH (Worker `f4b38854`).
+
 > **16 novembre 2026 — page d'un grand dossier enrichie.** Demande de MOH : les grands moments,
 > ce qu'il faut savoir absolument, les articles importants. `/grands-dossiers/:id` montre
 > maintenant, dans l'ordre : **L'essentiel** (fiche Gemini « où on en est / ce qu'il faut avoir

@@ -674,6 +674,26 @@ describe('chronologie des grands dossiers et précédents', () => {
     expect((await api('/fronts/f-ukraine/page')).corps.essentiel.contenu).toContain('Pourparlers relancés');
     expect(espion).toHaveBeenCalledTimes(1);
     expect((await api('/fronts/f-soudan/essentiel', json('POST', {}))).statut).toBe(409);
+
+    // « Le fond » : analyses de fond d'abord, actualité ensuite, en cache, lisible par le MCP.
+    expect(page.corps.fond).toBeNull();
+    espion.mockImplementation(async (_e, init) => {
+      const corps = JSON.stringify(JSON.parse(String(init?.body)));
+      expect(corps).toContain('N.B. historiques');
+      expect(corps).toMatch(/Analyses de fond.*\[a1\][^\[]*la négociation impossible.*Actualité récente.*Pourparlers à Kyiv/s);
+      expect(corps).not.toContain('Pérou');
+      return reponseGemini('## Les acteurs\n### Kyiv\n- **Veut** : des garanties [a1]\n## N.B. historiques\n- **N.B. (1994) — Budapest.** Garanties. *Aujourd’hui :* défiance. (mémoire)');
+    });
+    const fondGenere = await api('/fronts/f-ukraine/fond', json('POST', {}));
+    expect(fondGenere.statut).toBe(200);
+    expect(fondGenere.corps.fond.contenu).toMatch(/des garanties \[.*\]\(https:\/\/ifri\.org\/ukraine\)/);
+    expect((await api('/fronts/f-ukraine/page')).corps.fond.contenu).toContain('N.B. (1994)');
+    expect((await api('/fronts/f-soudan/fond', json('POST', {}))).statut).toBe(409);
+    expect((await api('/fronts/f-nimporte/fond', json('POST', {}))).statut).toBe(404);
+
+    const mcp = await requete('/mcp', json('POST', { jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'lire_grand_dossier', arguments: { id: 'f-ukraine' } } }, { authorization: `Bearer ${JETON_MCP}`, accept: 'application/json, text/event-stream' }));
+    const lu = ((await mcp.json()) as any).result.structuredContent;
+    expect(lu).toMatchObject({ libelle: 'Guerre en Ukraine', fond: { contenu: expect.stringContaining('Budapest') }, essentiel: { contenu: expect.stringContaining('Pourparlers') } });
   });
 
   it('rattache un sujet à ses grands dossiers et met ses précédents en cache', async () => {

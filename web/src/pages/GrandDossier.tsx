@@ -1,7 +1,8 @@
 /**
  * Un grand dossier en cours (Ukraine, Soudan…) : sa page de référence.
  *
- * Dans l'ordre : « L'essentiel » (fiche de situation écrite par Gemini, en cache), les grands
+ * Dans l'ordre : « L'essentiel » (fiche de situation écrite par Gemini, en cache), « Le fond »
+ * (acteurs, enjeux, N.B. historiques ; l'histoire vient de la mémoire de Gemini), les grands
  * moments (jalons marqués majeurs), les affaires de la semaine, les analyses de fond, ses
  * favoris, puis la chronologie complète. Sur grand écran, les articles passent à droite.
  *
@@ -12,7 +13,7 @@
 import type { JalonEntrant } from '@veille/shared';
 import { frontParId } from '@veille/shared/catalogue';
 import { lienArchive } from '@veille/shared/constantes';
-import { Bookmark, Check, Compass, Crosshair, Flame, History, Library, Lock, Pencil, Plus, RotateCw, Sparkles, Star, Trash2 } from 'lucide-react';
+import { Bookmark, Check, Compass, Crosshair, Flame, History, Landmark, Library, Lock, Pencil, Plus, RotateCw, Sparkles, Star, Trash2 } from 'lucide-react';
 import { useMemo, useState, type ReactNode } from 'react';
 import { Link, useLocation } from 'wouter';
 import { SuiviSujet, titreLigne } from '@/components/Sujet';
@@ -28,6 +29,8 @@ const VIDE: JalonEntrant = { date: '', texte: '', portee: '', aVerifier: false, 
 const versEntrant = (j: Jalon): JalonEntrant => ({ date: j.date, texte: j.texte, portee: j.portee, aVerifier: j.aVerifier, majeur: j.majeur });
 /** Au-delà, la fiche « L'essentiel » est signalée comme à refaire. */
 const JOURS_FRAICHEUR = 3;
+/** « Le fond » bouge lentement : à refaire au bout d'un mois. */
+const JOURS_FRAICHEUR_FOND = 30;
 
 export function GrandDossier({ id }: { id: string }) {
   const front = frontParId(id);
@@ -39,6 +42,9 @@ export function GrandDossier({ id }: { id: string }) {
   const [essentiel, setEssentiel] = useState<Essentiel | null>(null);
   const fiche = essentiel ?? page.donnees?.essentiel ?? null;
   const [redaction, setRedaction] = useState(false);
+  const [fondNeuf, setFondNeuf] = useState<Essentiel | null>(null);
+  const fond = fondNeuf ?? page.donnees?.fond ?? null;
+  const [redactionFond, setRedactionFond] = useState(false);
   const [ajout, setAjout] = useState(false);
   const [proposition, setProposition] = useState(false);
   const [sujet, setSujet] = useState<string | null>(null);
@@ -77,6 +83,18 @@ export function GrandDossier({ id }: { id: string }) {
     }
   }
 
+  async function faireLeFond() {
+    if (redactionFond) return;
+    setRedactionFond(true);
+    try {
+      setFondNeuf((await api.genererFond(id)).fond);
+    } catch (e) {
+      signalerErreur(e);
+    } finally {
+      setRedactionFond(false);
+    }
+  }
+
   const remplacer = (j: Jalon) => setJalons((liste ?? []).map((x) => (x.id === j.id ? j : x)));
   const retirer = (jid: string) => setJalons((liste ?? []).filter((x) => x.id !== jid));
 
@@ -84,6 +102,7 @@ export function GrandDossier({ id }: { id: string }) {
     { touches: 'n', actif: libre, action: () => setAjout(true) },
     { touches: 'c', actif: libre, action: versArticles },
     { touches: 'e', actif: libre, action: () => void faireLePoint() },
+    { touches: 'f', actif: libre, action: () => void faireLeFond() },
   ]);
 
   const aVerifier = liste?.filter((j) => j.aVerifier).length ?? 0;
@@ -119,7 +138,7 @@ export function GrandDossier({ id }: { id: string }) {
         }
       />
 
-      <div className="space-y-9 lg:grid lg:grid-cols-[minmax(0,1.55fr)_minmax(0,1fr)] lg:grid-rows-[auto_auto_1fr] lg:items-start lg:gap-x-10 lg:gap-y-9 lg:space-y-0">
+      <div className="space-y-9 lg:grid lg:grid-cols-[minmax(0,1.55fr)_minmax(0,1fr)] lg:grid-rows-[auto_auto_auto_1fr] lg:items-start lg:gap-x-10 lg:gap-y-9 lg:space-y-0">
         {/* L'essentiel */}
         <Rubrique icone={<Compass size={13} />} titre="L’essentiel" className="lg:col-start-1 lg:row-start-1">
           {redaction ? (
@@ -152,8 +171,39 @@ export function GrandDossier({ id }: { id: string }) {
           {page.donnees && !redaction && <BandeauLecture lecture={lecture} fiche={fiche} />}
         </Rubrique>
 
+        {/* Le fond : acteurs, enjeux, N.B. historiques */}
+        <Rubrique icone={<Landmark size={13} />} titre="Le fond : acteurs, enjeux, histoire" className="lg:col-start-1 lg:row-start-2">
+          {redactionFond ? (
+            <p className="animate-pulse text-[0.9rem] text-encre-3">Gemini lit les analyses de fond et rassemble l’histoire du dossier (jusqu’à une minute)…</p>
+          ) : fond ? (
+            <>
+              <Markdown source={fond.contenu} className="text-[0.94rem]" />
+              <p className="mt-3 flex flex-wrap items-center gap-x-2 gap-y-1 text-[0.72rem] text-encre-3">
+                <span>
+                  D’après {fond.nbArticles} articles et la mémoire de Gemini (« mémoire » : à vérifier) · {fond.modele} · {depuis(fond.creeLe)}
+                </span>
+                {joursDepuis(fond.creeLe) >= JOURS_FRAICHEUR_FOND && <span className="font-semibold text-attention">à refaire</span>}
+                <button className="flex items-center gap-1 hover:text-encre" onClick={faireLeFond} title="Refaire la fiche de fond (f)">
+                  <RotateCw size={11} /> Refaire
+                </button>
+              </p>
+            </>
+          ) : page.chargement ? (
+            <Squelettes nombre={1} />
+          ) : (
+            <button
+              onClick={faireLeFond}
+              className="flex w-full items-center gap-2 rounded-lg border border-dashed border-trait px-3 py-3 text-left text-[0.9rem] text-encre-2 hover:border-encre-3/50 hover:text-encre"
+            >
+              <Landmark size={16} className="shrink-0 text-accent" />
+              <span className="min-w-0 flex-1">Construire le fond : acteurs (ce qu’ils veulent, lignes rouges, leviers), enjeux, N.B. historiques</span>
+              <kbd className="touche hidden lg:inline-block">f</kbd>
+            </button>
+          )}
+        </Rubrique>
+
         {/* Grands moments */}
-        <Rubrique icone={<Star size={13} />} titre="Les grands moments" className="lg:col-start-1 lg:row-start-2">
+        <Rubrique icone={<Star size={13} />} titre="Les grands moments" className="lg:col-start-1 lg:row-start-3">
           {chargement && !liste ? (
             <Squelettes nombre={2} />
           ) : grandsMoments.length ? (
@@ -178,7 +228,7 @@ export function GrandDossier({ id }: { id: string }) {
         </Rubrique>
 
         {/* Articles : à droite sur grand écran */}
-        <div className="space-y-9 lg:col-start-2 lg:row-span-3 lg:row-start-1">
+        <div className="space-y-9 lg:col-start-2 lg:row-span-4 lg:row-start-1">
           {page.erreur && !page.donnees ? (
             <Erreur message={page.erreur} reessayer={page.recharger} />
           ) : (
@@ -225,7 +275,7 @@ export function GrandDossier({ id }: { id: string }) {
         </div>
 
         {/* Chronologie complète */}
-        <Rubrique icone={<History size={13} />} titre="Toute la chronologie" className="lg:col-start-1 lg:row-start-3">
+        <Rubrique icone={<History size={13} />} titre="Toute la chronologie" className="lg:col-start-1 lg:row-start-4">
           <div className="mb-5 flex flex-wrap items-center gap-2">
             <button className="bouton bouton-plein h-9 px-3 text-sm" onClick={() => setAjout(true)} title="Ajouter un jalon (n)">
               <Plus size={16} /> Ajouter un jalon

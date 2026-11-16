@@ -101,6 +101,8 @@ export const api = {
   pageGrandDossier: (front: string) => appel<PageGrandDossier>(`/fronts/${front}/page`),
   /** Fiche « L'essentiel » écrite par Gemini (remplace la précédente). */
   genererEssentiel: (front: string) => appel<{ essentiel: Essentiel }>(`/fronts/${front}/essentiel`, envoyer('POST')),
+  /** Fiche « Le fond » : acteurs, enjeux, N.B. historiques (remplace la précédente). */
+  genererFond: (front: string) => appel<{ fond: Essentiel }>(`/fronts/${front}/fond`, envoyer('POST')),
   jalons: (front: string) => appel<{ jalons: Jalon[] }>(`/fronts/${front}/jalons`),
   comptesJalons: () => appel<{ comptes: Record<string, number> }>('/jalons/comptes'),
   creerJalon: (front: string, j: JalonEntrant) => appel<{ jalon: Jalon }>(`/fronts/${front}/jalons`, envoyer('POST', j)),
