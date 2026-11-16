@@ -6,9 +6,9 @@
 
 ## Prochaine étape
 
-**Fiches de risque pays (16/11, nuit, fin) : codé, testé, committé, PAS déployé.** Déployer demande
-l'accord de MOH (`npm run deployer` : migration **0013** `risques_pays` en prod + Worker), puis pousser
-`main` (le briefing d'Actions lit `contexte.risques`). Premier usage : déposer la fiche Bpifrance de
+**Fiches de risque pays (16/11, nuit, fin) : déployées et poussées** (Worker `9cd604f4`, avec
+l'accord de MOH ; table `risques_pays` en prod, `/sources` et `/grands-dossiers/f-ukraine` 200,
+`/api/risques` 401 sans session, bundle servi avec « Déposer une fiche risque »). Premier usage : déposer la fiche Bpifrance de
 l'Ukraine sur sa page et juger l'extraction (notes recopiées exactement ? points reformulés et non
 copiés ? date juste ?), régler `promptRisque` (`shared/src/risques.ts`). **Jamais testé avec un vrai
 PDF ni un vrai Gemini** (pas de `GEMINI_API_KEY` en local) : l'envoi `inlineData` n'est vérifié que par
@@ -128,7 +128,7 @@ Hors du dossier `worker`, les commandes wrangler demandent `--name veille-geopo`
 
 - **En ligne : https://veille-geopo.moh-geopo.workers.dev** (sous-domaine `moh-geopo` du compte
   Cloudflare). D1 `veille` (WEUR, id dans `worker/wrangler.jsonc`), migrations 0001 à 0006
-  appliquées. Worker `c083633b` (16/11 nuit, pastilles cachées de la carte), migrations jusqu'à 0012, `main` poussée. **0 dossier, 0 note** au 15/11 au soir.
+  appliquées. Worker `9cd604f4` (16/11 nuit, fiches de risque pays), migrations jusqu'à 0013, `main` poussée. **0 dossier, 0 note** au 15/11 au soir.
 - Dépôt privé **momow-cloud/veille-geopo** (compte `gh` : momow-cloud), `main` poussée.
 - Secrets Worker : `APP_PASSPHRASE`, `SESSION_SECRET`, `INGEST_TOKEN`, `MCP_TOKEN`. `GEMINI_API_KEY`. Secrets
   GitHub : `VEILLE_API_URL`, `VEILLE_INGEST_TOKEN`, `GEMINI_API_KEY`. `SESSION_SECRET` et `INGEST_TOKEN` générés par Claude sans affichage :
