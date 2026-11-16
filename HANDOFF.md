@@ -38,7 +38,8 @@ Toutes les zones affichent ×2,4 à ×3,3 : normal, la base n'a de journées ple
 (avant : ce que les flux gardaient, 12 à 275 articles/j ; ensuite 620 à 936). L'accélération ne veut
 rien dire avant le **21/11** ; ne pas toucher au calcul avant de l'avoir revue après cette date.
 Corrigé : les pastilles de l'autre côté du globe transparaissaient (Chine – États-Unis par-dessus
-l'Ukraine) ; masquées (`opacityWhenCovered: '0'` + `.maplibregl-marker-covered`). Commité, pas déployé.
+l'Ukraine) ; masquées (`opacityWhenCovered: '0'` + `.maplibregl-marker-covered`). Déployé (Worker
+`c083633b`, accord de MOH) et vu en prod : plus de pastille fantôme sur l'Ukraine.
 
 **Onglet Carte (16/11, soir) : déployé** (Worker `d89647bf`, avec l'accord de MOH ; `main` pas
 encore poussée). Vérifié par curl : `/carte` 200, `/pays-110m.geojson` 200, worker MapLibre servi
@@ -46,6 +47,9 @@ en `text/javascript`, API 401 sans session. **Pas vu avec de vrais chiffres** (c
 phrase de MOH) : à regarder par lui. Avis de MOH à prendre : cadrages
 de `shared/src/geo.ts`, seuil d'accélération 1,5, théâtre de « Russie – OTAN » (pays baltes,
 Pologne, Finlande, Biélorussie). Passe `/impeccable critique` ou `/break-ui` possible sur l'écran.
+
+**Connexion de Claude à la prod** : MOH tape sa phrase dans le panneau navigateur de Claude
+(jamais Claude) ; la session y reste 90 jours. Lecture libre, toute modification lui est demandée.
 
 **« Le fond » des grands dossiers (16/11, nuit) : déployé et poussé** (Worker `8d49758f`, table
 `fonds` en prod, page 200, `POST /fronts/f-ukraine/fond` 401 sans session, bundle servi à jour).
@@ -116,7 +120,7 @@ Hors du dossier `worker`, les commandes wrangler demandent `--name veille-geopo`
 
 - **En ligne : https://veille-geopo.moh-geopo.workers.dev** (sous-domaine `moh-geopo` du compte
   Cloudflare). D1 `veille` (WEUR, id dans `worker/wrangler.jsonc`), migrations 0001 à 0006
-  appliquées. Worker `e95a6fbe` (16/11 nuit, raccourcis retirés), migrations jusqu'à 0012, `main` poussée. **0 dossier, 0 note** au 15/11 au soir.
+  appliquées. Worker `c083633b` (16/11 nuit, pastilles cachées de la carte), migrations jusqu'à 0012, `main` poussée. **0 dossier, 0 note** au 15/11 au soir.
 - Dépôt privé **momow-cloud/veille-geopo** (compte `gh` : momow-cloud), `main` poussée.
 - Secrets Worker : `APP_PASSPHRASE`, `SESSION_SECRET`, `INGEST_TOKEN`, `MCP_TOKEN`. `GEMINI_API_KEY`. Secrets
   GitHub : `VEILLE_API_URL`, `VEILLE_INGEST_TOKEN`, `GEMINI_API_KEY`. `SESSION_SECRET` et `INGEST_TOKEN` générés par Claude sans affichage :
