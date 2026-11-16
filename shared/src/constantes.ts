@@ -112,5 +112,25 @@ export const MODELE_ETAT = `## Faits acquis
  * chercher ni ne stocke le texte (règles « RSS seulement » et « jamais le texte intégral »).
  */
 export function lienArchive(url: string): string {
-  return `https://archive.ph/newest/${url}`;
+  let adresse = url;
+  try {
+    const u = new URL(url);
+    // Les paramètres (?syn-… du FT) ne sont pas dans l'adresse archivée.
+    u.search = '';
+    u.hash = '';
+    // Articles collectés avant le 17/11/2026 : l'URL gardée avait perdu son www et son slash
+    // final, et archive.ph ne compare que des adresses exactes. On les rétablit.
+    const hote = u.hostname.replace(/^www\./, '');
+    if (u.hostname.split('.').length === 2 && !SANS_WWW.has(u.hostname)) u.hostname = `www.${u.hostname}`;
+    if (AVEC_SLASH.has(hote) && !u.pathname.endsWith('/')) u.pathname += '/';
+    adresse = u.toString();
+  } catch {
+    // URL illisible : on la passe telle quelle.
+  }
+  return `https://archive.ph/newest/${adresse}`;
 }
+
+/** Sites payants servis sans www. */
+const SANS_WWW = new Set(['foreignpolicy.com']);
+/** Sites payants dont les articles finissent par un slash. */
+const AVEC_SLASH = new Set(['foreignpolicy.com', 'washingtonpost.com', 'liberation.fr', 'jeuneafrique.com']);

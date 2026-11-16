@@ -3,7 +3,7 @@
  * Fonctions sans effet de bord hormis le réseau, injectable pour les tests.
  */
 import { parseFeed } from '@rowanmanning/feed-parser';
-import { classer, extrait, idArticle, normaliserUrl, texteBrut, type Article, type Sante, type Source } from '@veille/shared';
+import { classer, extrait, idArticle, nettoyerUrl, texteBrut, type Article, type Sante, type Source } from '@veille/shared';
 
 export const AGENT_UTILISATEUR =
   'Mozilla/5.0 (compatible; VeilleGeopo/1.0; lecteur RSS personnel; +https://github.com/)';
@@ -71,7 +71,8 @@ export async function analyserFlux(xml: string, source: Source, maintenant = new
     if (!item.url || !titre) continue;
     let url: string;
     try {
-      url = normaliserUrl(new URL(item.url, source.site ?? source.url).toString());
+      // L'adresse publiée (avec www) est gardée ; l'identifiant, lui, vient de l'URL canonique.
+      url = nettoyerUrl(new URL(item.url, source.site ?? source.url).toString());
     } catch {
       continue;
     }

@@ -13,8 +13,9 @@ const source = (extra: Record<string, unknown> = {}) =>
 describe('analyserFlux', () => {
   it('lit un flux RSS 2.0 : dédoublonne, ignore archives et titres vides, résout les liens relatifs', async () => {
     const articles = await analyserFlux(fixture('rss2.xml'), source(), maintenant);
+    // Le premier lien publié (avec www et pistage) l'emporte : www gardé, pistage retiré.
     expect(articles.map((a) => a.url)).toEqual([
-      'https://exemple.fr/afrique/article-1.html',
+      'https://www.exemple.fr/afrique/article-1.html',
       'https://exemple.fr/longue-analyse',
       'https://exemple.fr/relatif/page',
     ]);

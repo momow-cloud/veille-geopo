@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   lienArchive,
+  nettoyerUrl,
   lireReponseTraduction,
   promptTraduction,
   appelerGemini,
@@ -438,9 +439,21 @@ describe('profondeur historique', async () => {
 });
 
 describe('lienArchive', () => {
-  it('pointe vers le dernier instantané archive.ph, URL d’origine intacte', () => {
-    expect(lienArchive('https://www.lemonde.fr/international/article/2026/11/16/x.html?a=1')).toBe(
-      'https://archive.ph/newest/https://www.lemonde.fr/international/article/2026/11/16/x.html?a=1',
-    );
+  const instantane = (url: string) => `https://archive.ph/newest/${url}`;
+  it('garde l’adresse publiée, sans paramètres', () => {
+    expect(lienArchive('https://www.ft.com/content/675941c1?syn-25a6b1a6=1')).toBe(instantane('https://www.ft.com/content/675941c1'));
+    expect(lienArchive('https://asia.nikkei.com/economy/x')).toBe(instantane('https://asia.nikkei.com/economy/x'));
+    expect(lienArchive('https://www.washingtonpost.com/world/2026/11/16/x/')).toBe(instantane('https://www.washingtonpost.com/world/2026/11/16/x/'));
+  });
+  it('rétablit le www et le slash final perdus par les anciennes collectes', () => {
+    expect(lienArchive('https://nytimes.com/2026/11/16/world/x.html')).toBe(instantane('https://www.nytimes.com/2026/11/16/world/x.html'));
+    expect(lienArchive('https://washingtonpost.com/world/2026/11/16/x')).toBe(instantane('https://www.washingtonpost.com/world/2026/11/16/x/'));
+    expect(lienArchive('https://foreignpolicy.com/2026/11/16/x')).toBe(instantane('https://foreignpolicy.com/2026/11/16/x/'));
+  });
+});
+
+describe('nettoyerUrl', () => {
+  it('retire le pistage mais garde le www et le slash final', () => {
+    expect(nettoyerUrl('http://www.Liberation.fr/a/b/?utm_source=rss#x')).toBe('https://www.liberation.fr/a/b/');
   });
 });

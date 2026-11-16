@@ -11,15 +11,26 @@ export function replierAccents(texte: string): string {
 
 const PARAMS_PISTAGE = /^(utm_|xtor|at_|ns_|fbclid|gclid|mc_|ref$|ref_|cmpid|ito|src$|origin$|amp$)/i;
 
-/** URL canonique : sans pistage, sans fragment, sans slash final, hôte en minuscules. */
-export function normaliserUrl(brute: string): string {
+/**
+ * URL à garder et à afficher : sans pistage ni fragment, en https, mais avec son hôte (www) et
+ * son slash final tels que le site les publie. archive.ph ne retrouve une page que par son
+ * adresse exacte.
+ */
+export function nettoyerUrl(brute: string): string {
   const url = new URL(brute.trim());
   url.hash = '';
-  url.hostname = url.hostname.toLowerCase().replace(/^www\./, '');
+  url.hostname = url.hostname.toLowerCase();
   url.protocol = 'https:';
   for (const cle of [...url.searchParams.keys()]) {
     if (PARAMS_PISTAGE.test(cle)) url.searchParams.delete(cle);
   }
+  return url.toString();
+}
+
+/** URL canonique, pour l'identifiant : en plus, sans www ni slash final, paramètres triés. */
+export function normaliserUrl(brute: string): string {
+  const url = new URL(nettoyerUrl(brute));
+  url.hostname = url.hostname.replace(/^www\./, '');
   url.searchParams.sort();
   let texte = url.toString();
   if (texte.endsWith('/') && url.pathname !== '/') texte = texte.slice(0, -1);

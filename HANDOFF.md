@@ -45,7 +45,8 @@ pour le champ `archive`.
 - traduction `t` (qualité, quota lite) ; rattrapage réel du briefing un matin où le cron traîne ;
 - consommation totale du quota Gemini (tri, sujets, briefing, traduction, jalons, précédents) ;
 - PWA installée sur le téléphone (service worker jamais testé) ;
-- archive.ph : instantané trouvé pour les sources payantes (Nikkei, FT…) ou page « archiver » ;
+- archive.ph : MOH juge si le lien sert assez (marche pour les anglo-saxons, pas pour la presse
+  FR) ; sinon le retirer, ou le masquer pour les sources sans instantané ;
 - avis de MOH sur l'accueil, le terminal adouci, la liste `FRONTS`, le catalogue (mots-clés trop
   larges : « Défense », « Commerce » ?), la vue « Écartés » (AP, cas limites), les fusions de
   sujets (Nvidia, Trump–Xi–Poutine, pape FR/EN) ;
@@ -91,6 +92,14 @@ Hors du dossier `worker`, les commandes wrangler demandent `--name veille-geopo`
 > suivi d'un sujet, lien dans les lectures d'un grand dossier et les articles d'une pièce, champ
 > `archive` dans `rechercher_articles` (MCP). 121 tests verts, typecheck propre ; vérifié en
 > local (terminal sombre, mobile clair, `l` ouvre la bonne URL). Déployé : Worker `45a0f70c`.
+> **Suite, même nuit : MOH essaie 5-6 articles, aucun ne marche.** Cause : archive.ph ne trouve
+> que l'adresse **exacte**, or la collecte gardait l'URL canonique (sans www, sans slash final ;
+> `?syn-…` du FT gardé). Correctif : `nettoyerUrl()` (pistage retiré, www et slash gardés) pour
+> l'URL stockée, `normaliserUrl()` seulement pour l'identifiant (ids inchangés) ; `lienArchive()`
+> retire les paramètres et rétablit www / slash pour les anciens articles (`SANS_WWW`,
+> `AVEC_SLASH`). Vérifié sur archive.ph : NYT, FT, Foreign Policy, WaPo en entier ; Nikkei,
+> Foreign Affairs, Monde diplo trouvés. **Pas d'instantané** pour Le Monde, Libé, Courrier,
+> Jeune Afrique, Le Temps, SCMP (personne ne les archive) ; Figaro : instantané vide.
 
 > **16 novembre 2026 (soir) — thèse, indicateurs, grille.** MOH demande comment mieux comprendre
 > les grands dossiers et ne rien oublier ; il choisit « code d'abord ». Migration **0008** (dossiers :
