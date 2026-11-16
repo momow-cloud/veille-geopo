@@ -463,7 +463,7 @@ describe('traduction', () => {
 
 describe('profondeur historique', async () => {
   const { correspondMots, frontsDe } = await import('../src/catalogue.ts');
-  const { dateJalonSchema, lireReponseJalons, lireReponsePropositions, promptJalons } = await import('../src/index.ts');
+  const { dateJalonSchema, lireReponseJalons, lireReponsePropositions, lireReponseRattrapage, promptJalons, promptRattrapage } = await import('../src/index.ts');
 
   it('applique aux textes la règle des mots-clés de la recherche', () => {
     expect(correspondMots('Les Ukrainiens résistent', ['ukrain'])).toBe(true);
@@ -475,6 +475,23 @@ describe('profondeur historique', async () => {
     expect(frontsDe(['Frappes sur Kyiv']).map((f) => f.id)).toEqual(['f-ukraine']);
     // Un seul extrait qui cite l'Ukraine en passant ne suffit pas.
     expect(frontsDe(['Sommet du G20'], ['Il a aussi parlé de l’Ukraine.'])).toEqual([]);
+  });
+
+  it('rattrapage : jalons ancrés sur les titres cités, sans titre connu écartés', () => {
+    const prompt = promptRattrapage({ libelle: 'Guerre en Ukraine' }, [{ date: '2024-08-06', texte: 'Incursion dans Koursk', aVerifier: true }], [
+      { mois: '2025-03', titres: [{ date: '2025-03-12', source: 'Le Monde', titre: 'Kiev accepte le cessez-le-feu proposé par Washington', lien: 'https://exemple.fr/a' }] },
+      { mois: '2025-04', titres: [] },
+    ]);
+    expect(prompt.systeme).toContain('2025-03 à 2025-04');
+    expect(prompt.message).toContain('[t1] (2025-03-12, Le Monde) Kiev accepte');
+    expect(prompt.message).toContain('## 2025-04\n(aucun titre)');
+    expect(prompt.message).toContain('2024-08-06 : Incursion dans Koursk');
+    const jalons = lireReponseRattrapage(
+      '{"jalons":[{"date":"2025-03-11","texte":"Kiev accepte une trêve de 30 jours","titres":["t1"],"majeur":true},{"date":"2025-04","texte":"Sans titre cité","titres":["t9"]},{"date":"mars","texte":"abc","titres":["t1"]}]}',
+      prompt,
+    );
+    expect(jalons).toEqual([{ date: '2025-03-11', texte: 'Kiev accepte une trêve de 30 jours', portee: '', majeur: true, lien: 'https://exemple.fr/a' }]);
+    expect(lireReponseRattrapage('pas du json', prompt)).toBeNull();
   });
 
   it('dates de jalon à la précision connue', () => {

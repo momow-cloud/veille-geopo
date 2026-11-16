@@ -633,6 +633,22 @@ describe('chronologie des grands dossiers et précédents', () => {
     expect((await requete('/api/ingest/jalons/histoire', json('POST', { front: 'f-nulle-part', jalons: [] }, auth))).status).toBe(404);
   });
 
+  it('le collecteur rattrape une période par la presse : origine « presse », lien, une seule fois', async () => {
+    const avant = (await (await requete('/api/ingest/jalons', { headers: auth })).json()) as any;
+    expect(avant.sansRattrapage).toContain('f-soudan');
+    const r = await requete(
+      '/api/ingest/jalons/rattrapage',
+      json('POST', { front: 'f-soudan', jalons: [{ date: '2025-10', texte: 'Les FSR prennent El-Fasher', portee: 'Le Darfour leur échappe plus', majeur: true, lien: 'https://news.google.com/x' }] }, auth),
+    );
+    expect(((await r.json()) as any).ajoutes).toBe(1);
+    const apres = (await (await requete('/api/ingest/jalons', { headers: auth })).json()) as any;
+    expect(apres.sansRattrapage).not.toContain('f-soudan');
+    expect(apres.sansHistoire).toContain('f-soudan');
+    const [jalon] = (await api('/fronts/f-soudan/jalons')).corps.jalons;
+    expect(jalon).toMatchObject({ origine: 'presse', aVerifier: true, majeur: true, lien: 'https://news.google.com/x' });
+    expect((await requete('/api/ingest/jalons/rattrapage', json('POST', { front: 'f-soudan', jalons: [{ date: '2025', texte: 'abc', lien: 'pas une url' }] }, auth))).status).toBe(400);
+  });
+
   it('ajoute, valide, modifie et supprime des jalons ; les propositions restent à vérifier', async () => {
     expect((await api('/fronts/f-nimporte/jalons')).statut).toBe(404);
     const cree = await api('/fronts/f-ukraine/jalons', json('POST', { date: '2014-03', texte: 'Annexion de la Crimée' }));

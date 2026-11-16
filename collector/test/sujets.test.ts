@@ -152,3 +152,37 @@ describe('jalons des grands dossiers', async () => {
     expect(fronts.map((f) => f.id)).not.toContain('f-iran');
   });
 });
+
+describe('rattrapage des chronologies', async () => {
+  const { lireTitres, moisEntre, REQUETES, urlRecherche } = await import('../src/rattrapage.ts');
+  const { FRONTS } = await import('@veille/shared/catalogue');
+
+  it('couvre chaque mois du trou et chaque grand dossier', () => {
+    const mois = moisEntre('2024-11', '2025-02');
+    expect(mois).toEqual(['2024-11', '2024-12', '2025-01', '2025-02']);
+    expect(moisEntre()).toHaveLength(24);
+    for (const f of FRONTS) expect(REQUETES[f.id], f.id).toBeDefined();
+  });
+
+  it('borne la recherche Google News au mois demandé', () => {
+    const url = new URL(urlRecherche('Soudan guerre', '2025-12', 'fr'));
+    expect(url.hostname).toBe('news.google.com');
+    expect(url.searchParams.get('q')).toBe('Soudan guerre after:2025-12-01 before:2026-01-01');
+    expect(url.searchParams.get('hl')).toBe('fr');
+  });
+
+  it('lit les titres du mois, sans doublon ni débordement', () => {
+    const item = (titre: string, date: string, lien: string) =>
+      `<item><title>${titre}</title><link>${lien}</link><pubDate>${date}</pubDate></item>`;
+    const xml = `<?xml version="1.0"?><rss version="2.0"><channel><title>x</title>
+      ${item('Kiev accepte la trêve - Le Monde', 'Wed, 12 Mar 2025 10:00:00 GMT', 'https://news.google.com/a')}
+      ${item('Kiev accepte la trêve - Ouest-France', 'Wed, 12 Mar 2025 11:00:00 GMT', 'https://news.google.com/b')}
+      ${item('Pourparlers à Djeddah - RFI', 'Tue, 11 Mar 2025 10:00:00 GMT', 'https://news.google.com/c')}
+      ${item('Hors du mois - RFI', 'Tue, 01 Apr 2025 10:00:00 GMT', 'https://news.google.com/d')}
+    </channel></rss>`;
+    expect(lireTitres(xml, '2025-03')).toEqual([
+      { date: '2025-03-11', source: 'RFI', titre: 'Pourparlers à Djeddah', lien: 'https://news.google.com/c' },
+      { date: '2025-03-12', source: 'Le Monde', titre: 'Kiev accepte la trêve', lien: 'https://news.google.com/a' },
+    ]);
+  });
+});

@@ -2,12 +2,16 @@
  * Chronologie des grands dossiers, en deux temps :
  *  1. deux fois par jour, Gemini repère parmi les sujets récents ceux qui font date ;
  *  2. l'historique : pour les grands dossiers qui n'en ont pas encore, Gemini propose de mémoire
- *     les jalons antérieurs (marqués « à vérifier »), HISTOIRES_PAR_PASSAGE dossiers à chaque fois,
- *     tant que le script n'a pas dépassé BUDGET_HISTOIRE_MS (le job Actions est coupé à 10 min).
+ *     les jalons antérieurs (marqués « à vérifier »), HISTOIRES_PAR_PASSAGE dossiers à chaque fois ;
+ *  3. le rattrapage : entre la fin de la mémoire de Gemini et le début de la veille, les jalons
+ *     tirés des titres de presse de chaque mois (`rattrapage.ts`), un dossier par passage.
+ * Les étapes 2 et 3 ne démarrent pas après BUDGET_MS ; le script s'arrête net à ARRET_MS
+ * (le job Actions est coupé à 10 min, collecte comprise).
  *
  *   npm run jalons                (VEILLE_API_URL, VEILLE_INGEST_TOKEN, GEMINI_API_KEY)
  *   npm run jalons -- --a-sec     → affiche les jalons proposés sans rien enregistrer
  *   npm run jalons -- --forcer    → passe même si le dernier passage date de moins de 11 h
+ *   npm run jalons -- --seulement=rattrapage   (ou jour, histoire) → une seule étape
  */
 import {
   appelerGemini,
@@ -17,19 +21,29 @@ import {
   lireReponseJalons,
   lireReponsePropositions,
   promptJalons,
+  lireReponseRattrapage,
   promptPropositionsJalons,
+  promptRattrapage,
   type OptionsGemini,
 } from '@veille/shared';
 import { FRONTS } from '@veille/shared/catalogue';
-import { configDepuisEnv, envoyerHistoire, envoyerJalons, lireContexteJalons, lireContexteSujets } from './api.ts';
+import { configDepuisEnv, envoyerHistoire, envoyerJalons, envoyerRattrapage, lireContexteJalons, lireContexteSujets } from './api.ts';
+import { releverTitres } from './rattrapage.ts';
 import { debutFenetre, HEURES_MAX, HISTOIRES_PAR_PASSAGE, planifierJalons, raisonDeSauterJalons } from './jalons.ts';
 
 /** Une requête Gemini qui ne répond pas est abandonnée (sinon elle bloque jusqu'à la coupure du job). */
 const DELAI_REQUETE_MS = 90_000;
-/** Au-delà, l'historique attend le passage suivant. */
-const BUDGET_HISTOIRE_MS = 4 * 60_000;
+/** Au-delà, l'historique et le rattrapage attendent le passage suivant. */
+const BUDGET_MS = 4 * 60_000;
+/** Arrêt net : ce qui est déjà envoyé est gardé, le reste sera refait. */
+const ARRET_MS = 7 * 60_000;
 
 const debut = Date.now();
+setTimeout(() => {
+  console.warn(`Arrêt au bout de ${ARRET_MS / 60_000} min : la suite au passage suivant.`);
+  process.exit(0);
+}, ARRET_MS).unref();
+const tempsEcoule = () => Date.now() - debut > BUDGET_MS;
 const config = configDepuisEnv();
 const cle = process.env.GEMINI_API_KEY;
 if (!config || !cle) {
@@ -93,7 +107,7 @@ async function historiques(): Promise<void> {
   if (!aRemplir.length) return;
   console.log(`Historique à remplir : ${jalons.sansHistoire?.length} grand(s) dossier(s), ${aRemplir.length} au plus ce passage-ci.`);
   for (const front of aRemplir) {
-    if (Date.now() - debut > BUDGET_HISTOIRE_MS) {
+    if (tempsEcoule()) {
       console.log('  Temps écoulé : la suite au passage suivant.');
       return;
     }
@@ -114,5 +128,38 @@ async function historiques(): Promise<void> {
   }
 }
 
-await passageDuJour();
-await historiques();
+// 3. Rattrapage de la période que ni la mémoire de Gemini ni la veille ne couvrent.
+async function rattrapage(): Promise<void> {
+  const front = FRONTS.find((f) => jalons.sansRattrapage?.includes(f.id));
+  if (!front) return;
+  if (tempsEcoule()) {
+    console.log(`Rattrapage (${jalons.sansRattrapage?.length} dossier(s)) : temps écoulé, au passage suivant.`);
+    return;
+  }
+  const mois = await releverTitres(front.id);
+  const nbTitres = mois.reduce((n, m) => n + m.titres.length, 0);
+  console.log(`Rattrapage ${front.id} : ${nbTitres} titres sur ${mois.length} mois (${jalons.sansRattrapage?.length} dossier(s) à faire).`);
+  if (nbTitres < 20) {
+    console.warn('  Trop peu de titres (Google News injoignable ?), reporté.');
+    return;
+  }
+  const prompt = promptRattrapage(front, jalons.recents[front.id] ?? [], mois);
+  try {
+    const { texte, modele } = await appelerGemini({ ...gemini, systeme: prompt.systeme, message: prompt.message, temperature: 0.1 });
+    const retenus = lireReponseRattrapage(texte, prompt);
+    if (!retenus) {
+      console.warn(`  Réponse illisible (${texte.length} caractères), reporté. ${derniereErreurJson ?? ''}`);
+      return;
+    }
+    console.log(`  ${front.id} (${modele}) : ${retenus.length} jalon(s).`);
+    for (const j of retenus) console.log(`    ${j.date} · ${j.texte}`);
+    if (!aSec) await envoyerRattrapage(config!, { front: front.id, jalons: retenus });
+  } catch (e) {
+    console.warn(`  Rattrapage reporté (Gemini indisponible) : ${(e as Error).message}`);
+  }
+}
+
+const etape = process.argv.find((a) => a.startsWith('--seulement='))?.slice('--seulement='.length);
+if (!etape || etape === 'jour') await passageDuJour();
+if (!etape || etape === 'histoire') await historiques();
+if (!etape || etape === 'rattrapage') await rattrapage();

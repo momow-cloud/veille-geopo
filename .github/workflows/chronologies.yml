@@ -1,0 +1,36 @@
+# Remplissage des chronologies d'un coup (à la main) : historique de mémoire et rattrapage par la
+# presse de tous les grands dossiers qui n'en ont pas encore. Sans lui, la collecte s'en charge
+# peu à peu (2 historiques et 1 rattrapage par passage). Chaque appel ne fait qu'un dossier :
+# on le relance tant qu'il en reste ; un dossier déjà fait n'est jamais refait.
+name: Chronologies
+
+on:
+  workflow_dispatch: {}
+
+concurrency:
+  group: chronologies
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  remplir:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      VEILLE_API_URL: ${{ secrets.VEILLE_API_URL }}
+      VEILLE_INGEST_TOKEN: ${{ secrets.VEILLE_INGEST_TOKEN }}
+      GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+      GEMINI_MODELS: ${{ vars.GEMINI_MODELS }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci --workspace=collector --workspace=shared --ignore-scripts
+      - name: Historiques (de mémoire)
+        run: for i in 1 2 3 4 5 6; do npm run jalons --silent -- --seulement=histoire; done
+      - name: Rattrapage par la presse (fin 2024 à octobre 2026)
+        run: for i in $(seq 1 12); do npm run jalons --silent -- --seulement=rattrapage; done

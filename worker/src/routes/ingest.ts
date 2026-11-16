@@ -1,10 +1,10 @@
 /** Routes du collecteur GitHub Actions (jeton INGEST_TOKEN). */
 import { Hono } from 'hono';
-import { briefingEntrantSchema, histoireEntranteSchema, ingestionSchema, jalonsEntrantSchema, sujetsEntrantSchema } from '@veille/shared';
+import { briefingEntrantSchema, histoireEntranteSchema, ingestionSchema, jalonsEntrantSchema, rattrapageEntrantSchema, sujetsEntrantSchema } from '@veille/shared';
 import { FRONTS } from '@veille/shared/catalogue';
 import { exigerJetonIngestion } from '../auth.ts';
 import { contexteBriefing, contexteSujets, enregistrerBriefing, enregistrerSujets, ingerer } from '../db/ingestion.ts';
-import { contexteJalons, enregistrerHistoire, enregistrerJalons } from '../db/jalons.ts';
+import { contexteJalons, enregistrerHistoire, enregistrerJalons, enregistrerRattrapage } from '../db/jalons.ts';
 import type { Contexte } from '../env.ts';
 
 export const ingest = new Hono<Contexte>();
@@ -56,4 +56,12 @@ ingest.post('/jalons/histoire', async (c) => {
   if (!r.success) return c.json({ erreur: 'données invalides', details: r.error.issues.slice(0, 10) }, 400);
   if (!FRONTS.some((f) => f.id === r.data.front)) return c.json({ erreur: 'grand dossier inconnu' }, 404);
   return c.json(await enregistrerHistoire(c.env.DB, r.data.front, r.data.jalons));
+});
+
+// Rattrapage d'un grand dossier entre la mémoire de Gemini et le début de la veille (titres de presse).
+ingest.post('/jalons/rattrapage', async (c) => {
+  const r = rattrapageEntrantSchema.safeParse(await c.req.json().catch(() => undefined));
+  if (!r.success) return c.json({ erreur: 'données invalides', details: r.error.issues.slice(0, 10) }, 400);
+  if (!FRONTS.some((f) => f.id === r.data.front)) return c.json({ erreur: 'grand dossier inconnu' }, 404);
+  return c.json(await enregistrerRattrapage(c.env.DB, r.data.front, r.data.jalons));
 });

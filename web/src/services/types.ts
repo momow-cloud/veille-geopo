@@ -60,12 +60,17 @@ export interface Jalon {
   date: string;
   texte: string;
   portee: string;
-  /** veille : repéré à la collecte ; modele : proposé de mémoire par Gemini ; moh : saisi à la main. */
-  origine: 'veille' | 'modele' | 'moh';
+  /**
+   * veille : repéré à la collecte ; modele : proposé de mémoire par Gemini ; moh : saisi à la main ;
+   * presse : tiré des titres de presse d'une période passée (rattrapage), avec `lien`.
+   */
+  origine: 'veille' | 'modele' | 'moh' | 'presse';
   aVerifier: boolean;
   /** Grand moment du dossier, montré en tête de sa page. */
   majeur: boolean;
   sujetId: string | null;
+  /** Article qui établit le jalon (rattrapage par la presse). */
+  lien?: string | null;
   sujetDisponible: boolean;
   creeLe: string;
   majLe: string;

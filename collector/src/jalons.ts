@@ -25,6 +25,8 @@ export interface ContexteJalons {
   dejaJalonnes: string[];
   /** Grands dossiers dont l'historique n'a jamais été rempli. */
   sansHistoire?: string[];
+  /** Grands dossiers dont la période entre la mémoire de Gemini et la veille n'a pas été rattrapée. */
+  sansRattrapage?: string[];
 }
 
 /** Raison de ne pas passer, ou null. */

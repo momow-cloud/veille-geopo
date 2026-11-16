@@ -3,7 +3,7 @@ import type { ChronologieContexte, JalonContexte, JalonEntrant, JalonsEntrant } 
 import type { Cible } from '@veille/shared/catalogue';
 import { maintenantIso, nouvelId } from './outils.ts';
 
-export type OrigineJalon = 'veille' | 'modele' | 'moh';
+export type OrigineJalon = 'veille' | 'modele' | 'moh' | 'presse';
 
 export interface Jalon {
   id: string;
@@ -16,6 +16,8 @@ export interface Jalon {
   /** Grand moment du dossier, montré en tête de sa page. */
   majeur: boolean;
   sujetId: string | null;
+  /** Article qui établit le jalon (rattrapage par la presse). */
+  lien: string | null;
   /** Le sujet existe encore (les articles sont purgés au bout d'un an). */
   sujetDisponible: boolean;
   creeLe: string;
@@ -32,6 +34,7 @@ interface LigneJalon {
   a_verifier: number;
   majeur: number;
   sujet_id: string | null;
+  lien: string | null;
   sujet_dispo: number | null;
   cree_le: string;
   maj_le: string;
@@ -47,6 +50,7 @@ const versJalon = (l: LigneJalon): Jalon => ({
   aVerifier: l.a_verifier === 1,
   majeur: l.majeur === 1,
   sujetId: l.sujet_id,
+  lien: l.lien ?? null,
   sujetDisponible: Boolean(l.sujet_dispo),
   creeLe: l.cree_le,
   majLe: l.maj_le,
@@ -129,13 +133,14 @@ export async function chronologies(db: D1Database, fronts: Cible[], max = 30): P
 const CLE_PASSAGE = 'jalons_passage';
 
 const CLE_HISTOIRE = 'jalons_histoire:';
+const CLE_RATTRAPAGE = 'jalons_rattrapage:';
 
 /**
  * Contexte du passage quotidien. `sansHistoire` : grands dossiers dont l'historique (jalons
  * antérieurs proposés de mémoire) n'a encore jamais été rempli, ni par le collecteur ni à la main.
  */
 export async function contexteJalons(db: D1Database, fronts: string[] = []) {
-  const [passage, recents, deja, histoires] = await db.batch([
+  const [passage, recents, deja, histoires, rattrapages] = await db.batch([
     db.prepare('SELECT valeur FROM meta WHERE cle = ?').bind(CLE_PASSAGE),
     // Les 8 derniers jalons de chaque grand dossier.
     db.prepare(
@@ -148,7 +153,9 @@ export async function contexteJalons(db: D1Database, fronts: string[] = []) {
       `SELECT DISTINCT front FROM jalons WHERE origine = 'modele'
        UNION SELECT substr(cle, ${CLE_HISTOIRE.length + 1}) FROM meta WHERE cle LIKE '${CLE_HISTOIRE}%'`,
     ),
+    db.prepare(`SELECT substr(cle, ${CLE_RATTRAPAGE.length + 1}) AS front FROM meta WHERE cle LIKE '${CLE_RATTRAPAGE}%'`),
   ]);
+  const rattrapes = new Set(((rattrapages?.results ?? []) as { front: string }[]).map((l) => l.front));
   const remplis = new Set(((histoires?.results ?? []) as { front: string }[]).map((l) => l.front));
   const parFront: Record<string, JalonContexte[]> = {};
   for (const l of (recents?.results ?? []) as { front: string; date: string; texte: string; a_verifier: number }[]) {
@@ -159,7 +166,22 @@ export async function contexteJalons(db: D1Database, fronts: string[] = []) {
     recents: parFront,
     dejaJalonnes: ((deja?.results ?? []) as { front: string; sujet_id: string }[]).map((l) => `${l.front}:${l.sujet_id}`),
     sansHistoire: fronts.filter((f) => !remplis.has(f)),
+    sansRattrapage: fronts.filter((f) => !rattrapes.has(f)),
   };
+}
+
+/** Jalons d'une période passée tirés des titres de presse : « presse », à vérifier, noté pour ne pas le refaire. */
+export async function enregistrerRattrapage(db: D1Database, front: string, propositions: { date: string; texte: string; portee: string; majeur: boolean; lien: string | null }[]) {
+  const maintenant = maintenantIso();
+  await db.batch([
+    ...propositions.map((p) =>
+      db
+        .prepare("INSERT INTO jalons (id, front, date, texte, portee, origine, a_verifier, majeur, sujet_id, lien, cree_le, maj_le) VALUES (?, ?, ?, ?, ?, 'presse', 1, ?, NULL, ?, ?, ?)")
+        .bind(nouvelId(), front, p.date, p.texte, p.portee, p.majeur ? 1 : 0, p.lien, maintenant, maintenant),
+    ),
+    db.prepare('INSERT INTO meta (cle, valeur) VALUES (?1, ?2) ON CONFLICT (cle) DO UPDATE SET valeur = ?2').bind(CLE_RATTRAPAGE + front, maintenant),
+  ]);
+  return { ajoutes: propositions.length };
 }
 
 /** Historique d'un grand dossier rempli par le collecteur : « à vérifier », et noté pour ne pas le refaire. */

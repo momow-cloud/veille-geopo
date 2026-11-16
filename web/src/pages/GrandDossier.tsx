@@ -6,9 +6,10 @@
  * moments (jalons marqués majeurs), les affaires de la semaine, les analyses de fond, ses
  * favoris, puis la chronologie complète. Sur grand écran, les articles passent à droite.
  *
- * Trois origines de jalons : repérés chaque jour par la veille (rattachés à un sujet), saisis
- * à la main, ou proposés de mémoire par Gemini, sans accès au web : ceux-là restent « à
- * vérifier » tant qu'il ne les a pas validés.
+ * Quatre origines de jalons : repérés chaque jour par la veille (rattachés à un sujet), saisis
+ * à la main, proposés de mémoire par Gemini (sans accès au web), ou tirés des titres de presse
+ * pour la période entre la mémoire de Gemini et le début de la veille (« presse », avec un lien).
+ * Ces deux dernières origines restent « à vérifier » tant qu'il ne les a pas validées.
  */
 import type { JalonEntrant } from '@veille/shared';
 import { frontParId } from '@veille/shared/catalogue';
@@ -431,8 +432,8 @@ function Origine({ jalon }: { jalon: Jalon }) {
       : jalon.origine === 'moh'
         ? ['toi', 'bg-surface-2 text-encre-2']
         : jalon.aVerifier
-          ? ['de mémoire · à vérifier', 'border border-attention/60 text-attention']
-          : ['de mémoire · vérifié', 'bg-surface-2 text-encre-2'];
+          ? [`${jalon.origine === 'presse' ? 'presse' : 'de mémoire'} · à vérifier`, 'border border-attention/60 text-attention']
+          : [`${jalon.origine === 'presse' ? 'presse' : 'de mémoire'} · vérifié`, 'bg-surface-2 text-encre-2'];
   return <span className={`rounded px-1.5 py-px font-mono text-[0.62rem] font-semibold tracking-wide uppercase ${classe}`}>{texte}</span>;
 }
 
@@ -490,6 +491,11 @@ function LigneJalon({ jalon, remplacer, retirer, voirSujet }: { jalon: Jalon; re
           <button className="flex items-center gap-1 font-semibold text-accent hover:underline" onClick={valider}>
             <Check size={14} /> Vérifié
           </button>
+        )}
+        {jalon.lien && (
+          <a className="hover:text-encre hover:underline" href={jalon.lien} target="_blank" rel="noreferrer">
+            Lire la source
+          </a>
         )}
         {jalon.sujetId && jalon.sujetDisponible && (
           <button className="hover:text-encre hover:underline" onClick={() => voirSujet(jalon.sujetId as string)}>
