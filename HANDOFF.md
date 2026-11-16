@@ -6,6 +6,8 @@
 
 ## Prochaine étape
 
+**Raccourcis clavier retirés (16/11, nuit) : commité, pas déployé.** Déployer avec l'accord de MOH.
+
 **Création d'un dossier pas à pas (16/11, nuit) : déployée et poussée** (Worker `5d0a3b08`, avec
 l'accord de MOH ; `/dossiers` 200, API 401 sans session, bundle servi avec « Nouveau dossier, pas à
 pas »). Premier usage : le point 1 ci-dessous, créer l'Ukraine avec la feuille.
@@ -114,7 +116,7 @@ Hors du dossier `worker`, les commandes wrangler demandent `--name veille-geopo`
 - **MCP branché** dans Claude Desktop (connecteur `veille`, URL `/mcp/<jeton>`), appel réel OK.
   `MCP_TOKEN` régénéré par Claude sans affichage, copié dans le presse-papiers de MOH.
 - Prod : 1re collecte 854 articles (40 sources, 0 échec), 1er briefing réel OK
-  (`gemini-3.6-flash`, 350 articles, 0 dossier ; celui du 15/11 est passé en `gemini-3.8-flash`). 144 tests verts au 16/11 (nuit), typecheck propre.
+  (`gemini-3.6-flash`, 350 articles, 0 dossier ; celui du 15/11 est passé en `gemini-3.8-flash`). 140 tests verts au 16/11 (nuit), typecheck propre.
 - **Sujets en production** (migration 0002 appliquée, Worker redéployé) : 84 sujets à plusieurs
   articles au 14/11 au soir, 60 premiers apports écrits par Gemini (18 « rien de neuf »,
   4 fusions FR/EN). Correctifs du 14/11 (nuit, suite) en prod via la collecte. 85 tests
@@ -125,14 +127,23 @@ Hors du dossier `worker`, les commandes wrangler demandent `--name veille-geopo`
 
 ## Journal
 
+> **16 novembre 2026 (nuit, fin) — raccourcis clavier retirés.** Demande de MOH : « enlève les
+> raccourcis ». Retirés : palette ⌘K (`Palette.tsx` supprimé), aide « ? », boutons « Commandes / Aide »
+> de la barre d'état, tous les `useRaccourcis` (fil terminal, accueil, semaine, carte, catalogue, grand
+> dossier), ⌘ Entrée dans les zones de saisie, les `<kbd>` et les « (x) » dans les infobulles, le store
+> `useInterface`, la note rapide `c` (les notes restent dans le fil, le carnet, les dossiers).
+> `lib/clavier.ts` ne garde que `useGrandEcran` et `scoreFlou`. Carte : bouton « Monde entier » à la place
+> de `0` / Échap. Échap ferme toujours une fenêtre. README, CLAUDE.md et la mémoire mis à jour (ne pas en
+> rajouter). 140 tests verts (4 tests de raccourcis retirés), typecheck propre ; vérifié en local (fil,
+> carte, accueil, grand écran sombre ; ⌘K et `g d` ne font plus rien). **Pas déployé.**
+
 > **16 novembre 2026 (nuit, suite) — création d'un dossier pas à pas.** MOH : « continue à améliorer
 > le site ». Le blocage reste 0 dossier : on allège la création dans le site, sans IA. Feuille en
 > 10 étapes : le sujet (choisir un grand dossier pré-remplit titre et mots-clés, sans écraser ce qui
 > a été saisi), la grille une question à la fois (`GRILLE_ANALYSE`, « Passer » si vide, ⌘ Entrée),
 > puis thèse et indicateurs. L'état des lieux est assemblé en sections `## Dimension` (seulement celles
 > remplies, `web/src/lib/nouveauDossier.ts`, testé). « Créer déjà » dès l'étape 1. Brouillon gardé en
-> localStorage (« Brouillon repris · Repartir de zéro »). Palette ⌘K « Nouveau dossier, pas à pas »
-> (`/dossiers?nouveau`). Aperçu des cartes sans les `##` bruts. 144 tests verts, typecheck propre ;
+> localStorage (« Brouillon repris · Repartir de zéro »). `/dossiers?nouveau` ouvre la feuille. Aperçu des cartes sans les `##` bruts. 144 tests verts, typecheck propre ;
 > vérifié en local (instance :8789, phrase et D1 d'essai dans le scratchpad, rien dans la D1 locale de
 > MOH) : grand écran sombre, mobile clair, palette, dossier créé avec les bons champs. Dans le panneau
 > navigateur de Claude, le service worker n'atteint pas le réseau (ERR_FAILED) : le désinscrire pour
@@ -147,16 +158,6 @@ Hors du dossier `worker`, les commandes wrangler demandent `--name veille-geopo`
 > tolère une liste nue, une clé renommée (seul tableau de l'objet) et des objets `{ref}` ; un tri
 > illisible affiche désormais les 500 premiers caractères. 142 tests verts, typecheck propre.
 > Rien à voir dans le navigateur. **Ne joue qu'une fois `main` poussée** (Actions lit `main`).
-
-> **16 novembre 2026 (soir, avis) — utile / inutile sur les sorties de l'IA.** Fin du point 3 de
-> la boucle. Composant `AvisIa` (👍 / 👎, motifs selon le verdict, commentaire ; second appui = retrait)
-> sous le briefing, les réponses de l'atelier, « L'essentiel », « Le fond », « Ça rappelle… » et la
-> lecture de la semaine. Clé = type + objet + **version** (`creeLe`), car les fiches en cache sont
-> écrasées quand on les refait ; l'avis garde une **copie du contenu** jugé (envoyée au 1er avis ou au
-> changement de verdict). Migration **0012** (`avis`), routes `GET/PUT /avis`, `DELETE /avis/:cle`,
-> `GET /avis/bilan` ; bilan en bas de Sources (par type, motifs, « À corriger d'abord ») ; avis dans
-> l'export JSON (`avisIa`). 139 tests verts, typecheck propre ; vérifié en local (briefing d'essai
-> inséré puis retiré) : avis + motif + commentaire, relu au rechargement, bilan sur mobile sombre. Déployé : Worker `639476eb`.
 
 ## Décisions (et pourquoi)
 

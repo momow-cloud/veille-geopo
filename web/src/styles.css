@@ -283,25 +283,6 @@
     color: var(--fond);
   }
 
-  /* Touche de clavier affichée (aide, palette, barre d'état). */
-  .touche {
-    display: inline-flex;
-    align-items: center;
-    min-width: 1.4rem;
-    height: 1.35rem;
-    justify-content: center;
-    padding: 0 0.35rem;
-    border: 1px solid var(--trait);
-    border-bottom-width: 2px;
-    border-radius: 5px;
-    background: var(--surface);
-    font-family: var(--font-mono);
-    font-size: 0.68rem;
-    font-weight: 600;
-    color: var(--encre-2);
-    white-space: nowrap;
-  }
-
   .etiquette {
     font-size: 0.72rem;
     font-weight: 600;

@@ -8,7 +8,6 @@ export const VUES: { valeur: VueFil; libelle: string; aide: string }[] = [
   { valeur: 'tout', libelle: 'Tout', aide: 'Le fil complet, pour remonter dans le temps' },
 ];
 
-export const vueSuivante = (v: VueFil): VueFil => VUES[(VUES.findIndex((x) => x.valeur === v) + 1) % VUES.length]?.valeur ?? 'jour';
 
 /** Onglets segmentés. Grisés quand les favoris sont affichés (ils ignorent la vue) ; un clic les quitte. */
 export function OngletsVue({ dense = false }: { dense?: boolean }) {

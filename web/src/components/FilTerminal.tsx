@@ -1,24 +1,22 @@
 /**
- * Fil en mode terminal (grand écran) : trois colonnes, tout au clavier.
+ * Fil en mode terminal (grand écran) : trois colonnes.
  *   gauche  : dossiers, régions, thèmes avec le volume des dernières 24 h
- *   centre  : une ligne par sujet (j/k pour naviguer), avec ce qu'il y a de neuf
+ *   centre  : une ligne par sujet, avec ce qu'il y a de neuf
  *   droite  : le sujet sélectionné, ses articles (seul le neuf est montré), tes notes
  */
 import { LIBELLES_REGIONS, LIBELLES_THEMES, REGIONS, THEMES, lienArchive, type Region, type Theme } from '@veille/shared/constantes';
 import { Archive, Bookmark, ChevronRight, ExternalLink, Languages, Maximize2, Minimize2, PanelRightClose, PanelRightOpen, FilePlus2, Lock, NotebookPen, RotateCw, Search, X } from 'lucide-react';
 import { Fragment, useEffect, useRef, useState } from 'react';
-import { useRaccourcis } from '@/lib/clavier';
 import { cleDuJour, depuis, heureDe, joursDepuis, libelleJour } from '@/lib/dates';
 import { useDiffere, useVisible } from '@/lib/hooks';
 import { basculerTraduction, useTraduits } from '@/lib/traduction';
 import { useFil } from '@/lib/useFil';
 import { api, type EtatGeneral } from '@/services/api';
 import type { Article, Note } from '@/services/types';
-import { signalerErreur, useFiltres, useInterface, useMiseEnPage } from '@/stores';
+import { signalerErreur, useFiltres, useMiseEnPage } from '@/stores';
 import { FeuilleAjoutPiece, FeuilleNote } from './articles';
-import { EVENEMENT_PRECEDENTS, SuiviSujet, titreLigne } from './Sujet';
-import { EVENEMENT_RECHERCHE } from './Terminal';
-import { OngletsVue, vueSuivante } from './VuesFil';
+import { SuiviSujet, titreLigne } from './Sujet';
+import { OngletsVue } from './VuesFil';
 
 export function FilTerminal() {
   const filtres = useFiltres();
@@ -29,7 +27,6 @@ export function FilTerminal() {
   const [etat, setEtat] = useState<EtatGeneral | null>(null);
   const recherche = useRef<HTMLInputElement>(null);
   const liste = useRef<HTMLDivElement>(null);
-  const panneauOuvert = useInterface((s) => s.panneau !== null) || feuille !== null;
   const article = fil.articles[selection];
   const { detailReplie, basculerDetail, detailAgrandi, montrerDetail, reduireDetail } = useMiseEnPage();
 
@@ -38,12 +35,6 @@ export function FilTerminal() {
   }, [fil.articles.length === 0]);
 
   useEffect(() => setSelection(0), [filtres.vue, filtres.ecartes, q, filtres.regions, filtres.themes, filtres.sources, filtres.favoris, filtres.dossier]);
-
-  useEffect(() => {
-    const focaliser = () => recherche.current?.focus();
-    window.addEventListener(EVENEMENT_RECHERCHE, focaliser);
-    return () => window.removeEventListener(EVENEMENT_RECHERCHE, focaliser);
-  }, []);
 
   useEffect(() => {
     liste.current?.querySelector(`[data-index="${selection}"]`)?.scrollIntoView({ block: 'nearest' });
@@ -62,47 +53,6 @@ export function FilTerminal() {
     }
   }
 
-  const deplacer = (pas: number) => setSelection((i) => Math.max(0, Math.min(i + pas, fil.articles.length - 1)));
-  const ouvrir = () => article && window.open(article.url, '_blank', 'noopener,noreferrer');
-  const archive = article?.payant ? lienArchive(article.url) : undefined;
-  const actif = !panneauOuvert;
-
-  useRaccourcis([
-    { touches: 'j', actif, action: () => deplacer(1) },
-    { touches: 'arrowdown', actif, action: () => deplacer(1) },
-    { touches: 'k', actif, action: () => deplacer(-1) },
-    { touches: 'arrowup', actif, action: () => deplacer(-1) },
-    { touches: 'o', actif, action: ouvrir },
-    { touches: 'l', actif: actif && !!archive, action: () => archive && window.open(archive, '_blank', 'noopener,noreferrer') },
-    { touches: 'enter', actif, action: () => (detailAgrandi ? reduireDetail() : montrerDetail(true)) },
-    { touches: 'escape', actif: actif && detailAgrandi, action: reduireDetail },
-    { touches: 'f', actif, action: () => article && void basculerFavori(article) },
-    { touches: 'n', actif, action: () => article && setFeuille('note') },
-    { touches: 'a', actif, action: () => article && setFeuille('piece') },
-    { touches: 'r', actif, action: fil.recharger },
-    { touches: 'x', actif, action: filtres.reinitialiser },
-    { touches: 'p', actif, action: basculerDetail },
-    { touches: 't', actif, action: basculerTraduction },
-    {
-      touches: 'h',
-      actif,
-      action: () => {
-        if (!article) return;
-        // Colonne de droite dépliée d'abord : le sujet doit y être monté pour recevoir la demande.
-        montrerDetail(false);
-        setTimeout(() => window.dispatchEvent(new Event(EVENEMENT_PRECEDENTS)), detailReplie ? 120 : 0);
-      },
-    },
-    { touches: 'v', actif, action: () => filtres.modifier({ vue: vueSuivante(filtres.vue), favoris: false, ecartes: false }) },
-    ...Array.from({ length: 9 }, (_, i) => ({
-      touches: String(i + 1),
-      actif,
-      action: () => {
-        const d = etat?.dossiers[i];
-        if (d) filtres.modifier({ dossier: filtres.dossier === d.id ? null : d.id });
-      },
-    })),
-  ]);
 
   return (
     <div
@@ -113,7 +63,6 @@ export function FilTerminal() {
       <section className={`min-w-0 flex-col border-r border-trait ${detailAgrandi ? 'hidden' : 'flex'}`} aria-label="Fil d’articles">
         <div className="flex items-center gap-2 border-b border-trait px-3 py-2">
           <OngletsVue dense />
-          <kbd className="touche" title="Changer de vue (v)">v</kbd>
         </div>
         <div className="flex items-center gap-2 border-b border-trait px-3 py-2">
           <div className="relative flex-1">
@@ -123,21 +72,13 @@ export function FilTerminal() {
               type="search"
               value={filtres.q}
               onChange={(e) => filtres.modifier({ q: e.target.value })}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter' || e.key === 'ArrowDown' || e.key === 'Escape') {
-                  e.preventDefault();
-                  if (e.key === 'Escape' && filtres.q) filtres.modifier({ q: '' });
-                  else (e.target as HTMLInputElement).blur();
-                }
-              }}
               placeholder="Rechercher   « expression »   -exclure"
               aria-label="Rechercher dans les articles"
-              className="h-9 w-full rounded-lg border border-trait bg-surface pr-12 pl-8 text-sm outline-none focus:border-accent"
+              className="h-9 w-full rounded-lg border border-trait bg-surface pr-3 pl-8 text-sm outline-none focus:border-accent"
             />
-            <kbd className="touche absolute top-1/2 right-2 -translate-y-1/2">/</kbd>
           </div>
           <FiltresActifs etat={etat} />
-          <button className="bouton-icone h-9 w-9" onClick={fil.recharger} aria-label="Actualiser (r)" title="Actualiser (r)">
+          <button className="bouton-icone h-9 w-9" onClick={fil.recharger} aria-label="Actualiser" title="Actualiser">
             <RotateCw size={16} />
           </button>
         </div>
@@ -156,7 +97,7 @@ export function FilTerminal() {
 
       {detailReplie ? (
         <aside className="flex flex-col items-center bg-surface py-2" aria-label="Détail replié">
-          <button className="bouton-icone h-9 w-9" onClick={basculerDetail} aria-label="Déplier le détail (p)" title="Déplier le détail (p)">
+          <button className="bouton-icone h-9 w-9" onClick={basculerDetail} aria-label="Déplier le détail" title="Déplier le détail">
             <PanelRightOpen size={17} />
           </button>
         </aside>
@@ -196,7 +137,7 @@ function FiltresActifs({ etat }: { etat: EtatGeneral | null }) {
         </button>
       ))}
       {puces.length > 3 && <span className="font-mono text-xs text-encre-3">+{puces.length - 3}</span>}
-      <button onClick={f.reinitialiser} className="shrink-0 text-[0.75rem] text-encre-3 hover:text-encre" title="Effacer les filtres (x)">
+      <button onClick={f.reinitialiser} className="shrink-0 text-[0.75rem] text-encre-3 hover:text-encre" title="Effacer les filtres">
         Effacer
       </button>
     </div>
@@ -227,7 +168,7 @@ function ListeDense({
   if (fil.articles.length === 0)
     return (
       <p className="p-6 text-sm text-encre-3">
-        {moment ? 'Aucune affaire en cours ne correspond (3 articles de 2 sources au moins, actifs ces 7 jours).' : 'Aucun article ne correspond.'} Élargis les filtres (x) ou change de vue (v).
+        {moment ? 'Aucune affaire en cours ne correspond (3 articles de 2 sources au moins, actifs ces 7 jours).' : 'Aucun article ne correspond.'} Élargis les filtres ou change de vue.
       </p>
     );
 
@@ -348,13 +289,13 @@ function Detail({
       <button
         className="bouton-icone h-8 w-8"
         onClick={basculerGrand}
-        aria-label={agrandi ? 'Revenir au fil (Échap)' : 'Afficher en grand (Entrée)'}
-        title={agrandi ? 'Revenir au fil (Échap)' : 'Afficher en grand (Entrée, ou double-clic sur la ligne)'}
+        aria-label={agrandi ? 'Revenir au fil' : 'Afficher en grand'}
+        title={agrandi ? 'Revenir au fil' : 'Afficher en grand (ou double-clic sur la ligne)'}
       >
         {agrandi ? <Minimize2 size={16} /> : <Maximize2 size={16} />}
       </button>
       {!agrandi && (
-        <button className="bouton-icone h-8 w-8" onClick={replier} aria-label="Replier le détail (p)" title="Replier le détail (p)">
+        <button className="bouton-icone h-8 w-8" onClick={replier} aria-label="Replier le détail" title="Replier le détail">
           <PanelRightClose size={16} />
         </button>
       )}
@@ -365,15 +306,14 @@ function Detail({
     return (
       <aside className="relative p-8 text-sm text-encre-3">
         {boutonReplier}
-        Sélectionne une ligne (j / k).
+        Sélectionne une ligne.
       </aside>
     );
 
   const date = new Date(article.publieLe).toLocaleString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Paris' });
-  const bouton = (touche: string, libelle: string, Icone: typeof Bookmark, action: () => void, actifEtat = false) => (
+  const bouton = (libelle: string, Icone: typeof Bookmark, action: () => void, actifEtat = false) => (
     <button
       onClick={action}
-      title={`${libelle} (${touche})`}
       className={`flex h-8 items-center gap-1.5 rounded-md px-2 text-[0.8rem] hover:bg-surface-2 ${actifEtat ? 'text-accent' : 'text-encre-2'}`}
     >
       <Icone size={15} fill={actifEtat ? 'currentColor' : 'none'} /> {libelle}
@@ -416,12 +356,12 @@ function Detail({
       )}
       {!article.sujet && traduits.attente && <p className="mt-2 font-mono text-[0.68rem] text-encre-3">TRADUCTION…</p>}
       <div className="-ml-2 mt-3 flex flex-wrap gap-0.5">
-        {bouton('o', 'Voir l’original', ExternalLink, () => window.open(article.url, '_blank', 'noopener,noreferrer'))}
-        {article.payant && lienArchive(article.url) && bouton('l', 'Lire archivé', Archive, () => window.open(lienArchive(article.url), '_blank', 'noopener,noreferrer'))}
-        {bouton('f', 'Favori', Bookmark, () => void basculerFavori(article), article.favori)}
-        {bouton('n', 'Note', NotebookPen, () => actionFeuille('note'))}
-        {bouton('a', 'Analyse', FilePlus2, () => actionFeuille('piece'))}
-        {bouton('t', 'Traduire', Languages, basculerTraduction, traduits.actif)}
+        {bouton('Voir l’original', ExternalLink, () => window.open(article.url, '_blank', 'noopener,noreferrer'))}
+        {article.payant && lienArchive(article.url) && bouton('Lire archivé', Archive, () => window.open(lienArchive(article.url), '_blank', 'noopener,noreferrer'))}
+        {bouton('Favori', Bookmark, () => void basculerFavori(article), article.favori)}
+        {bouton('Note', NotebookPen, () => actionFeuille('note'))}
+        {bouton('Analyse', FilePlus2, () => actionFeuille('piece'))}
+        {bouton('Traduire', Languages, basculerTraduction, traduits.actif)}
       </div>
 
       {article.sujet && (
@@ -449,14 +389,13 @@ function Detail({
 function PanneauFiltresTerminal({ etat }: { etat: EtatGeneral | null }) {
   const f = useFiltres();
   const [ouverts, setOuverts] = useState({ regions: false, themes: false });
-  const ligne = (cle: string, libelle: string, compte: number | undefined, actif: boolean, action: () => void, touche?: string) => (
+  const ligne = (cle: string, libelle: string, compte: number | undefined, actif: boolean, action: () => void) => (
     <button
       key={cle}
       onClick={action}
       aria-pressed={actif}
       className="flex w-full items-center gap-2 rounded-md px-2 py-[0.3rem] text-left text-[0.82rem] text-encre-2 hover:bg-surface-2 aria-pressed:bg-encre aria-pressed:text-fond"
     >
-      {touche && <span className="w-3 font-mono text-[0.68rem] text-encre-3">{touche}</span>}
       <span className="min-w-0 flex-1 truncate">{libelle}</span>
       {compte !== undefined && <span className={`font-mono text-[0.72rem] tabular-nums ${compte === 0 ? 'opacity-40' : ''}`}>{compte}</span>}
     </button>
@@ -493,8 +432,8 @@ function PanneauFiltresTerminal({ etat }: { etat: EtatGeneral | null }) {
     <nav aria-label="Filtres du fil" className="overflow-y-auto border-r border-trait px-2 py-3">
       {titre('Dossiers', '24 h')}
       {etat?.dossiers.length ? (
-        etat.dossiers.map((d, i) =>
-          ligne(d.id, d.titre, d.nouveaux24h, f.dossier === d.id, () => f.modifier({ dossier: f.dossier === d.id ? null : d.id }), i < 9 ? String(i + 1) : undefined),
+        etat.dossiers.map((d) =>
+          ligne(d.id, d.titre, d.nouveaux24h, f.dossier === d.id, () => f.modifier({ dossier: f.dossier === d.id ? null : d.id })),
         )
       ) : (
         <p className="px-2 text-xs text-encre-3">Aucun dossier suivi.</p>

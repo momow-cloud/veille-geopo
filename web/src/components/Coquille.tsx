@@ -2,8 +2,7 @@
 import { Activity, CalendarRange, Crosshair, FileText, FolderKanban, Globe, House, Newspaper, PenLine } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { Link, useLocation } from 'wouter';
-import { Palette } from './Palette';
-import { BarreEtat, RaccourcisGlobaux } from './Terminal';
+import { BarreEtat } from './Terminal';
 
 // `mobile` : présent dans la barre du bas du téléphone (cinq au plus ; le reste est sur l'accueil).
 const ONGLETS = [
@@ -55,8 +54,6 @@ export function Coquille({ children }: { children: ReactNode }) {
         </ul>
       </nav>
 
-      <RaccourcisGlobaux />
-      <Palette />
       <BarreEtat />
       <main id="contenu" className={`mx-auto w-full min-w-0 px-4 pb-[calc(env(safe-area-inset-bottom)+6rem)] ${
           pleinEcran ? 'max-w-3xl lg:max-w-none lg:px-0 lg:pb-0' : `${large ? 'max-w-6xl' : 'max-w-3xl'} lg:px-10 lg:pb-16`

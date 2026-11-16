@@ -9,11 +9,10 @@ import { Link, useLocation } from 'wouter';
 import { AvisIa, cleAvis } from '@/components/AvisIa';
 import { EnTete, Erreur, EtatVide, Markdown, Squelettes } from '@/components/ui';
 import { depuis } from '@/lib/dates';
-import { useRaccourcis } from '@/lib/clavier';
 import { useChargement } from '@/lib/hooks';
 import { api } from '@/services/api';
 import type { AngleHebdo } from '@/services/types';
-import { signaler, signalerErreur, useInterface } from '@/stores';
+import { signaler, signalerErreur } from '@/stores';
 
 const formatCourt = new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'short', timeZone: 'UTC' });
 const formatLong = new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'long', timeZone: 'UTC' });
@@ -25,7 +24,6 @@ export function Semaine({ semaine }: { semaine?: string | undefined }) {
   const [ecriture, setEcriture] = useState(false);
   const [creation, setCreation] = useState<number | null>(null);
   const [, aller] = useLocation();
-  const libre = useInterface((s) => s.panneau === null);
 
   const lecture = donnees?.lecture ?? null;
   const courante = donnees ? (semaine ?? donnees.courante) === donnees.courante : true;
@@ -56,11 +54,6 @@ export function Semaine({ semaine }: { semaine?: string | undefined }) {
     }
   }
 
-  useRaccourcis([
-    { touches: 'r', actif: libre && courante, action: () => void ecrire() },
-    ...[0, 1, 2].map((n) => ({ touches: String(n + 1), actif: libre && Boolean(lecture?.angles[n]), action: () => void versIdee(n) })),
-  ]);
-
   const precedentes = (donnees?.semaines ?? []).filter((s) => s !== (lecture?.semaine ?? donnees?.courante));
 
   return (
@@ -78,7 +71,6 @@ export function Semaine({ semaine }: { semaine?: string | undefined }) {
             <button className="bouton bouton-discret" onClick={() => void ecrire()} disabled={ecriture} title="Refaire la lecture (un appel Gemini)">
               {ecriture ? <Loader2 size={17} className="animate-spin" /> : <RefreshCw size={17} />}
               <span className="hidden sm:inline">Refaire</span>
-              <kbd className="touche ml-1 hidden lg:inline-block">r</kbd>
             </button>
           ) : undefined
         }
@@ -98,7 +90,6 @@ export function Semaine({ semaine }: { semaine?: string | undefined }) {
                 <button className="bouton bouton-plein" onClick={() => void ecrire()} disabled={ecriture}>
                   {ecriture ? <Loader2 size={17} className="animate-spin" /> : <CalendarRange size={17} />}
                   {ecriture ? 'Lecture en cours (30 s environ)…' : 'Faire la lecture'}
-                  {!ecriture && <kbd className="touche ml-1 hidden lg:inline-block">r</kbd>}
                 </button>
               </span>
             </>
@@ -131,7 +122,7 @@ export function Semaine({ semaine }: { semaine?: string | undefined }) {
             {lecture.angles.length === 0 ? (
               <p className="text-sm text-encre-3">{courante ? 'Aucun angle exploitable dans la réponse : refais la lecture.' : 'Aucun angle retenu cette semaine-là.'}</p>
             ) : (
-              lecture.angles.map((a, n) => <CarteAngle key={n} angle={a} rang={n} enCours={creation === n} desactive={creation !== null} versIdee={() => void versIdee(n)} />)
+              lecture.angles.map((a, n) => <CarteAngle key={n} angle={a} enCours={creation === n} desactive={creation !== null} versIdee={() => void versIdee(n)} />)
             )}
           </aside>
         </div>
@@ -155,7 +146,7 @@ export function Semaine({ semaine }: { semaine?: string | undefined }) {
   );
 }
 
-function CarteAngle({ angle, rang, enCours, desactive, versIdee }: { angle: AngleHebdo; rang: number; enCours: boolean; desactive: boolean; versIdee: () => void }) {
+function CarteAngle({ angle, enCours, desactive, versIdee }: { angle: AngleHebdo; enCours: boolean; desactive: boolean; versIdee: () => void }) {
   return (
     <section className="rounded-2xl border border-trait/70 bg-surface p-4 shadow-carte">
       <h3 className="font-texte text-[1.06rem] leading-snug font-semibold">{angle.titre}</h3>
@@ -176,7 +167,6 @@ function CarteAngle({ angle, rang, enCours, desactive, versIdee }: { angle: Angl
           <button className="bouton bouton-plein ml-auto" onClick={versIdee} disabled={desactive}>
             {enCours ? <Loader2 size={16} className="animate-spin" /> : <Lightbulb size={16} />}
             Créer l’idée
-            <kbd className="touche ml-1 hidden lg:inline-block">{rang + 1}</kbd>
           </button>
         )}
       </div>

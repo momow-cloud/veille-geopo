@@ -52,16 +52,17 @@ français ; RSS seulement, pas de scraping (les recherches RSS de Google News co
 
 ```
 web/src/pages/       un fichier par écran
-web/src/components/  ui.tsx (génériques), Coquille, FilTerminal, Palette, Terminal…
+web/src/components/  ui.tsx (génériques), Coquille, FilTerminal, Terminal (barre d'état)…
 web/src/services/    api.ts : TOUT l'I/O. Un écran n'appelle jamais fetch.
 web/src/stores/      zustand (session, filtres, messages, thème, interface)
-web/src/lib/         fonctions pures et hooks (clavier, dates, markdown, useFil…)
+web/src/lib/         fonctions pures et hooks (clavier = grand écran + recherche floue, dates, markdown, useFil…)
 web/src/styles.css   jetons de design (clair / sombre) en tête de fichier
 ```
 
 Deux vues : **mobile** (une colonne, à une main) et, à partir de 1024 px, **mode terminal**
-façon Bloomberg (fil en trois colonnes, palette ⌘K, raccourcis clavier, barre d'état). Toute
-nouvelle fonction du fil doit marcher dans les deux, et au clavier sur grand écran.
+façon Bloomberg (fil en trois colonnes, barre d'état). Toute nouvelle fonction du fil doit marcher
+dans les deux. **Pas de raccourcis clavier ni de palette de commandes** (retirés à la demande de MOH
+le 16/11/2026) : tout passe par des boutons visibles. Échap ferme une fenêtre, c'est tout.
 
 ## Commandes
 
@@ -80,7 +81,7 @@ Secrets locaux : `worker/.dev.vars` (copie de `.dev.vars.exemple`, ignoré par g
 
 1. Lire ce fichier et `HANDOFF.md`.
 2. Construire. Petites étapes, tests au fur et à mesure.
-3. `npm run typecheck` et `npm test` (144 tests au 16/11/2026 ; il faut `npm run build -w web` avant, sinon le test « sert la PWA » échoue).
+3. `npm run typecheck` et `npm test` (140 tests au 16/11/2026 ; il faut `npm run build -w web` avant, sinon le test « sert la PWA » échoue).
 4. Vérifier le rendu dans le navigateur, mobile **et** grand écran, clair **et** sombre.
 5. Mettre à jour `HANDOFF.md`, committer.
 

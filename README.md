@@ -255,7 +255,7 @@ L'app s'ouvre sur un écran de blocs : **Briefing** (sa première ligne), **À c
 
 ### Du jour, du moment
 
-Le fil a trois onglets, sur téléphone comme sur ordinateur (touche `v` pour passer de l'un à l'autre) :
+Le fil a trois onglets, sur téléphone comme sur ordinateur :
 
 - **Du jour** : ce qui est paru ces dernières 24 heures, une ligne par sujet. Une ligne marquée « ↺ 3 j » appartient à une affaire suivie depuis plusieurs jours.
 - **Du moment** : les affaires en cours, c'est-à-dire les sujets d'au moins 3 articles de 2 sources qui ont bougé ces 7 derniers jours, classés par activité sur 72 heures (« J+3 » = suivie depuis 3 jours, « +5 » = 5 articles en 72 h). Le suivi d'une affaire montre sa chronologie, le neuf de chaque article, et des **sujets liés** (mêmes acteurs, autre épisode ou autre angle) qu'on ouvre sur place.
@@ -269,9 +269,9 @@ Les filtres (régions, thèmes, dossier, recherche) s'appliquent aux trois. Les 
 
 ### La profondeur historique : chronologies et précédents
 
-Chaque **grand dossier** (Ukraine, Gaza, Iran, Soudan…) a sa page (`/grands-dossiers/…`, depuis l'accueil, la palette `⌘K` ou un sujet). Dans l'ordre :
-- **L'essentiel** : « Faire le point » (`e`) demande à Gemini une fiche de situation — où on en est, ce qu'il faut avoir en tête, les désaccords entre sources, ce qui vient — tirée des affaires des 3 dernières semaines, des analyses de fond et de la chronologie, chaque fait lié à sa source. Elle est gardée en cache et signalée « à refaire » au bout de 3 jours ; « Refaire » en demande une nouvelle. Si un de tes dossiers est **rattaché** à ce grand dossier (champ « Grand dossier éclairé »), la fiche ajoute **Face à ta lecture** (ce qui conforte, contredit, a vieilli dans ton état des lieux, ce qui manque) et l'état de **tes indicateurs** ; elle se signale « à refaire » quand tu modifies ta lecture.
-- **Le fond** : « Construire le fond » (`f`) demande à Gemini une fiche de référence : les **acteurs** (ce que chacun veut, sa ligne rouge, ses leviers, ses contraintes), les **enjeux**, des **N.B. historiques** (faits anciens, parfois de plusieurs siècles, avec ce qu'ils éclairent aujourd'hui) et les lectures qui s'opposent. Elle s'appuie sur les analyses de fond d'un an (Diploweb, revues, think tanks), l'actualité du mois et la chronologie ; ce qui vient de la mémoire de Gemini et non d'un article est marqué « (mémoire) », à vérifier. Gardée en cache, signalée « à refaire » au bout de 30 jours.
+Chaque **grand dossier** (Ukraine, Gaza, Iran, Soudan…) a sa page (`/grands-dossiers/…`, depuis l'accueil, la carte ou un sujet). Dans l'ordre :
+- **L'essentiel** : « Faire le point » demande à Gemini une fiche de situation — où on en est, ce qu'il faut avoir en tête, les désaccords entre sources, ce qui vient — tirée des affaires des 3 dernières semaines, des analyses de fond et de la chronologie, chaque fait lié à sa source. Elle est gardée en cache et signalée « à refaire » au bout de 3 jours ; « Refaire » en demande une nouvelle. Si un de tes dossiers est **rattaché** à ce grand dossier (champ « Grand dossier éclairé »), la fiche ajoute **Face à ta lecture** (ce qui conforte, contredit, a vieilli dans ton état des lieux, ce qui manque) et l'état de **tes indicateurs** ; elle se signale « à refaire » quand tu modifies ta lecture.
+- **Le fond** : « Construire le fond » demande à Gemini une fiche de référence : les **acteurs** (ce que chacun veut, sa ligne rouge, ses leviers, ses contraintes), les **enjeux**, des **N.B. historiques** (faits anciens, parfois de plusieurs siècles, avec ce qu'ils éclairent aujourd'hui) et les lectures qui s'opposent. Elle s'appuie sur les analyses de fond d'un an (Diploweb, revues, think tanks), l'actualité du mois et la chronologie ; ce qui vient de la mémoire de Gemini et non d'un article est marqué « (mémoire) », à vérifier. Gardée en cache, signalée « à refaire » au bout de 30 jours.
 - **Les grands moments** : les jalons marqués d'une étoile, dans l'ordre du temps. L'étoile se met ou s'enlève dans la chronologie (ou dans la fiche d'un jalon) ; les propositions de Gemini en marquent 5 à 8 d'office, à vérifier comme le reste.
 - **À chaud** (7 jours) : les affaires du dossier suivies par plusieurs sources ; un appui ouvre leur suivi.
 - **Analyses de fond** (90 jours) : ce qu'ont publié les revues, think tanks et institutions suivis.
@@ -280,56 +280,38 @@ Chaque **grand dossier** (Ukraine, Gaza, Iran, Soudan…) a sa page (`/grands-do
 
 Les jalons ont trois origines, signalées par une étiquette :
 - **veille** : une fois par jour, `npm run jalons` (après la collecte) soumet à Gemini les sujets repris par au moins deux sources de chaque dossier ; il ne garde que les tournants (accord, rupture, offensive majeure, décision inédite, changement de dirigeant…), deux au plus par dossier, souvent aucun. « Voir le sujet » rouvre les articles d'origine.
-- **toi** : « Ajouter un jalon » (`n`), à la date connue, pas plus précise (`2014`, `2014-03` ou `2014-03-18`).
+- **toi** : « Ajouter un jalon », à la date connue, pas plus précise (`2014`, `2014-03` ou `2014-03-18`).
 - **de mémoire** : « Proposer les jalons antérieurs » demande à Gemini, sans accès au web, 12 à 20 tournants depuis l'ouverture du dossier. Ils restent **à vérifier** (pastille ambre, filtre « N à vérifier ») jusqu'à ce que tu cliques « Vérifié » ; corrige ou supprime ceux qui sont faux.
 
-**« Ça rappelle… »** : en bas du suivi d'un sujet (touche `h` dans le fil sur ordinateur), Gemini propose 2 ou 3 précédents historiques — ce qui rapproche, **où l'analogie casse**, quoi surveiller —, situe l'événement dans la chronologie des grands dossiers concernés, et signale l'analogie piège. C'est de mémoire : à vérifier. La réponse est gardée en cache ; « Refaire » en demande une autre. Dans l'atelier, l'action **Précédents historiques** fait la même chose contre ta thèse.
+**« Ça rappelle… »** : en bas du suivi d'un sujet, Gemini propose 2 ou 3 précédents historiques — ce qui rapproche, **où l'analogie casse**, quoi surveiller —, situe l'événement dans la chronologie des grands dossiers concernés, et signale l'analogie piège. C'est de mémoire : à vérifier. La réponse est gardée en cache ; « Refaire » en demande une autre. Dans l'atelier, l'action **Précédents historiques** fait la même chose contre ta thèse.
 
 ### Le mode terminal (ordinateur)
 
-Sur un écran de 1024 px de large ou plus, le fil devient un terminal en trois colonnes, pilotable entièrement au clavier :
+Sur un écran de 1024 px de large ou plus, le fil devient un terminal en trois colonnes :
 
 - **à gauche**, tes dossiers, les régions et les thèmes, avec le nombre d'articles des dernières 24 heures ; un clic filtre ;
 - **au centre**, une ligne par **sujet** : quand plusieurs sources couvrent le même événement, tu ne vois qu'une ligne, avec le nombre de sources et, en dessous, ce que le dernier article apporte de neuf ;
 - **à droite**, le sujet sélectionné : chaque article avec seulement ce qu'il ajoute aux précédents, les reprises sans rien de neuf repliées en une ligne, et tes notes.
 
-Les régions et les thèmes sont repliés par défaut (un clic sur le titre les ouvre) et n'affichent que ce qui a bougé en 24 h. La colonne de droite se replie (touche `p` ou l'icône en haut à droite) pour donner toute la largeur au fil ; le choix est mémorisé.
+Les régions et les thèmes sont repliés par défaut (un clic sur le titre les ouvre) et n'affichent que ce qui a bougé en 24 h. La colonne de droite se replie (l'icône en haut à droite) pour donner toute la largeur au fil ; le choix est mémorisé.
 
 ### Le catalogue : viser un sujet
 
-L'onglet **Catalogue** (`g c`) propose une centaine de cibles prêtes, rangées par famille : régions, pays, organisations (UE, OTAN, BRICS, OPEP+…), **géoéconomie** (droits de douane, sanctions, monnaies, dette, semi-conducteurs, minerais critiques, routes maritimes…), énergie et ressources, écologie et climat, sécurité et puissance, tech et normes. Chaque cible affiche son volume sur 7 jours.
+L'onglet **Catalogue** propose une centaine de cibles prêtes, rangées par famille : régions, pays, organisations (UE, OTAN, BRICS, OPEP+…), **géoéconomie** (droits de douane, sanctions, monnaies, dette, semi-conducteurs, minerais critiques, routes maritimes…), énergie et ressources, écologie et climat, sécurité et puissance, tech et normes. Chaque cible affiche son volume sur 7 jours.
 
-Coche-en plusieurs : **dans une même famille, elles s'additionnent** (Chine *ou* Taïwan) ; **entre familles, elles se croisent** (*et* Semi-conducteurs). Le champ du haut cherche aussi dans les mots-clés (« lithium » trouve « Terres rares & minerais critiques ») et `Entrée` coche la première. `+` crée ta propre cible (un libellé, des mots-clés FR et EN), gardée sur l'appareil ; l'icône dossier transforme la sélection en **dossier**, pour que le briefing en tienne compte. Période : 24 h ou tout (`t`). La palette (`⌘K`) permet aussi de viser une cible directement. Les cibles se règlent dans `shared/src/catalogue.ts`.
+Coche-en plusieurs : **dans une même famille, elles s'additionnent** (Chine *ou* Taïwan) ; **entre familles, elles se croisent** (*et* Semi-conducteurs). Le champ du haut cherche aussi dans les mots-clés (« lithium » trouve « Terres rares & minerais critiques ») et `Entrée` coche la première. « + » crée ta propre cible (un libellé, des mots-clés FR et EN), gardée sur l'appareil ; l'icône dossier transforme la sélection en **dossier**, pour que le briefing en tienne compte. Période : 24 h ou tout. Les cibles se règlent dans `shared/src/catalogue.ts`.
 
 ### La carte : les grands dossiers sur un globe
 
-L'onglet **Carte** (`g m`, ou la tuile « Carte » de l'accueil sur téléphone) pose les grands dossiers sur un globe. Chaque **théâtre** est teinté selon son volume sur 7 jours ; la **pastille** donne le nombre d'articles des dernières 24 h ; un **liseré** signale une zone qui accélère (24 h ≥ 1,5 × sa moyenne quotidienne de la semaine). La liste à gauche les classe par activité du jour, avec ce **rythme** (×1,0 = une journée normale).
+L'onglet **Carte** (colonne de gauche, ou la tuile « Carte » de l'accueil sur téléphone) pose les grands dossiers sur un globe. Chaque **théâtre** est teinté selon son volume sur 7 jours ; la **pastille** donne le nombre d'articles des dernières 24 h ; un **liseré** signale une zone qui accélère (24 h ≥ 1,5 × sa moyenne quotidienne de la semaine). La liste à gauche les classe par activité du jour, avec ce **rythme** (×1,0 = une journée normale).
 
-Un appui sur une zone, un pays coloré ou une pastille y amène le globe. Sur ordinateur : `j` / `k` passent d'une zone à l'autre, `Entrée` ouvre sa **chronologie**, `a` ses **articles** (catalogue), `0` revient au monde entier, `r` actualise. Les théâtres (pays, cadrage) se règlent dans `shared/src/geo.ts`. Le fond de carte est Natural Earth (1:110m, domaine public), servi par l'app elle-même : aucune tuile, aucune clé.
+Un appui sur une zone, un pays coloré ou une pastille y amène le globe. Sa fiche ouvre sa **chronologie** ou ses **articles** (catalogue) ; « Monde entier » revient à la vue d'ensemble. Les théâtres (pays, cadrage) se règlent dans `shared/src/geo.ts`. Le fond de carte est Natural Earth (1:110m, domaine public), servi par l'app elle-même : aucune tuile, aucune clé.
 
 ### Les sujets et « ce qu'il y a de neuf »
 
 Après chaque collecte, `npm run sujets` (dans le même workflow) regroupe les articles des 96 dernières heures qui parlent du même événement. Le regroupement se fait par mots, sans IA (`shared/src/sujets.ts`). Ensuite, un seul appel Gemini par collecte, plafonné à 30 sujets et 100 articles, rédige pour chaque nouvel article ce qu'il apporte par rapport aux précédents (ou « rien de neuf »), donne un titre court au sujet et fusionne deux sujets qui sont le même événement dans deux langues. Le même passage calcule, sans IA, les **sujets liés** : deux sujets partagent au moins deux noms rares dans leurs titres (le vocabulaire de dépêche comme « tués » ou « frappes » ne compte pas). Sans clé Gemini, ou si le quota est épuisé, le regroupement est quand même enregistré et les apports sont tentés au passage suivant. Le « neuf » est jugé sur le titre et l'extrait (600 caractères au plus), jamais sur l'article entier. Sur téléphone, la pastille « N sources » d'une carte ouvre ce suivi.
 
 En haut, une barre d'état indique l'heure de Paris, la santé des sources, l'ancienneté de la dernière collecte, le volume sur 24 h et si le briefing du jour est prêt. Sur téléphone, l'app garde sa vue simple, utilisable au pouce.
-
-| Touche | Action |
-|---|---|
-| `⌘K` / `Ctrl+K` | Palette de commandes : aller partout, filtrer, ouvrir un dossier ou une analyse. Tape du texte pour le chercher, le **noter** directement ou en faire une **nouvelle analyse**. |
-| `j` / `k` (ou ↓ / ↑) | Article suivant / précédent |
-| `Entrée` | Afficher le sujet en grand (comme un double-clic sur la ligne) ; `Échap` pour revenir au fil. Un simple clic le montre à droite. |
-| `o` | Voir l'original dans un nouvel onglet (au survol d'un article du sujet, un lien « Voir l'original » apparaît aussi) |
-| `l` | Lire la version archivée sur archive.ph (bouton « Lire archivé », seulement pour les sources où elle est lisible) |
-| `f` · `n` · `a` | Favori · noter une idée · ajouter à une analyse |
-| `1` … `9` | Filtrer par le dossier n° (même touche pour retirer) |
-| `v` | Onglet suivant : du jour, du moment, tout |
-| `p` | Replier / déplier la colonne de droite |
-| `t` | Traduire en français titres et extraits (Gemini, mis en cache), ou revenir à l’original |
-| `h` | Ça rappelle… : précédents historiques du sujet sélectionné |
-| `/` | Chercher · `x` effacer les filtres · `r` actualiser |
-| `g` puis `h` `f` `c` `m` `b` `d` `a` `n` `l` `s` | Aller à l'accueil, au fil, au catalogue, à la carte, au briefing, aux dossiers, à l'atelier, au carnet, à la lecture de la semaine, aux sources |
-| `c` | Note rapide, de n'importe où |
-| `?` | Liste complète des raccourcis |
 
 **Commence par les dossiers.** Un dossier, c'est un sujet suivi, des mots-clés et un **état des lieux** : ce que tu sais déjà, en quelques lignes. Le briefing compare les nouveaux articles à cet état et ne te sort que le delta : faits nouveaux, ce qui contredit ta lecture, signaux faibles, désaccords entre sources, angles possibles. Sans état des lieux, il retombe dans le résumé générique. Mets-le à jour quand ta lecture change.
 
@@ -347,7 +329,7 @@ Chaque dossier porte aussi **ta thèse** (2 à 5 lignes) et **ce qui te ferait c
 
 L'IA ne rédige pas à ta place. L'export Markdown (copier ou télécharger) ajoute la liste des sources et se colle dans n'importe quel outil de publication.
 
-**La semaine** (`/semaine`, touche `g l` ; « Semaine » sur l'accueil et dans la colonne de gauche) : quand tu cherches quoi écrire, « Faire la lecture » demande à Gemini de relire les affaires les plus couvertes des sept derniers jours et les analyses de fond, face à tes dossiers et à tes analyses en cours. Il ne refait pas la revue de presse : ce qui relie la semaine, les signaux faibles, ce que les sources ne disent pas, le delta pour tes dossiers et tes analyses en cours, puis **trois angles à écrire** (titre provisoire, thèse contestable, pourquoi maintenant, la lecture dominante prise à contre-pied, articles d'appui). « Créer l'idée » (touches `1` `2` `3`) en fait une analyse de l'atelier au statut Idée, avec sa thèse et ses articles ; une seule fois par angle. La lecture est gardée pour la semaine (un appel Gemini) ; `r` la refait, et les semaines passées restent consultables.
+**La semaine** (`/semaine` ; « Semaine » sur l'accueil et dans la colonne de gauche) : quand tu cherches quoi écrire, « Faire la lecture » demande à Gemini de relire les affaires les plus couvertes des sept derniers jours et les analyses de fond, face à tes dossiers et à tes analyses en cours. Il ne refait pas la revue de presse : ce qui relie la semaine, les signaux faibles, ce que les sources ne disent pas, le delta pour tes dossiers et tes analyses en cours, puis **trois angles à écrire** (titre provisoire, thèse contestable, pourquoi maintenant, la lecture dominante prise à contre-pied, articles d'appui). « Créer l'idée » en fait une analyse de l'atelier au statut Idée, avec sa thèse et ses articles ; une seule fois par angle. La lecture est gardée pour la semaine (un appel Gemini) ; « Refaire » la refait, et les semaines passées restent consultables.
 
 **Rythme de publication** : passe une analyse au statut **Publié** et l'outil note le jour (modifiable) ; ajoute le lien de la version en ligne. En tête de l'atelier, le bandeau « Rythme » montre les douze dernières semaines (une case par semaine, pleine si tu as publié), la série de semaines tenues, la dernière publication, le total sur 30 jours et, si rien n'est sorti cette semaine, l'analyse la plus avancée à finir. Objectif : une analyse par semaine.
 
@@ -380,7 +362,7 @@ Règles de structure côté front : les écrans n'appellent jamais `fetch` direc
 
 ## 8. Sécurité, droits d'auteur, limites
 
-- **Contenus** : on ne stocke que le titre, un extrait (600 caractères au plus, 300 pour une source payante) et le lien. Jamais le texte intégral, et pas de scraping : uniquement les flux RSS publiés par les sites. Pour un article payant du NYT, du FT, du Washington Post, de Foreign Policy, de Foreign Affairs, de Nikkei Asia ou du Monde diplomatique, un lien ouvre sa version archivée sur archive.ph (icône d'archive sur la carte, « Archivé » dans le suivi d'un sujet, touche `l` en mode terminal, champ `archive` dans le MCP) : c'est toi qui l'ouvres, l'outil ne télécharge ni ne garde rien. Les autres sources payantes n'ont pas de lien : archive.ph n'en a pas de copie lisible (liste dans `ARCHIVE_LISIBLE`, `shared/src/constantes.ts`).
+- **Contenus** : on ne stocke que le titre, un extrait (600 caractères au plus, 300 pour une source payante) et le lien. Jamais le texte intégral, et pas de scraping : uniquement les flux RSS publiés par les sites. Pour un article payant du NYT, du FT, du Washington Post, de Foreign Policy, de Foreign Affairs, de Nikkei Asia ou du Monde diplomatique, un lien ouvre sa version archivée sur archive.ph (icône d'archive sur la carte, « Archivé » dans le suivi d'un sujet, « Lire archivé » en mode terminal, champ `archive` dans le MCP) : c'est toi qui l'ouvres, l'outil ne télécharge ni ne garde rien. Les autres sources payantes n'ont pas de lien : archive.ph n'en a pas de copie lisible (liste dans `ARCHIVE_LISIBLE`, `shared/src/constantes.ts`).
 - **Secrets** : uniquement dans Cloudflare (`wrangler secret`), dans GitHub (Secrets) et dans `worker/.dev.vars` en local, qui est exclu du dépôt.
 - **Accès** : toutes les données passent par l'API, protégée par cookie de session (HttpOnly, SameSite=Strict, signé). Au-delà de 10 essais ratés en une heure, la connexion est bloquée pour l'IP. La coquille de l'app (HTML, JS) est publique mais ne contient aucune donnée, et la page est marquée `noindex`.
 - **Pourquoi pas Cloudflare Access ?** Son plan gratuit demande un moyen de paiement à l'inscription.

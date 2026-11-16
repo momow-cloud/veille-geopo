@@ -105,22 +105,6 @@ export const useTheme = create<EtatTheme>((set) => ({
   },
 }));
 
-// ── Interface globale : palette, aide, saisie rapide ──────────────────
-
-export type Panneau = 'palette' | 'aide' | 'note' | null;
-
-interface EtatInterface {
-  panneau: Panneau;
-  ouvrir: (p: Panneau) => void;
-  fermer: () => void;
-}
-
-export const useInterface = create<EtatInterface>((set) => ({
-  panneau: null,
-  ouvrir: (panneau) => set({ panneau }),
-  fermer: () => set({ panneau: null }),
-}));
-
 // ── Mise en page du mode terminal (mémorisée sur l'appareil) ──────────
 
 interface EtatMiseEnPage {

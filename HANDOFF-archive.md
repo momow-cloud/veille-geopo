@@ -1,5 +1,15 @@
 # HANDOFF — archive du journal
 
+> **16 novembre 2026 (soir, avis) — utile / inutile sur les sorties de l'IA.** Fin du point 3 de
+> la boucle. Composant `AvisIa` (👍 / 👎, motifs selon le verdict, commentaire ; second appui = retrait)
+> sous le briefing, les réponses de l'atelier, « L'essentiel », « Le fond », « Ça rappelle… » et la
+> lecture de la semaine. Clé = type + objet + **version** (`creeLe`), car les fiches en cache sont
+> écrasées quand on les refait ; l'avis garde une **copie du contenu** jugé (envoyée au 1er avis ou au
+> changement de verdict). Migration **0012** (`avis`), routes `GET/PUT /avis`, `DELETE /avis/:cle`,
+> `GET /avis/bilan` ; bilan en bas de Sources (par type, motifs, « À corriger d'abord ») ; avis dans
+> l'export JSON (`avisIa`). 139 tests verts, typecheck propre ; vérifié en local (briefing d'essai
+> inséré puis retiré) : avis + motif + commentaire, relu au rechargement, bilan sur mobile sombre. Déployé : Worker `639476eb`.
+
 > **16 novembre 2026 (soir, fin) — lecture de la semaine.** Suite de la boucle de publication.
 > Écran `/semaine` (`g l`, palette, colonne de gauche, accueil, lien depuis le bandeau « Rythme »
 > quand la semaine n'est pas tenue). `POST /hebdo` : 45 affaires les plus couvertes des 7 derniers

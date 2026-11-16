@@ -19,12 +19,11 @@ import { Link, useLocation } from 'wouter';
 import { AvisIa, cleAvis } from '@/components/AvisIa';
 import { SuiviSujet, titreLigne } from '@/components/Sujet';
 import { EnTete, Erreur, EtatVide, Feuille, Markdown, Squelettes } from '@/components/ui';
-import { useRaccourcis } from '@/lib/clavier';
 import { depuis, joursDepuis, libelleDate, libelleDateJalon } from '@/lib/dates';
 import { useChargement } from '@/lib/hooks';
 import { api } from '@/services/api';
 import type { Article, Dossier, Essentiel, Jalon } from '@/services/types';
-import { signaler, signalerErreur, useCatalogue, useInterface } from '@/stores';
+import { signaler, signalerErreur, useCatalogue } from '@/stores';
 
 const VIDE: JalonEntrant = { date: '', texte: '', portee: '', aVerifier: false, majeur: false };
 const versEntrant = (j: Jalon): JalonEntrant => ({ date: j.date, texte: j.texte, portee: j.portee, aVerifier: j.aVerifier, majeur: j.majeur });
@@ -50,7 +49,6 @@ export function GrandDossier({ id }: { id: string }) {
   const [proposition, setProposition] = useState(false);
   const [sujet, setSujet] = useState<string | null>(null);
   const [seulementAVerifier, setSeulementAVerifier] = useState(false);
-  const libre = useInterface((s) => s.panneau === null) && !ajout && !sujet;
 
   function versArticles() {
     const catalogue = useCatalogue.getState();
@@ -99,13 +97,6 @@ export function GrandDossier({ id }: { id: string }) {
   const remplacer = (j: Jalon) => setJalons((liste ?? []).map((x) => (x.id === j.id ? j : x)));
   const retirer = (jid: string) => setJalons((liste ?? []).filter((x) => x.id !== jid));
 
-  useRaccourcis([
-    { touches: 'n', actif: libre, action: () => setAjout(true) },
-    { touches: 'c', actif: libre, action: versArticles },
-    { touches: 'e', actif: libre, action: () => void faireLePoint() },
-    { touches: 'f', actif: libre, action: () => void faireLeFond() },
-  ]);
-
   const aVerifier = liste?.filter((j) => j.aVerifier).length ?? 0;
   // Les grands moments se lisent dans l'ordre du temps, du plus ancien au plus récent.
   const grandsMoments = useMemo(() => (liste ?? []).filter((j) => j.majeur).reverse(), [liste]);
@@ -133,7 +124,7 @@ export function GrandDossier({ id }: { id: string }) {
         retour="/"
         sousTitre={`depuis ${front.depuis}${liste ? ` · ${liste.length} jalon${liste.length > 1 ? 's' : ''}` : ''}`}
         actions={
-          <button className="bouton bouton-discret h-9 px-3 text-sm" onClick={versArticles} title="Tous les articles du dossier (c)">
+          <button className="bouton bouton-discret h-9 px-3 text-sm" onClick={versArticles} title="Tous les articles du dossier">
             <Crosshair size={16} /> Articles
           </button>
         }
@@ -152,7 +143,7 @@ export function GrandDossier({ id }: { id: string }) {
                   D’après {fiche.nbArticles} articles · {fiche.modele} · {depuis(fiche.creeLe)}
                 </span>
                 {joursDepuis(fiche.creeLe) >= JOURS_FRAICHEUR && <span className="font-semibold text-attention">à refaire</span>}
-                <button className="flex items-center gap-1 hover:text-encre" onClick={faireLePoint} title="Refaire le point (e)">
+                <button className="flex items-center gap-1 hover:text-encre" onClick={faireLePoint} title="Refaire le point">
                   <RotateCw size={11} /> Refaire
                 </button>
               </p>
@@ -167,7 +158,6 @@ export function GrandDossier({ id }: { id: string }) {
             >
               <Sparkles size={16} className="shrink-0 text-accent" />
               <span className="min-w-0 flex-1">Faire le point : où on en est, ce qu’il faut avoir en tête, les désaccords, ce qui vient</span>
-              <kbd className="touche hidden lg:inline-block">e</kbd>
             </button>
           )}
           {page.donnees && !redaction && <BandeauLecture lecture={lecture} fiche={fiche} />}
@@ -185,7 +175,7 @@ export function GrandDossier({ id }: { id: string }) {
                   D’après {fond.nbArticles} articles et la mémoire de Gemini (« mémoire » : à vérifier) · {fond.modele} · {depuis(fond.creeLe)}
                 </span>
                 {joursDepuis(fond.creeLe) >= JOURS_FRAICHEUR_FOND && <span className="font-semibold text-attention">à refaire</span>}
-                <button className="flex items-center gap-1 hover:text-encre" onClick={faireLeFond} title="Refaire la fiche de fond (f)">
+                <button className="flex items-center gap-1 hover:text-encre" onClick={faireLeFond} title="Refaire la fiche de fond">
                   <RotateCw size={11} /> Refaire
                 </button>
               </p>
@@ -200,7 +190,6 @@ export function GrandDossier({ id }: { id: string }) {
             >
               <Landmark size={16} className="shrink-0 text-accent" />
               <span className="min-w-0 flex-1">Construire le fond : acteurs (ce qu’ils veulent, lignes rouges, leviers), enjeux, N.B. historiques</span>
-              <kbd className="touche hidden lg:inline-block">f</kbd>
             </button>
           )}
         </Rubrique>
@@ -280,7 +269,7 @@ export function GrandDossier({ id }: { id: string }) {
         {/* Chronologie complète */}
         <Rubrique icone={<History size={13} />} titre="Toute la chronologie" className="lg:col-start-1 lg:row-start-4">
           <div className="mb-5 flex flex-wrap items-center gap-2">
-            <button className="bouton bouton-plein h-9 px-3 text-sm" onClick={() => setAjout(true)} title="Ajouter un jalon (n)">
+            <button className="bouton bouton-plein h-9 px-3 text-sm" onClick={() => setAjout(true)} title="Ajouter un jalon">
               <Plus size={16} /> Ajouter un jalon
             </button>
             <button className="bouton bouton-discret h-9 px-3 text-sm" onClick={proposer} disabled={proposition}>
@@ -561,7 +550,6 @@ function FeuilleJalon({ titre, initial, fermer, enregistrer }: { titre: string; 
             maxLength={300}
             value={valeur.texte}
             onChange={(e) => setValeur({ ...valeur, texte: e.target.value })}
-            onKeyDown={(e) => e.key === 'Enter' && (e.metaKey || e.ctrlKey) && void soumettre()}
           />
         </label>
         <label className="block">

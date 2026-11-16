@@ -1,9 +1,8 @@
 import { LIBELLES_REGIONS, LIBELLES_THEMES, REGIONS, THEMES } from '@veille/shared/constantes';
 import { Bookmark, RotateCw, Search, SlidersHorizontal, X } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import { FilTerminal } from '@/components/FilTerminal';
 import { ListeArticles } from '@/components/ListeArticles';
-import { EVENEMENT_RECHERCHE } from '@/components/Terminal';
 import { OngletsVue } from '@/components/VuesFil';
 import { EnTete, Feuille } from '@/components/ui';
 import { useGrandEcran } from '@/lib/clavier';
@@ -12,7 +11,7 @@ import { api } from '@/services/api';
 import { useFiltres } from '@/stores';
 
 export function Fil() {
-  // Sur grand écran : le mode terminal (trois colonnes, clavier).
+  // Sur grand écran : le mode terminal (trois colonnes).
   return useGrandEcran() ? <FilTerminal /> : <FilMobile />;
 }
 
@@ -20,11 +19,6 @@ function FilMobile() {
   const filtres = useFiltres();
   const q = useDiffere(filtres.q, 350);
   const champ = useRef<HTMLInputElement>(null);
-  useEffect(() => {
-    const focaliser = () => champ.current?.focus();
-    window.addEventListener(EVENEMENT_RECHERCHE, focaliser);
-    return () => window.removeEventListener(EVENEMENT_RECHERCHE, focaliser);
-  }, []);
   const [panneau, setPanneau] = useState(false);
   const [rafraichir, setRafraichir] = useState(0);
   const nbFiltres = filtres.regions.length + filtres.themes.length + filtres.sources.length;

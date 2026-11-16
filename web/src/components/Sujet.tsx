@@ -15,7 +15,6 @@ import { AvisIa, cleAvis } from './AvisIa';
 import { Markdown } from './ui';
 
 /** Touche `h` du terminal : demande « Ça rappelle… » pour le sujet affiché à droite. */
-export const EVENEMENT_PRECEDENTS = 'veille:precedents';
 
 /** Titre à afficher pour une ligne du fil : celui du sujet s'il existe. */
 export const titreLigne = (a: Article) => a.sujet?.titre ?? a.titre;
@@ -257,16 +256,6 @@ function CaRappelle({ id }: { id: string }) {
     }
   }, [id]);
 
-  useEffect(() => {
-    const surTouche = () => {
-      if (generation) return;
-      if (precedents && precedents !== 'chargement') section.current?.scrollIntoView({ block: 'start', behavior: 'smooth' });
-      else void generer();
-    };
-    window.addEventListener(EVENEMENT_PRECEDENTS, surTouche);
-    return () => window.removeEventListener(EVENEMENT_PRECEDENTS, surTouche);
-  }, [precedents, generation, generer]);
-
   const pret = precedents && precedents !== 'chargement';
   return (
     <section ref={section} className="mt-6 scroll-mt-4">
@@ -290,7 +279,6 @@ function CaRappelle({ id }: { id: string }) {
         precedents !== 'chargement' && (
           <button onClick={generer} className="mt-2 flex w-full items-center gap-2 rounded-lg border border-dashed border-trait px-3 py-2.5 text-left text-[0.86rem] text-encre-2 hover:border-encre-3/50 hover:text-encre">
             <span className="min-w-0 flex-1">Précédents historiques, où l’analogie casse, place dans la chronologie</span>
-            <kbd className="touche hidden lg:inline-block">h</kbd>
           </button>
         )
       )}

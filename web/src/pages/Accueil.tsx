@@ -8,18 +8,16 @@ import { LIBELLES_REGIONS, LIBELLES_THEMES, REGIONS, THEMES } from '@veille/shar
 import { Activity, ArrowRight, CalendarRange, Crosshair, Hourglass, FileText, Flame, FolderKanban, Globe, Newspaper, NotebookPen, PenLine } from 'lucide-react';
 import { useEffect, useState, type ReactNode } from 'react';
 import { Link, useLocation } from 'wouter';
-import { useRaccourcis } from '@/lib/clavier';
 import { depuis } from '@/lib/dates';
 import { accrocheBriefing } from '@/lib/markdown';
 import { api, type EtatGeneral, type VueFil } from '@/services/api';
 import type { Article, Briefing } from '@/services/types';
-import { useFiltres, useInterface } from '@/stores';
+import { useFiltres } from '@/stores';
 import { titreLigne } from '@/components/Sujet';
 
 export function Accueil() {
   const [, aller] = useLocation();
   const filtres = useFiltres();
-  const libre = useInterface((s) => s.panneau === null);
   const [etat, setEtat] = useState<EtatGeneral | null>(null);
   const [briefing, setBriefing] = useState<Briefing | null | undefined>(undefined);
   const [chaudes, setChaudes] = useState<Article[] | null>(null);
@@ -47,12 +45,6 @@ export function Accueil() {
     aller('/fil');
   }
 
-  useRaccourcis([
-    { touches: 'b', actif: libre, action: () => aller('/briefing') },
-    { touches: 'm', actif: libre, action: () => versFil('moment') },
-    { touches: 'j', actif: libre, action: () => versFil('jour') },
-  ]);
-
   const aujourdHui = new Date().toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'Europe/Paris' });
   const briefingPret = Boolean(etat?.briefingDuJour);
 
@@ -70,7 +62,7 @@ export function Accueil() {
 
       {/* Les trois portes principales */}
       <div className="grid gap-3 lg:grid-cols-3 lg:gap-4">
-        <Bloc href="/briefing" icone={<FileText size={20} />} titre="Briefing" touche="b" misEnAvant>
+        <Bloc href="/briefing" icone={<FileText size={20} />} titre="Briefing" misEnAvant>
           {briefing === undefined ? (
             <Attente />
           ) : briefing ? (
@@ -83,7 +75,7 @@ export function Accueil() {
           )}
         </Bloc>
 
-        <Bloc onClick={() => versFil('moment')} icone={<Flame size={20} />} titre="À chaud" touche="m">
+        <Bloc onClick={() => versFil('moment')} icone={<Flame size={20} />} titre="À chaud">
           {chaudes === null ? (
             <Attente />
           ) : chaudes.length ? (
@@ -100,7 +92,7 @@ export function Accueil() {
           )}
         </Bloc>
 
-        <Bloc onClick={() => versFil('jour')} icone={<Newspaper size={20} />} titre="Le fil du jour" touche="j">
+        <Bloc onClick={() => versFil('jour')} icone={<Newspaper size={20} />} titre="Le fil du jour">
           <p className="font-texte text-[2rem] leading-none font-semibold tabular-nums">{etat?.articles24h ?? '…'}</p>
           <p className="mt-1.5 text-sm text-encre-3">articles parus ces dernières 24 h</p>
         </Bloc>
@@ -182,7 +174,6 @@ function Bloc({
   onClick,
   icone,
   titre,
-  touche,
   children,
   misEnAvant = false,
 }: {
@@ -190,7 +181,6 @@ function Bloc({
   onClick?: () => void;
   icone: ReactNode;
   titre: string;
-  touche: string;
   children: ReactNode;
   misEnAvant?: boolean;
 }) {
@@ -199,8 +189,7 @@ function Bloc({
       <div className="mb-3 flex items-center gap-2.5">
         <span className={`grid h-9 w-9 place-items-center rounded-xl ${misEnAvant ? 'bg-accent-doux text-accent' : 'bg-surface-2 text-encre-2'}`}>{icone}</span>
         <h2 className="text-[1.05rem] font-semibold">{titre}</h2>
-        <kbd className="touche ml-auto hidden lg:inline-block">{touche}</kbd>
-        <ArrowRight size={16} className="ml-auto text-encre-3 transition-transform group-hover:translate-x-0.5 lg:ml-0" aria-hidden />
+        <ArrowRight size={16} className="ml-auto text-encre-3 transition-transform group-hover:translate-x-0.5" aria-hidden />
       </div>
       <div className="flex-1">{children}</div>
     </>

@@ -1,35 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { titreLigne } from '../src/components/Sujet';
-import { correspond, nomTouche, scoreFlou } from '../src/lib/clavier';
+import { scoreFlou } from '../src/lib/clavier';
 
-describe('raccourcis', () => {
-  const t0 = 1_000_000;
-  it('reconnaît une touche simple hors séquence', () => {
-    expect(correspond('j', 'j', null, t0)).toBe(true);
-    expect(correspond('j', 'k', null, t0)).toBe(false);
-  });
-
-  it('reconnaît une séquence « g f » en moins d’une seconde, pas après', () => {
-    expect(correspond('g f', 'f', { touche: 'g', le: t0 }, t0 + 400)).toBe(true);
-    expect(correspond('g f', 'f', { touche: 'g', le: t0 }, t0 + 1500)).toBe(false);
-    expect(correspond('g f', 'f', null, t0)).toBe(false);
-  });
-
-  it('une touche simple ne se déclenche pas quand elle termine une séquence', () => {
-    // « g » puis « f » : c'est « aller au fil », pas « favori ».
-    expect(correspond('f', 'f', { touche: 'g', le: t0 }, t0 + 300)).toBe(false);
-    expect(correspond('f', 'f', { touche: 'g', le: t0 }, t0 + 2000)).toBe(true);
-  });
-
-  it('nomme les touches avec modificateur', () => {
-    const mac = /Mac/.test(navigator.platform || navigator.userAgent);
-    expect(nomTouche({ key: 'K', metaKey: mac, ctrlKey: !mac, altKey: false })).toBe('mod+k');
-    expect(nomTouche({ key: 'ArrowDown', metaKey: false, ctrlKey: false, altKey: false })).toBe('arrowdown');
-    expect(nomTouche({ key: '?', metaKey: false, ctrlKey: false, altKey: false })).toBe('?');
-  });
-});
-
-describe('recherche floue de la palette', () => {
+describe('recherche floue', () => {
   it('classe le début de mot avant le milieu, et le milieu avant les lettres éparses', () => {
     const debut = scoreFlou('brie', 'Briefing du jour');
     const milieu = scoreFlou('jour', 'Briefing du jour');

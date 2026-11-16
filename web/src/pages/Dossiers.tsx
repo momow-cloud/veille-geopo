@@ -59,7 +59,7 @@ export function Dossiers() {
   const { donnees, chargement, erreur, recharger } = useChargement(() => api.dossiers(), []);
   const [creation, setCreation] = useState(false);
   const dossiers = donnees?.dossiers ?? [];
-  // « Nouveau dossier » de la palette ⌘K : /dossiers?nouveau ouvre la feuille.
+  // /dossiers?nouveau ouvre directement la feuille de création.
   const recherche = useSearch();
   const [, aller] = useLocation();
   useEffect(() => {
@@ -200,14 +200,7 @@ function FeuilleDossier({ fermer, surEnregistrement }: { fermer: () => void; sur
         </div>
       }
     >
-      <div
-        onKeyDown={(e) => {
-          if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) {
-            e.preventDefault();
-            suivant();
-          }
-        }}
-      >
+      <div>
         <div className="mb-4 flex gap-1" aria-label={`Étape ${etape + 1} sur ${ETAPES}`} role="progressbar" aria-valuemin={1} aria-valuemax={ETAPES} aria-valuenow={etape + 1}>
           {Array.from({ length: ETAPES }, (_, i) => {
             const g = i >= 1 && i <= GRILLE_ANALYSE.length ? GRILLE_ANALYSE[i - 1] : null;
@@ -261,7 +254,6 @@ function FeuilleDossier({ fermer, surEnregistrement }: { fermer: () => void; sur
               onChange={(e) => maj({ reponses: { ...b.reponses, [dimension.id]: e.target.value } })}
               placeholder="Ta lecture, en quelques lignes. Rien à dire : passe, la section n’apparaîtra pas."
             />
-            <span className="mt-1 hidden text-xs text-encre-3 lg:block">⌘ Entrée : question suivante</span>
           </label>
         )}
 

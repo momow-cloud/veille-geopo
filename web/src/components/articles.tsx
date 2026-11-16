@@ -183,7 +183,6 @@ export function FeuilleNote({
         placeholder="Idée, intuition, objection, piste à creuser…"
         value={texte}
         onChange={(e) => setTexte(e.target.value)}
-        onKeyDown={(e) => (e.metaKey || e.ctrlKey) && e.key === 'Enter' && void enregistrer()}
       />
       {!pieceId && (
         <label className="mt-3 block">

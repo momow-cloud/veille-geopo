@@ -16,20 +16,19 @@ import { AttributionControl, Map as CarteMapLibre, Marker, NavigationControl, se
 import urlWorker from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import { ArrowRight, Globe, Newspaper } from 'lucide-react';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useLocation } from 'wouter';
 import { EnTete, Erreur, EtatVide } from '@/components/ui';
-import { useGrandEcran, useRaccourcis } from '@/lib/clavier';
+import { useGrandEcran } from '@/lib/clavier';
 import { melanger } from '@/lib/couleurs';
 import { api } from '@/services/api';
-import { useCatalogue, useInterface } from '@/stores';
+import { useCatalogue } from '@/stores';
 
 setWorkerUrl(urlWorker);
 
 type Style = Exclude<MapOptions['style'], string | undefined>;
 type Comptes = { jour: Record<string, number>; semaine: Record<string, number> };
-type Origine = 'clavier' | 'pointeur';
 
 const VUE_MONDE = { center: [25, 22] as [number, number], zoom: 1.7 };
 /** Seuil à partir duquel une zone « accélère » (24 h ≥ 1,5 × la moyenne quotidienne). */
@@ -128,14 +127,12 @@ export function Carte() {
   const { comptes, erreur, recharger } = useComptes();
   const couleurs = useCouleurs();
   const choisirCatalogue = useCatalogue((s) => s.choisir);
-  const libre = useInterface((s) => s.panneau === null);
 
   const conteneur = useRef<HTMLDivElement>(null);
   const carte = useRef<CarteMapLibre | null>(null);
   const [prete, setPrete] = useState(false);
   const [sansWebgl, setSansWebgl] = useState(false);
   const [choisie, setChoisie] = useState<string | null>(null);
-  const origine = useRef<Origine>('pointeur');
 
   // Lignes triées : les plus actives des dernières 24 h d'abord, puis la semaine.
   const lignes: Ligne[] = useMemo(() => {
@@ -191,10 +188,7 @@ export function Carte() {
     const zoneDuPays = (code: string) => ZONES.find((z) => z.pays.includes(code))?.id;
     const clic = (e: { features?: { properties: Record<string, unknown> }[] }) => {
       const id = zoneDuPays(String(e.features?.[0]?.properties.code ?? ''));
-      if (id) {
-        origine.current = 'pointeur';
-        setChoisie(id);
-      }
+      if (id) setChoisie(id);
     };
     const entrer = () => (c.getCanvas().style.cursor = 'pointer');
     const sortir = () => (c.getCanvas().style.cursor = '');
@@ -233,8 +227,7 @@ export function Carte() {
     c.setFilter('theatre-choisi', ['in', ['get', 'code'], ['literal', zone?.pays ?? []]]);
   }, [prete, couleurs, lignes, choisie]);
 
-  // Caméra : au clavier, un déplacement bref (on enchaîne les zones) ; au pointeur, un vol
-  // qui montre le trajet ; rien d'animé si le système demande moins de mouvement.
+  // Caméra : un vol qui montre le trajet ; rien d'animé si le système demande moins de mouvement.
   useEffect(() => {
     const c = carte.current;
     if (!c || !prete) return;
@@ -242,37 +235,14 @@ export function Carte() {
     // Sur grand écran, la fiche de la zone couvre le haut du globe : on décale le cadrage.
     const cible = { ...(zone ? { center: zone.centre, zoom: zone.zoom } : VUE_MONDE), padding: { top: zone && grand ? 130 : 0, bottom: 0, left: 0, right: 0 } };
     if (mouvementReduit()) c.jumpTo(cible);
-    else if (origine.current === 'clavier') c.easeTo({ ...cible, duration: 280 });
     else c.flyTo({ ...cible, duration: 900, curve: 1.3 });
   }, [prete, choisie, grand]);
 
-  const choisir = useCallback((id: string | null, o: Origine) => {
-    origine.current = o;
-    setChoisie(id);
-  }, []);
-
-  const deplacer = (pas: 1 | -1) => {
-    const ids = lignes.map((l) => l.zone.id);
-    const i = choisie ? ids.indexOf(choisie) : -1;
-    choisir(ids[(i + pas + ids.length) % ids.length] ?? null, 'clavier');
-  };
   const ouvrirChronologie = (id: string) => aller(`/grands-dossiers/${id}`);
   const ouvrirArticles = (id: string) => {
     choisirCatalogue([id]);
     aller('/catalogue');
   };
-
-  useRaccourcis([
-    { touches: 'j', actif: libre, action: () => deplacer(1) },
-    { touches: 'arrowdown', actif: libre, action: () => deplacer(1) },
-    { touches: 'k', actif: libre, action: () => deplacer(-1) },
-    { touches: 'arrowup', actif: libre, action: () => deplacer(-1) },
-    { touches: 'enter', actif: libre && choisie !== null, action: () => choisie && ouvrirChronologie(choisie) },
-    { touches: 'a', actif: libre && choisie !== null, action: () => choisie && ouvrirArticles(choisie) },
-    { touches: '0', actif: libre, action: () => choisir(null, 'clavier') },
-    { touches: 'escape', actif: libre && choisie !== null, action: () => choisir(null, 'clavier') },
-    { touches: 'r', actif: libre, action: recharger },
-  ]);
 
   const ligneChoisie = lignes.find((l) => l.zone.id === choisie) ?? null;
   const maxSemaine = Math.max(1, ...lignes.map((l) => l.semaine ?? 0));
@@ -296,7 +266,7 @@ export function Carte() {
     return createPortal(
       <button
         type="button"
-        onClick={() => choisir(z.id, 'pointeur')}
+        onClick={() => setChoisie(z.id)}
         aria-label={`${l.front.libelle} : ${l.jour ?? '…'} articles en 24 h`}
         aria-pressed={choisie === z.id}
         style={{ minWidth: taille, height: taille }}
@@ -315,7 +285,7 @@ export function Carte() {
         <li key={l.zone.id}>
           <button
             type="button"
-            onClick={() => choisir(l.zone.id, 'pointeur')}
+            onClick={() => setChoisie(l.zone.id)}
             aria-current={choisie === l.zone.id ? 'true' : undefined}
             className="grid w-full grid-cols-[1.25rem_minmax(0,1fr)_auto] items-baseline gap-x-3 px-4 py-2.5 text-left hover:bg-surface-2 aria-[current=true]:bg-surface-2"
           >
@@ -343,11 +313,12 @@ export function Carte() {
       <div className="flex flex-wrap gap-2">
         <button type="button" className="bouton bouton-plein" onClick={() => ouvrirChronologie(ligneChoisie.zone.id)}>
           Chronologie <ArrowRight size={16} />
-          {grand && <kbd className="touche ml-1">↵</kbd>}
         </button>
         <button type="button" className="bouton bouton-discret" onClick={() => ouvrirArticles(ligneChoisie.zone.id)}>
           <Newspaper size={16} /> Articles
-          {grand && <kbd className="touche ml-1">a</kbd>}
+        </button>
+        <button type="button" className="bouton bouton-discret" onClick={() => setChoisie(null)}>
+          <Globe size={16} /> Monde entier
         </button>
       </div>
     </div>
@@ -367,12 +338,6 @@ export function Carte() {
             {alerte}
             {liste}
           </div>
-          <footer className="flex flex-wrap gap-x-3 gap-y-1 border-t border-trait px-4 py-2 text-[0.75rem] text-encre-3">
-            <span><kbd className="touche">j</kbd> <kbd className="touche">k</kbd> zone</span>
-            <span><kbd className="touche">↵</kbd> chronologie</span>
-            <span><kbd className="touche">a</kbd> articles</span>
-            <span><kbd className="touche">0</kbd> monde</span>
-          </footer>
         </aside>
         <section className="relative min-h-0 min-w-0 bg-fond" aria-label="Globe">
           {globe}

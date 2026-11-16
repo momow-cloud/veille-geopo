@@ -11,11 +11,10 @@ import { Crosshair, FolderPlus, Plus, RotateCw, Search, Trash2, X } from 'lucide
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation } from 'wouter';
 import { ListeArticles } from '@/components/ListeArticles';
-import { EVENEMENT_RECHERCHE } from '@/components/Terminal';
 import { EnTete, EtatVide, Feuille } from '@/components/ui';
-import { scoreFlou, useGrandEcran, useRaccourcis } from '@/lib/clavier';
+import { scoreFlou, useGrandEcran } from '@/lib/clavier';
 import { api } from '@/services/api';
-import { signalerErreur, useCatalogue, useInterface, type PeriodeCatalogue } from '@/stores';
+import { signalerErreur, useCatalogue, type PeriodeCatalogue } from '@/stores';
 
 const PERIODES: { valeur: PeriodeCatalogue; libelle: string; aide: string }[] = [
   { valeur: 'jour', libelle: '24 h', aide: 'Paru ces dernières 24 h' },
@@ -55,26 +54,12 @@ export function Catalogue() {
   const [creation, setCreation] = useState(false);
   const [vueMobile, setVueMobile] = useState<'catalogue' | 'articles'>('catalogue');
   const champ = useRef<HTMLInputElement>(null);
-  const libre = useInterface((s) => s.panneau === null) && !creation;
 
   const choisies = useMemo(() => cibles.filter((c) => selection.includes(c.id)), [cibles, selection]);
   const filtres = useMemo(() => {
     const f = filtresSelection(choisies);
     return { vue: periode, regions: f.regions, themes: f.themes, mots: f.mots };
   }, [choisies, periode]);
-
-  useEffect(() => {
-    const focaliser = () => champ.current?.focus();
-    window.addEventListener(EVENEMENT_RECHERCHE, focaliser);
-    return () => window.removeEventListener(EVENEMENT_RECHERCHE, focaliser);
-  }, []);
-
-  useRaccourcis([
-    { touches: 'x', actif: libre, action: vider },
-    { touches: 'r', actif: libre, action: () => setGeneration((g) => g + 1) },
-    { touches: 't', actif: libre, action: () => definirPeriode(periode === 'jour' ? 'tout' : 'jour') },
-    { touches: '+', actif: libre, action: () => setCreation(true) },
-  ]);
 
   const panneauCibles = (
     <PanneauCibles
@@ -227,7 +212,7 @@ function BarreSelection({
             key={p.valeur}
             role="tab"
             aria-selected={periode === p.valeur}
-            title={`${p.aide} (t)`}
+            title={p.aide}
             onClick={() => definirPeriode(p.valeur)}
             className="h-7 rounded-md px-3 text-[0.78rem] font-medium text-encre-3 hover:text-encre aria-selected:bg-surface aria-selected:text-encre aria-selected:shadow-sm"
           >
@@ -257,10 +242,10 @@ function BarreSelection({
               <FolderPlus size={16} />
             </button>
           )}
-          <button className="bouton-icone h-8 w-8" onClick={recharger} aria-label="Actualiser (r)" title="Actualiser (r)">
+          <button className="bouton-icone h-8 w-8" onClick={recharger} aria-label="Actualiser" title="Actualiser">
             <RotateCw size={15} />
           </button>
-          <button onClick={vider} className="px-1 font-mono text-[0.7rem] text-encre-3 hover:text-encre" title="Tout décocher (x)">
+          <button onClick={vider} className="px-1 font-mono text-[0.7rem] text-encre-3 hover:text-encre" title="Tout décocher">
             EFFACER
           </button>
         </span>
@@ -325,7 +310,6 @@ function PanneauCibles({
             aria-label="Chercher une cible"
             className={dense ? 'h-9 w-full rounded-lg border border-trait bg-surface pr-8 pl-8 text-sm outline-none focus:border-accent' : 'champ pl-10'}
           />
-          {dense && <kbd className="touche absolute top-1/2 right-2 -translate-y-1/2">/</kbd>}
         </div>
         {dense && (
           <button className="bouton-icone h-9 w-9" onClick={creer} aria-label="Nouvelle cible (+)" title="Nouvelle cible (+)">
