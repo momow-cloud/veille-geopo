@@ -69,7 +69,7 @@ Hors du dossier `worker`, les commandes wrangler demandent `--name veille-geopo`
 
 - **En ligne : https://veille-geopo.moh-geopo.workers.dev** (sous-domaine `moh-geopo` du compte
   Cloudflare). D1 `veille` (WEUR, id dans `worker/wrangler.jsonc`), migrations 0001 à 0006
-  appliquées. Worker `34202841` (16/11 nuit), migrations jusqu'à 0008, `main` poussée. **0 dossier, 0 note** au 15/11 au soir.
+  appliquées. Worker `279c7a62` (16/11 nuit), migrations jusqu'à 0008, `main` poussée. **0 dossier, 0 note** au 15/11 au soir.
 - Dépôt privé **momow-cloud/veille-geopo** (compte `gh` : momow-cloud), `main` poussée.
 - Secrets Worker : `APP_PASSPHRASE`, `SESSION_SECRET`, `INGEST_TOKEN`, `MCP_TOKEN`. `GEMINI_API_KEY`. Secrets
   GitHub : `VEILLE_API_URL`, `VEILLE_INGEST_TOKEN`, `GEMINI_API_KEY`. `SESSION_SECRET` et `INGEST_TOKEN` générés par Claude sans affichage :
@@ -120,7 +120,7 @@ Hors du dossier `worker`, les commandes wrangler demandent `--name veille-geopo`
 > **Puis, à la demande de MOH : lien gardé seulement là où il marche** (`ARCHIVE_LISIBLE`,
 > `shared/src/constantes.ts`) : NYT, FT, WaPo, Foreign Policy, Foreign Affairs, Nikkei Asia,
 > Monde diplo (article entier vu sur archive.ph, un chacun). Ailleurs, pas de lien ni de touche
-> `l`. The Economist ajouté aux écartés (instantané vide). Commité, **pas encore déployé**.
+> `l`. The Economist ajouté aux écartés (instantané vide). Déployé : Worker `279c7a62`.
 
 > **16 novembre 2026 (soir) — thèse, indicateurs, grille.** MOH demande comment mieux comprendre
 > les grands dossiers et ne rien oublier ; il choisit « code d'abord ». Migration **0008** (dossiers :
