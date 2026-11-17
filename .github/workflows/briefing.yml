@@ -20,7 +20,8 @@ jobs:
     # que de secours : il est ignoré quand la variable du dépôt HORLOGE vaut « worker ».
     if: github.event_name != 'schedule' || vars.HORLOGE != 'worker'
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    # 20 min : quand Gemini est lent, « sujets » seul a pris 7 min le 17/11 et le briefing a été coupé.
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
