@@ -6,6 +6,12 @@
 
 ## Prochaine étape
 
+**Étincelles sur la carte (17/11, nuit) : commité, pas déployé ni poussé** (attend l'accord de MOH pour
+`npm run deployer`). À juger par MOH : la liste `POINTS_CHAUDS` et les niveaux (`shared/src/geo.ts`,
+choix de Claude, connaissances arrêtées mi-2026 : Venezuela, Groenland, Afghanistan–Pakistan à revoir),
+le bruit de mots larges (« afghan », « colombi » attrapent des articles hors conflit). MOH avait
+annoncé « changer quelque chose sur la carte » sans dire quoi : lui redemander.
+
 **Défauts mobiles + sources du briefing (17/11, soir) : déployés et poussés** (Worker `dffcb30d`, accord de MOH ; en prod, briefing du 16/11 en 375 px : plus de débordement, étiquettes à 31 px).
 Le briefing du 17/11 (Mistral, secours) n'a **aucun lien** et recopie celui du 16/11 : à régénérer si MOH le veut
 (workflow briefing à la main ; Gemini peut encore être en quota). Le collecteur prendra le correctif au prochain run
@@ -260,6 +266,18 @@ Hors du dossier `worker`, les commandes wrangler demandent `--name veille-geopo`
 
 ## Journal
 
+> **17 novembre 2026 (nuit) — étincelles sur la carte.** MOH : des étincelles sur les guerres et
+> fortes tensions actuelles, avec les articles, pas seulement les grands dossiers. Fait : champ
+> `niveau` (`guerre` | `tension`) sur les zones, et `POINTS_CHAUDS` (`shared/src/geo.ts`) : 16 points
+> hors grands dossiers (Haïti, Venezuela, Colombie, Mexique, Groenland, Syrie, Irak, Libye,
+> Afghanistan–Pakistan, Cachemire, Éthiopie–Érythrée, Somalie, Soudan du Sud, Nigeria, Mozambique,
+> Thaïlande–Cambodge), chacun avec ses mots-clés, comptés comme le catalogue. Étincelles en CSS
+> (halo + 4 éclats, transform/opacity, figées si mouvement réduit), rouge = guerre, ambre = tension,
+> plus rapides si ça accélère ; un point sous 3 articles en 7 j s'éteint (gris). Au clic, fiche avec
+> les 5 derniers articles (CarteArticle compacte, « N de plus »), aussi pour les grands dossiers.
+> Liste « Autres points chauds » sous les grands dossiers. Mobile : un choix dans la liste remonte
+> au globe. Vu en local (8788) en 1400 px sombre et 375 px clair. Tests 179 verts. **Pas déployé.**
+
 > **17 novembre 2026 (soir) — défauts de la version mobile.** MOH : « dans briefing on ne peut pas
 > avoir accès aux liens des sources ». Deux causes. (1) Rendu : `[A](…)[B](…)` donnait des `<a>`
 > insécables accolés, sans point de coupure ; sur 375 px la page du 16/11 faisait 717 px de large et les
@@ -282,16 +300,6 @@ Hors du dossier `worker`, les commandes wrangler demandent `--name veille-geopo`
 > et non le Mali, Istanbul 16/05/2025, complot Rheinmetall révélé en juillet 2024, drone lituanien
 > confondu avec un incendie visant Starlink). Sauvegarde complète de la table `jalons` prise avant
 > (scratchpad de la session, non durable). « Majeur » pas revu.
-
-> **17 novembre 2026 (fin d'après-midi) — l'ancienne version reste affichée.** MOH (compte
-> visiteur, téléphone) ne voyait pas la barre à 7 onglets déployée. En-têtes du site bons
-> (`max-age=0, must-revalidate`) et navigation en réseau d'abord dans `sw.js` : seul un vrai
-> rechargement donne le nouveau code, et une page restée ouverte n'en fait jamais. Fait :
-> `components/MiseAJour.tsx` (dans la Coquille) relit `/` au retour sur la page et toutes les 30 min,
-> compare le script `index-<hash>.js`, et propose « Mettre à jour » (pas de rechargement automatique,
-> pour ne pas perdre un texte en cours). Piège trouvé en testant : `sw.js` servait son `/` en cache à
-> ce `fetch` ; il laisse maintenant passer toute requête `cache: 'no-store'`. Vu en local : aucun faux
-> avis, avis après une nouvelle construction, le bouton recharge. Cause exacte chez MOH non prouvée. Déployé ensuite (Worker `72c6c2f4`).
 
 ## Décisions (et pourquoi)
 

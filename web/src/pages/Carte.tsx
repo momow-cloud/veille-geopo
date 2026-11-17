@@ -5,11 +5,15 @@
  * pastille : articles des dernières 24 h. Le signal à lire est l'accélération (24 h contre la
  * moyenne quotidienne de la semaine), pas le volume brut, qui suit surtout la taille des rédactions.
  *
+ * Étincelles : guerres (rouge) et fortes tensions (ambre), sur les grands dossiers concernés et
+ * sur des points chauds qui n'ont pas leur page (`POINTS_CHAUDS`). Un point sans article depuis
+ * 7 jours s'éteint. Au clic, les derniers articles qui en parlent.
+ *
  * Globe : MapLibre GL en projection « globe », fond Natural Earth 1:110m servi par l'app
  * (aucune tuile, aucune clé). Ce module est chargé à la demande : MapLibre pèse lourd.
  */
 import { FRONTS, type Cible } from '@veille/shared/catalogue';
-import { acceleration, ZONES, type Zone } from '@veille/shared/geo';
+import { acceleration, POINTS_CHAUDS, ZONES, type Niveau, type PointChaud, type Zone } from '@veille/shared/geo';
 import { AttributionControl, Map as CarteMapLibre, Marker, NavigationControl, setWorkerUrl, type MapOptions } from 'maplibre-gl';
 // MapLibre 6 cherche son worker à côté de son propre module : une fois l'app construite, ce
 // chemin n'existe plus. On fait copier le worker (autonome, sans import) par Vite et on le désigne.
@@ -19,10 +23,12 @@ import { ArrowRight, Globe, Newspaper } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useLocation } from 'wouter';
-import { EnTete, Erreur, EtatVide } from '@/components/ui';
+import { CarteArticle } from '@/components/articles';
+import { EnTete, Erreur, EtatVide, Squelettes } from '@/components/ui';
 import { useGrandEcran } from '@/lib/clavier';
 import { melanger } from '@/lib/couleurs';
 import { api } from '@/services/api';
+import type { Article } from '@/services/types';
 import { useCatalogue } from '@/stores';
 
 setWorkerUrl(urlWorker);
@@ -33,10 +39,23 @@ type Comptes = { jour: Record<string, number>; semaine: Record<string, number> }
 const VUE_MONDE = { center: [25, 22] as [number, number], zoom: 1.7 };
 /** Seuil à partir duquel une zone « accélère » (24 h ≥ 1,5 × la moyenne quotidienne). */
 const SEUIL_ACCELERATION = 1.5;
+/** En dessous de ce volume sur 7 jours, un point chaud est éteint (plus d'actualité). */
+const SEUIL_ACTIF = 3;
+/** Articles montrés d'emblée dans la fiche d'une zone ou d'un point chaud. */
+const ARTICLES_VISIBLES = 5;
+
+const LIBELLE_NIVEAU: Record<Niveau, string> = { guerre: 'Guerre', tension: 'Forte tension' };
 
 interface Ligne {
   front: Cible;
   zone: Zone;
+  jour: number | null;
+  semaine: number | null;
+  accel: number | null;
+}
+
+interface LignePoint {
+  point: PointChaud;
   jour: number | null;
   semaine: number | null;
   accel: number | null;
@@ -49,7 +68,7 @@ function useComptes() {
   const [generation, setGeneration] = useState(0);
   useEffect(() => {
     let actif = true;
-    const cibles = FRONTS.map((f) => ({ id: f.id, mots: f.mots }));
+    const cibles = [...FRONTS.map((f) => ({ id: f.id, mots: f.mots })), ...POINTS_CHAUDS.map((p) => ({ id: p.id, mots: p.mots }))];
     setErreur(null);
     Promise.all([api.comptesCatalogue(cibles, 1), api.comptesCatalogue(cibles, 7)]).then(
       ([j, s]) => actif && setComptes({ jour: j.comptes, semaine: s.comptes }),
@@ -60,6 +79,25 @@ function useComptes() {
     };
   }, [generation]);
   return { comptes, erreur, recharger: () => setGeneration((g) => g + 1) };
+}
+
+/** Derniers articles d'une zone ou d'un point chaud (première page du fil, tous articles). */
+function useArticlesDe(mots: string[] | undefined) {
+  const cle = mots?.join('|') ?? '';
+  const [etat, setEtat] = useState<{ cle: string; articles: Article[] | null; erreur: string | null }>({ cle: '', articles: null, erreur: null });
+  useEffect(() => {
+    if (!cle) return;
+    let actif = true;
+    setEtat({ cle, articles: null, erreur: null });
+    api.articles({ vue: 'tout', mots: [cle.split('|')] }).then(
+      (r) => actif && setEtat({ cle, articles: r.articles, erreur: null }),
+      (e: Error) => actif && setEtat({ cle, articles: null, erreur: e.message }),
+    );
+    return () => {
+      actif = false;
+    };
+  }, [cle]);
+  return etat.cle === cle ? etat : { cle, articles: null, erreur: null };
 }
 
 // ── Couleurs : lues dans les jetons CSS, relues quand le thème change ──
@@ -146,8 +184,17 @@ export function Carte() {
     return comptes ? l.sort((a, b) => b.jour! - a.jour! || b.semaine! - a.semaine!) : l;
   }, [comptes]);
 
+  const lignesPoints: LignePoint[] = useMemo(() => {
+    const l = POINTS_CHAUDS.map((point) => {
+      const jour = comptes ? (comptes.jour[point.id] ?? 0) : null;
+      const semaine = comptes ? (comptes.semaine[point.id] ?? 0) : null;
+      return { point, jour, semaine, accel: jour !== null && semaine !== null ? acceleration(jour, semaine) : null };
+    });
+    return comptes ? l.sort((a, b) => b.jour! - a.jour! || b.semaine! - a.semaine!) : l;
+  }, [comptes]);
+
   // Une pastille par zone : des nœuds DOM posés par MapLibre, remplis par React (portails).
-  const noeuds = useMemo(() => Object.fromEntries(ZONES.map((z) => [z.id, document.createElement('div')])), []);
+  const noeuds = useMemo(() => Object.fromEntries([...ZONES, ...POINTS_CHAUDS].map((z) => [z.id, document.createElement('div')])), []);
 
   // Création du globe, une fois.
   useEffect(() => {
@@ -171,7 +218,11 @@ export function Carte() {
     c.touchZoomRotate.disableRotation();
     c.addControl(new NavigationControl({ showCompass: false }), 'bottom-right');
     c.addControl(new AttributionControl({ compact: true }), 'bottom-left');
-    const marqueurs = ZONES.map((z) => new Marker({ element: noeuds[z.id]!, opacityWhenCovered: '0' }).setLngLat(z.point ?? z.centre).addTo(c));
+    const marqueurs = [
+      // Les points chauds d'abord : les pastilles des grands dossiers passent par-dessus.
+      ...POINTS_CHAUDS.map((p) => new Marker({ element: noeuds[p.id]!, opacityWhenCovered: '0' }).setLngLat(p.point).addTo(c)),
+      ...ZONES.map((z) => new Marker({ element: noeuds[z.id]!, opacityWhenCovered: '0' }).setLngLat(z.point ?? z.centre).addTo(c)),
+    ];
     c.on('load', () => setPrete(true));
     carte.current = c;
     return () => {
@@ -232,11 +283,21 @@ export function Carte() {
     const c = carte.current;
     if (!c || !prete) return;
     const zone = ZONES.find((z) => z.id === choisie);
+    const point = POINTS_CHAUDS.find((p) => p.id === choisie);
+    const vise = zone ? { center: zone.centre, zoom: zone.zoom } : point ? { center: point.point, zoom: point.zoom } : VUE_MONDE;
     // Sur grand écran, la fiche de la zone couvre le haut du globe : on décale le cadrage.
-    const cible = { ...(zone ? { center: zone.centre, zoom: zone.zoom } : VUE_MONDE), padding: { top: zone && grand ? 130 : 0, bottom: 0, left: 0, right: 0 } };
+    const cible = { ...vise, padding: { top: 0, bottom: 0, left: (zone || point) && grand ? 400 : 0, right: 0 } };
     if (mouvementReduit()) c.jumpTo(cible);
     else c.flyTo({ ...cible, duration: 900, curve: 1.3 });
   }, [prete, choisie, grand]);
+
+  // Téléphone : un choix fait dans la liste remonte au globe, sous lequel s'ouvre la fiche.
+  const cadreMobile = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (grand || !choisie) return;
+    const cadre = cadreMobile.current;
+    if (cadre && cadre.getBoundingClientRect().top < 0) cadre.scrollIntoView({ behavior: mouvementReduit() ? 'auto' : 'smooth', block: 'start' });
+  }, [choisie, grand]);
 
   const ouvrirChronologie = (id: string) => aller(`/grands-dossiers/${id}/chronologie`);
   const ouvrirArticles = (id: string) => {
@@ -245,6 +306,8 @@ export function Carte() {
   };
 
   const ligneChoisie = lignes.find((l) => l.zone.id === choisie) ?? null;
+  const pointChoisi = lignesPoints.find((l) => l.point.id === choisie) ?? null;
+  const articles = useArticlesDe(ligneChoisie?.front.mots ?? pointChoisi?.point.mots);
   const maxSemaine = Math.max(1, ...lignes.map((l) => l.semaine ?? 0));
 
   const globe = sansWebgl ? (
@@ -264,7 +327,9 @@ export function Carte() {
     const taille = 26 + 18 * Math.sqrt((l.semaine ?? 0) / maxSemaine);
     const accelere = l.accel !== null && l.accel >= SEUIL_ACCELERATION;
     return createPortal(
-      <button
+      <span className="relative inline-grid place-items-center">
+        {z.niveau && <Etincelle niveau={z.niveau} taille={taille} vive={accelere} />}
+        <button
         type="button"
         onClick={() => setChoisie(z.id)}
         aria-label={`${l.front.libelle} : ${l.jour ?? '…'} articles en 24 h`}
@@ -273,9 +338,31 @@ export function Carte() {
         className={`pastille-zone ${accelere ? 'pastille-zone-accelere' : ''}`}
       >
         {l.jour ?? '·'}
-      </button>,
+        </button>
+      </span>,
       noeuds[z.id]!,
       z.id,
+    );
+  });
+
+  const etincelles = lignesPoints.map((l) => {
+    const p = l.point;
+    const eteint = l.semaine !== null && l.semaine < SEUIL_ACTIF;
+    const accelere = l.accel !== null && l.accel >= SEUIL_ACCELERATION;
+    return createPortal(
+      <button
+        type="button"
+        onClick={() => setChoisie(p.id)}
+        aria-label={`${p.libelle} (${LIBELLE_NIVEAU[p.niveau].toLowerCase()}) : ${l.jour ?? '…'} articles en 24 h`}
+        aria-pressed={choisie === p.id}
+        title={p.libelle}
+        className={`point-chaud point-chaud-${p.niveau} ${eteint ? 'point-chaud-eteint' : ''}`}
+      >
+        {!eteint && <Etincelle niveau={p.niveau} taille={14} vive={accelere} />}
+        <span className="point-chaud-coeur" aria-hidden />
+      </button>,
+      noeuds[p.id]!,
+      p.id,
     );
   });
 
@@ -291,7 +378,10 @@ export function Carte() {
           >
             <span className="font-mono text-[0.75rem] text-encre-3 tabular-nums">{i + 1}</span>
             <span className="min-w-0">
-              <span className="block truncate text-[0.92rem] font-medium text-encre">{l.front.libelle}</span>
+              <span className="flex items-center gap-1.5">
+                {l.zone.niveau && <PuceNiveau niveau={l.zone.niveau} />}
+                <span className="truncate text-[0.92rem] font-medium text-encre">{l.front.libelle}</span>
+              </span>
               <span className="block text-[0.75rem] text-encre-3">depuis {l.front.depuis}</span>
             </span>
             <Volumes ligne={l} />
@@ -301,9 +391,46 @@ export function Carte() {
     </ol>
   );
 
-  const detail = ligneChoisie && (
+  const listePoints = (
+    <>
+      <h2 className="border-y border-trait bg-surface-2/60 px-4 py-1.5 font-mono text-[0.7rem] font-semibold tracking-wider text-encre-3 uppercase">Autres points chauds</h2>
+      <ol className="divide-y divide-trait" aria-label="Autres points chauds">
+        {lignesPoints.map((l) => {
+          const eteint = l.semaine !== null && l.semaine < SEUIL_ACTIF;
+          return (
+            <li key={l.point.id}>
+              <button
+                type="button"
+                onClick={() => setChoisie(l.point.id)}
+                aria-current={choisie === l.point.id ? 'true' : undefined}
+                className={`grid w-full grid-cols-[1.25rem_minmax(0,1fr)_auto] items-center gap-x-3 px-4 py-2.5 text-left hover:bg-surface-2 aria-[current=true]:bg-surface-2 ${eteint ? 'opacity-55' : ''}`}
+              >
+                <PuceNiveau niveau={l.point.niveau} eteinte={eteint} />
+                <span className="min-w-0">
+                  <span className="block truncate text-[0.92rem] font-medium text-encre">{l.point.libelle}</span>
+                  <span className="block text-[0.75rem] text-encre-3">{eteint ? 'calme dans la presse cette semaine' : LIBELLE_NIVEAU[l.point.niveau].toLowerCase()}</span>
+                </span>
+                <Volumes ligne={l} />
+              </button>
+            </li>
+          );
+        })}
+      </ol>
+    </>
+  );
+
+  const fermer = (
+    <button type="button" className="bouton bouton-discret" onClick={() => setChoisie(null)}>
+      <Globe size={16} /> Monde entier
+    </button>
+  );
+
+  const listeArticles = (ligneChoisie || pointChoisi) && <ArticlesDuPoint etat={articles} cle={choisie ?? ''} />;
+
+  const detail = ligneChoisie ? (
     <div className="space-y-2.5">
       <div>
+        {ligneChoisie.zone.niveau && <EtiquetteNiveau niveau={ligneChoisie.zone.niveau} />}
         <h2 className="font-texte text-[1.05rem] leading-snug font-semibold text-encre">{ligneChoisie.front.libelle}</h2>
         <p className="text-[0.8rem] text-encre-3">
           depuis {ligneChoisie.front.depuis} · {ligneChoisie.jour ?? '…'} en 24 h · {ligneChoisie.semaine ?? '…'} en 7 j
@@ -315,14 +442,26 @@ export function Carte() {
           Chronologie <ArrowRight size={16} />
         </button>
         <button type="button" className="bouton bouton-discret" onClick={() => ouvrirArticles(ligneChoisie.zone.id)}>
-          <Newspaper size={16} /> Articles
+          <Newspaper size={16} /> Catalogue
         </button>
-        <button type="button" className="bouton bouton-discret" onClick={() => setChoisie(null)}>
-          <Globe size={16} /> Monde entier
-        </button>
+        {fermer}
       </div>
+      {listeArticles}
     </div>
-  );
+  ) : pointChoisi ? (
+    <div className="space-y-2.5">
+      <div>
+        <EtiquetteNiveau niveau={pointChoisi.point.niveau} />
+        <h2 className="font-texte text-[1.05rem] leading-snug font-semibold text-encre">{pointChoisi.point.libelle}</h2>
+        <p className="text-[0.8rem] text-encre-3">
+          {pointChoisi.jour ?? '…'} en 24 h · {pointChoisi.semaine ?? '…'} en 7 j
+          {pointChoisi.accel !== null && <> · rythme {formaterAccel(pointChoisi.accel)} sur 7 j</>}
+        </p>
+      </div>
+      <div className="flex flex-wrap gap-2">{fermer}</div>
+      {listeArticles}
+    </div>
+  ) : null;
 
   const alerte = erreur && <Erreur message={erreur} reessayer={recharger} />;
 
@@ -333,15 +472,18 @@ export function Carte() {
           <header className="border-b border-trait px-4 py-3">
             <h1 className="font-texte text-lg font-semibold">Carte</h1>
             <p className="text-[0.8rem] text-encre-3">Pastille : articles en 24 h. Teinte : volume sur 7 jours. Liseré : accélération.</p>
+            <Legende />
           </header>
           <div className="min-h-0 flex-1 overflow-y-auto">
             {alerte}
             {liste}
+            {listePoints}
           </div>
         </aside>
         <section className="relative min-h-0 min-w-0 bg-fond" aria-label="Globe">
           {globe}
-          {detail && <div className="absolute top-4 left-4 z-10 w-[min(24rem,calc(100%-2rem))] rounded-xl border border-trait bg-surface p-4 shadow-[var(--ombre)]">{detail}</div>}
+          {detail && <div className="absolute top-4 bottom-4 left-4 z-10 flex w-[min(24rem,calc(100%-2rem))] flex-col"><div className="max-h-full overflow-y-auto overscroll-contain rounded-xl border border-trait bg-surface p-4 shadow-[var(--ombre)]">{detail}</div></div>}
+          {etincelles}
           {pastilles}
         </section>
       </div>
@@ -351,13 +493,20 @@ export function Carte() {
     <>
       <EnTete titre="Carte" sousTitre="Les grands dossiers, là où ils se jouent" />
       {alerte}
-      <div className="relative mb-3 h-[52dvh] overflow-hidden rounded-xl border border-trait bg-fond">
+      <div ref={cadreMobile} className="relative mb-3 h-[52dvh] scroll-mt-20 overflow-hidden rounded-xl border border-trait bg-fond">
         {globe}
+        {etincelles}
         {pastilles}
       </div>
       {detail && <div className="mb-3 rounded-xl border border-trait bg-surface p-4">{detail}</div>}
-      <p className="mb-2 text-[0.8rem] text-encre-3">Pastille : articles en 24 h. Teinte : volume sur 7 jours. Liseré : accélération.</p>
-      <div className="overflow-hidden rounded-xl border border-trait bg-surface">{liste}</div>
+      <p className="text-[0.8rem] text-encre-3">Pastille : articles en 24 h. Teinte : volume sur 7 jours. Liseré : accélération.</p>
+      <div className="mb-2">
+        <Legende />
+      </div>
+      <div className="overflow-hidden rounded-xl border border-trait bg-surface">
+        {liste}
+        {listePoints}
+      </div>
     </>
   );
 }
@@ -366,7 +515,7 @@ function formaterAccel(a: number): string {
   return `×${a.toLocaleString('fr-FR', { maximumFractionDigits: 1, minimumFractionDigits: 1 })}`;
 }
 
-function Volumes({ ligne }: { ligne: Ligne }) {
+function Volumes({ ligne }: { ligne: Pick<Ligne, 'jour' | 'semaine' | 'accel'> }) {
   if (ligne.jour === null) return <span className="text-[0.8rem] text-encre-3">…</span>;
   const accelere = ligne.accel !== null && ligne.accel >= SEUIL_ACCELERATION;
   return (
@@ -379,5 +528,67 @@ function Volumes({ ligne }: { ligne: Ligne }) {
         </span>
       )}
     </span>
+  );
+}
+
+/**
+ * Étincelles autour d'un point : un halo qui respire et quatre éclats qui scintillent en décalé.
+ * Purement décoratif (aria-hidden) ; figé si le système demande moins de mouvement.
+ * `vive` : la zone accélère, les éclats vont plus vite.
+ */
+function Etincelle({ niveau, taille, vive = false }: { niveau: Niveau; taille: number; vive?: boolean }) {
+  return (
+    <span aria-hidden className={`etincelle etincelle-${niveau} ${vive ? 'etincelle-vive' : ''}`} style={{ '--t': `${taille}px` } as React.CSSProperties}>
+      <span className="etincelle-halo" />
+      {[0, 1, 2, 3].map((i) => (
+        <svg key={i} className={`etincelle-eclat etincelle-eclat-${i}`} viewBox="-1 -1 2 2">
+          <path d="M0-1C.08-.08.08-.08 1 0 .08.08.08.08 0 1-.08.08-.08.08-1 0-.08-.08-.08-.08 0-1Z" />
+        </svg>
+      ))}
+    </span>
+  );
+}
+
+function PuceNiveau({ niveau, eteinte = false }: { niveau: Niveau; eteinte?: boolean }) {
+  return <span aria-label={LIBELLE_NIVEAU[niveau]} className={`inline-block size-2 shrink-0 rounded-full ${eteinte ? 'bg-encre-3' : niveau === 'guerre' ? 'bg-panne' : 'bg-attention'}`} />;
+}
+
+function EtiquetteNiveau({ niveau }: { niveau: Niveau }) {
+  return <span className={`mb-0.5 block font-mono text-[0.68rem] font-semibold tracking-wider uppercase ${niveau === 'guerre' ? 'text-panne' : 'text-attention'}`}>{LIBELLE_NIVEAU[niveau]}</span>;
+}
+
+function Legende() {
+  return (
+    <p className="mt-1 flex flex-wrap gap-x-3 gap-y-0.5 text-[0.75rem] text-encre-3">
+      <span className="inline-flex items-center gap-1.5">
+        <PuceNiveau niveau="guerre" /> guerre
+      </span>
+      <span className="inline-flex items-center gap-1.5">
+        <PuceNiveau niveau="tension" /> forte tension
+      </span>
+      <span>étincelles vives : ça accélère</span>
+    </p>
+  );
+}
+
+/** Derniers articles d'une zone ou d'un point chaud, les plus récents d'abord. */
+function ArticlesDuPoint({ etat, cle }: { etat: { articles: Article[] | null; erreur: string | null }; cle: string }) {
+  const [tout, setTout] = useState<string | null>(null);
+  if (etat.erreur) return <Erreur message={etat.erreur} />;
+  if (!etat.articles) return <Squelettes nombre={2} />;
+  if (etat.articles.length === 0) return <p className="text-[0.85rem] text-encre-3">Aucun article dans la base pour l’instant.</p>;
+  const visibles = tout === cle ? etat.articles : etat.articles.slice(0, ARTICLES_VISIBLES);
+  return (
+    <section aria-label="Derniers articles" className="space-y-2 border-t border-trait pt-3">
+      <h3 className="font-mono text-[0.7rem] font-semibold tracking-wider text-encre-3 uppercase">Derniers articles</h3>
+      {visibles.map((a) => (
+        <CarteArticle key={a.id} article={a} compacte />
+      ))}
+      {etat.articles.length > visibles.length && (
+        <button type="button" className="bouton bouton-discret w-full justify-center" onClick={() => setTout(cle)}>
+          {etat.articles.length - visibles.length} de plus
+        </button>
+      )}
+    </section>
   );
 }

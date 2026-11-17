@@ -1,5 +1,15 @@
 # HANDOFF — archive du journal
 
+> **17 novembre 2026 (fin d'après-midi) — l'ancienne version reste affichée.** MOH (compte
+> visiteur, téléphone) ne voyait pas la barre à 7 onglets déployée. En-têtes du site bons
+> (`max-age=0, must-revalidate`) et navigation en réseau d'abord dans `sw.js` : seul un vrai
+> rechargement donne le nouveau code, et une page restée ouverte n'en fait jamais. Fait :
+> `components/MiseAJour.tsx` (dans la Coquille) relit `/` au retour sur la page et toutes les 30 min,
+> compare le script `index-<hash>.js`, et propose « Mettre à jour » (pas de rechargement automatique,
+> pour ne pas perdre un texte en cours). Piège trouvé en testant : `sw.js` servait son `/` en cache à
+> ce `fetch` ; il laisse maintenant passer toute requête `cache: 'no-store'`. Vu en local : aucun faux
+> avis, avis après une nouvelle construction, le bouton recharge. Cause exacte chez MOH non prouvée. Déployé ensuite (Worker `72c6c2f4`).
+
 > **17 novembre 2026 (après-midi, fin) — marqueur des États-Unis sur la carte.** MOH : le point
 > Chine–États-Unis était au milieu du Pacifique (il prenait le `centre` du cadrage, [-170, 38]).
 > Fait : champ optionnel `point` dans `Zone` (`shared/src/geo.ts`), posé à [-98.5, 39.5] pour

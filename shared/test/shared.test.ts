@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { acceleration, PAYS_RISQUE, ZONES } from '../src/geo.ts';
+import { acceleration, PAYS_RISQUE, POINTS_CHAUDS, ZONES } from '../src/geo.ts';
 import { FRONTS } from '../src/catalogue.ts';
 import {
   lienArchive,
@@ -615,6 +615,18 @@ describe('géographie des grands dossiers', () => {
       expect(z.pays.length).toBeGreaterThan(0);
       expect(Math.abs(z.centre[0])).toBeLessThanOrEqual(180);
       expect(Math.abs(z.centre[1])).toBeLessThanOrEqual(90);
+    }
+  });
+
+  it('points chauds : identifiants uniques, distincts des grands dossiers, coordonnées et mots valides', () => {
+    const ids = POINTS_CHAUDS.map((p) => p.id);
+    expect(new Set(ids).size).toBe(ids.length);
+    for (const p of POINTS_CHAUDS) {
+      expect(ZONES.some((z) => z.id === p.id), p.id).toBe(false);
+      expect(Math.abs(p.point[0])).toBeLessThanOrEqual(180);
+      expect(Math.abs(p.point[1])).toBeLessThanOrEqual(90);
+      expect(p.mots.length, p.id).toBeGreaterThan(0);
+      expect(['guerre', 'tension']).toContain(p.niveau);
     }
   });
 
