@@ -9,10 +9,10 @@
 **Chronologies vérifiées (17/11, soir) : corrigé en prod (D1), rien à déployer.** 272 des 277 jalons
 « à vérifier » validés (`a_verifier` = 0), dont 95 corrigés (date ou texte). 5 laissés « à vérifier »
 (Russie–OTAN 27/03/2025 et 25/06/2025, Corée du Nord 21/08/2025, Taïwan 11/12/2024 et 12/09/2025).
-**À décider avec MOH** : ajouter les grands événements absents (guerre États-Unis/Israël–Iran du
-28/02/2026 et mort de Khamenei, cessez-le-feu du 08/04/2026, guerre des Douze Jours du 13/06/2025,
-sommet d'Alaska 15/08/2025, objectif OTAN de 5 % à La Haye 25/06/2025, drones russes en Pologne
-09-10/09/2025, accords de Washington RDC–Rwanda 04/12/2025, manœuvres chinoises de fin décembre 2025).
+**8 jalons ajoutés le même soir** (origine « presse », vérifiés, avec lien source) : guerre des Douze
+Jours (13/06/2025), guerre États-Unis/Israël–Iran et mort de Khamenei (28/02/2026), cessez-le-feu du
+08/04/2026, Anchorage (15/08/2025), La Haye 5 % (25/06/2025), drones en Pologne (10/09/2025), accords
+de Washington (04/12/2025), « Justice Mission 2025 » (29/12/2025). Reste à MOH : juger « majeur ».
 
 **Compte « User » passé de membre à visiteur (17/11, accord de MOH)** : c'était la vraie raison pour laquelle il ne voyait pas la barre visiteur (`UPDATE comptes` en D1 distante ; la page Comptes ne sait pas changer un rôle). Comptes en prod : MOH admin, Simon membre, User visiteur.
 
