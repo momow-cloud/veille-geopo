@@ -7,6 +7,7 @@ import { Atelier, Carnet, PiecePage } from '@/pages/Atelier';
 import { Briefing } from '@/pages/Briefing';
 import { Catalogue } from '@/pages/Catalogue';
 import { GrandDossier } from './pages/GrandDossier';
+import { GrandsDossiers } from '@/pages/GrandsDossiers';
 import { Connexion } from '@/pages/Connexion';
 import { DossierPage, Dossiers } from '@/pages/Dossiers';
 import { Accueil } from '@/pages/Accueil';
@@ -117,6 +118,7 @@ function App() {
             </Suspense>
           )}
         </Route>
+        <Route path="/grands-dossiers" component={GrandsDossiers} />
         <Route path="/grands-dossiers/:id/:onglet?">{(p) => <GrandDossier id={p.id} onglet={p.onglet} />}</Route>
         <Route path="/sources">
           {() => (

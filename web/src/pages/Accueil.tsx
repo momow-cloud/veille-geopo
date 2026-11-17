@@ -3,7 +3,6 @@
  * Briefing, affaires chaudes, fil du jour ; puis régions, thèmes, dossiers ; puis le reste.
  * Un bloc de région ou de thème ouvre le fil déjà filtré.
  */
-import { FRONTS } from '@veille/shared/catalogue';
 import { LIBELLES_REGIONS, LIBELLES_THEMES, REGIONS, THEMES } from '@veille/shared/constantes';
 import {
   Activity,
@@ -31,6 +30,7 @@ import type { Article, Briefing } from '@/services/types';
 import { useDroits, useFiltres, useSession } from '@/stores';
 import { useDeconnexion } from '@/components/Compte';
 import { titreLigne } from '@/components/Sujet';
+import { ListeGrandsDossiers } from '@/components/GrandsDossiers';
 
 export function Accueil() {
   const [, aller] = useLocation();
@@ -38,8 +38,6 @@ export function Accueil() {
   const [etat, setEtat] = useState<EtatGeneral | null>(null);
   const [briefing, setBriefing] = useState<Briefing | null | undefined>(undefined);
   const [chaudes, setChaudes] = useState<Article[] | null>(null);
-  const [comptesFronts, setComptesFronts] = useState<Record<string, number> | null>(null);
-  const [jalons, setJalons] = useState<Record<string, number>>({});
   const droits = useDroits();
   const nom = useSession((s) => s.compte?.nom);
   const seDeconnecter = useDeconnexion();
@@ -48,15 +46,7 @@ export function Accueil() {
     api.etat().then(setEtat, () => {});
     api.briefing().then((r) => setBriefing(r.briefing), () => setBriefing(null));
     api.articles({ vue: 'moment' }).then((r) => setChaudes(r.articles.slice(0, 3)), () => setChaudes([]));
-    api.comptesCatalogue(FRONTS.map((c) => ({ id: c.id, mots: c.mots }))).then((r) => setComptesFronts(r.comptes), () => setComptesFronts({}));
-    api.comptesJalons().then((r) => setJalons(r.comptes), () => {});
   }, []);
-
-  /** Ouvre un grand dossier : sa chronologie, et de là ses articles. */
-  const versFront = (id: string) => aller(`/grands-dossiers/${id}`);
-
-  // Les plus actifs cette semaine d'abord ; ordre du catalogue tant que les comptes manquent.
-  const fronts = [...FRONTS].sort((a, b) => (comptesFronts?.[b.id] ?? 0) - (comptesFronts?.[a.id] ?? 0));
 
   /** Ouvre le fil sur une vue, filtres remis à zéro puis ceux demandés. */
   function versFil(vue: VueFil, f: { regions?: string[]; themes?: string[] } = {}) {
@@ -130,30 +120,7 @@ export function Accueil() {
       </div>
 
       <Rubrique titre="Grands dossiers en cours" aide="classés par activité sur 7 jours" icone={<Hourglass size={16} />}>
-        <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
-          {fronts.map((c) => (
-            <button
-              key={c.id}
-              type="button"
-              onClick={() => versFront(c.id)}
-              className="flex min-h-16 items-center justify-between gap-3 rounded-xl border border-trait/70 bg-surface px-4 py-3 text-left transition-colors hover:border-encre-3/40 hover:bg-surface-2/40 focus-visible:outline-2 focus-visible:outline-accent"
-            >
-              <span className="min-w-0">
-                <span className="block text-[0.92rem] leading-snug font-medium text-encre">{c.libelle}</span>
-                <span className="mt-0.5 block text-[0.78rem] text-encre-3">
-                  depuis {c.depuis}
-                  {jalons[c.id] ? ` · ${jalons[c.id]} jalon${(jalons[c.id] ?? 0) > 1 ? 's' : ''}` : ''}
-                </span>
-              </span>
-              {comptesFronts && (
-                <span className={`shrink-0 text-right text-[0.8rem] tabular-nums ${comptesFronts[c.id] ? 'text-encre-2' : 'text-encre-3/60'}`} title="Articles des 7 derniers jours">
-                  {comptesFronts[c.id] ?? 0}
-                  <span className="block text-[0.68rem] text-encre-3">7 j</span>
-                </span>
-              )}
-            </button>
-          ))}
-        </div>
+        <ListeGrandsDossiers />
       </Rubrique>
 
       <Rubrique titre="Régions du monde">

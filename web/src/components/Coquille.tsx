@@ -1,12 +1,13 @@
 /** Structure de l'app : barre d'onglets en bas sur téléphone, colonne latérale sur grand écran. */
-import { Activity, CalendarRange, Crosshair, FileText, FolderKanban, Globe, House, KeyRound, LogOut, Newspaper, PenLine, Users } from 'lucide-react';
+import { Activity, CalendarRange, Crosshair, FileText, FolderKanban, Globe, Hourglass, House, KeyRound, LogOut, Newspaper, PenLine, Users } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { Link, useLocation } from 'wouter';
 import { useDroits, useSession, type Role } from '@/stores';
 import { useDeconnexion } from './Compte';
 import { BarreEtat } from './Terminal';
 
-// `mobile` : présent dans la barre du bas du téléphone (cinq au plus ; le reste est sur l'accueil).
+// `mobile` : présent dans la barre du bas du téléphone (cinq pour les membres, sept pour les visiteurs ;
+// le reste est sur l'accueil). L'ordre du tableau est celui des barres.
 // `roles` : qui voit l'onglet (tous par défaut). Les visiteurs n'ont rien des dossiers ni de l'atelier.
 const MEMBRES: Role[] = ['admin', 'membre'];
 const ONGLETS: {
@@ -63,6 +64,20 @@ const ONGLETS: {
     actif: (p) => p.startsWith('/autres'),
   },
   {
+    href: '/carte',
+    libelle: 'Carte',
+    icone: Globe,
+    mobile: ['visiteur'],
+    actif: (p) => p === '/carte',
+  },
+  {
+    href: '/catalogue',
+    libelle: 'Catalogue',
+    icone: Crosshair,
+    mobile: ['visiteur'],
+    actif: (p) => p.startsWith('/catalogue'),
+  },
+  {
     href: '/semaine',
     libelle: 'Semaine',
     icone: CalendarRange,
@@ -70,18 +85,11 @@ const ONGLETS: {
     actif: (p) => p.startsWith('/semaine'),
   },
   {
-    href: '/catalogue',
-    libelle: 'Catalogue',
-    icone: Crosshair,
-    mobile: false,
-    actif: (p) => p.startsWith('/catalogue'),
-  },
-  {
-    href: '/carte',
-    libelle: 'Carte',
-    icone: Globe,
+    href: '/grands-dossiers',
+    libelle: 'Grands dossiers',
+    icone: Hourglass,
     mobile: ['visiteur'],
-    actif: (p) => p === '/carte',
+    actif: (p) => p.startsWith('/grands-dossiers'),
   },
   {
     href: '/sources',
@@ -109,6 +117,8 @@ export function Coquille({ children }: { children: ReactNode }) {
   const { role } = useDroits();
   const nom = useSession((s) => s.compte?.nom);
   const seDeconnecter = useDeconnexion();
+  const barre = surMobile(role);
+  const serree = barre.length > 5;
   // L'accueil et l'éditeur d'analyse profitent de toute la largeur sur grand écran.
   const large = chemin === '/' || chemin.startsWith('/semaine') || /^\/atelier\/(?!carnet$)[^/]+$/.test(chemin);
   // Le fil, le catalogue et la carte, en mode terminal, occupent tout l'écran.
@@ -173,14 +183,14 @@ export function Coquille({ children }: { children: ReactNode }) {
         className="fixed inset-x-0 bottom-0 z-30 border-t border-trait bg-fond/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-md lg:hidden"
       >
         <ul className="mx-auto flex max-w-lg">
-          {surMobile(role).map(({ href, libelle, icone: Icone, actif }) => (
+          {barre.map(({ href, libelle, icone: Icone, actif }) => (
             <li key={href} className="flex-1">
               <Link
                 href={href}
                 aria-current={actif(chemin) ? 'page' : undefined}
-                className="flex h-16 flex-col items-center justify-center gap-1 text-[0.68rem] font-semibold text-encre-3 aria-[current=page]:text-accent"
+                className={`flex h-16 flex-col items-center justify-center gap-1 text-center font-semibold text-encre-3 aria-[current=page]:text-accent ${serree ? 'px-0.5 text-[0.6rem] leading-[1.1]' : 'text-[0.68rem]'}`}
               >
-                <Icone size={22} strokeWidth={actif(chemin) ? 2.2 : 1.7} />
+                <Icone size={serree ? 20 : 22} strokeWidth={actif(chemin) ? 2.2 : 1.7} className="shrink-0" />
                 {libelle}
               </Link>
             </li>

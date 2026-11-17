@@ -1,5 +1,21 @@
 # HANDOFF — archive du journal
 
+> **17 novembre 2026 (nuit, suite) — plusieurs comptes.** La phrase de passe désigne le compte
+> (pas de nom) : `APP_PASSPHRASE` = MOH (admin) ; les autres phrases sont en base (`comptes.empreinte`
+> = HMAC(SESSION_SECRET, phrase), déterministe pour retrouver le compte ; changer SESSION_SECRET les
+> invalide). Cookie v2 `v2.<compte>.<exp>.<sig>`, v1 accepté comme admin ; compte relu à chaque requête
+> (supprimer = déconnecter). Droits dans `permis()` (`auth.ts`) : visiteur = liste blanche (GET fil,
+> sujets, grands dossiers, semaine, risques, sources, état, briefings ; POST catalogue, traductions,
+> semaine si pas encore faite) ; `comptes` et `avis` réservés à l'admin. Données perso filtrées par
+> `compte_id` (atelier.ts, favoris, hebdo, état, export) ; MCP = admin. « Face à ta lecture » retirée de
+> L'essentiel pour tout autre que MOH, et sa lecture n'entre dans le prompt que s'il le lance. Collecteur :
+> 2e briefing `public: true` sans dossiers (réutilise le commun si MOH n'a aucun dossier). Front :
+> `useDroits()`, onglets par rôle, pages `/autres` et `/comptes`, boutons Gemini / favoris / notes /
+> jalons / dépôt risque masqués aux visiteurs, déconnexion en bas de la colonne et de l'accueil.
+> 166 tests verts (6 nouveaux), typecheck propre. Vu en local (secrets jetables, comptes d'essai
+> supprimés ensuite) : visiteur grand écran sombre et mobile clair, membre (« Les autres », dossiers
+> vides), admin (Comptes, feuille de création). Déployé ensuite (Worker `6a8c1fb7`).
+
 > **17 novembre 2026 (nuit) — page d'un grand dossier refaite.** MOH : « la page des grands dossiers
 > n'est pas du tout optimale ». Mesuré en prod (Ukraine, 1 024 px) : 11 400 px d'un seul tenant, dont
 > 3 800 de risque pays (Hongrie d'abord, Ukraine en dernier) et 6 000 de chronologie. Fait, sur son

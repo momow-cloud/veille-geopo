@@ -6,6 +6,9 @@
 
 ## Prochaine étape
 
+**Barre du bas des visiteurs à 7 onglets (17/11, après-midi) : faite en local, pas déployée** (`npm run deployer` sur accord de MOH).
+Accueil, Fil, Briefing, Carte, Catalogue, Semaine, Grands dossiers ; membres et admin inchangés (5).
+
 **Bouton Carte en haut de l'accueil (17/11, après-midi) : déployé** (Worker `13cf01e2`, accord de MOH ; bouton présent dans le JS servi en prod). À confirmer par MOH sur son téléphone (recharger une fois si l'ancienne version reste en cache).
 
 **Horloge par le Worker (17/11, après-midi) : déployée et poussée** (Worker `29855d02`, accord de MOH ; les deux cron apparaissent au déploiement ; site 200). **En attente du jeton de MOH** : `GITHUB_DISPATCH_TOKEN` absent des secrets, donc le cron ne lance rien pour l'instant. Cron du Worker
@@ -239,6 +242,13 @@ Hors du dossier `worker`, les commandes wrangler demandent `--name veille-geopo`
 
 ## Journal
 
+> **17 novembre 2026 (après-midi, suite) — barre du bas des visiteurs.** MOH veut, pour les
+> visiteurs sur téléphone : Accueil, Fil, Briefing, Carte, Catalogue, Semaine, Grands dossiers
+> (membres et admin gardent leurs 5). Fait : nouvelle page `/grands-dossiers` (index ; la liste de
+> l'accueil sortie dans `components/GrandsDossiers.tsx`), onglets réordonnés dans `Coquille.tsx`,
+> barre resserrée au-delà de 5 (libellés 0,6 rem sur deux lignes au besoin). Vu en local en visiteur
+> (compte d'essai créé puis supprimé), mobile sombre et clair ; barre admin vérifiée inchangée.
+
 > **17 novembre 2026 (après-midi) — carte introuvable sur téléphone.** MOH : « sur téléphone je ne
 > vois pas la carte » ; précisé : pas de bouton. La barre du bas des membres/admin est pleine
 > (Accueil, Fil, Briefing, Dossiers, Atelier) et le seul lien était dans « Aussi », tout en bas de
@@ -259,22 +269,6 @@ Hors du dossier `worker`, les commandes wrangler demandent `--name veille-geopo`
 > 170 tests verts (4 nouveaux), typecheck propre. Rendu **pas vu** : la connexion locale demande la
 > phrase de `.dev.vars`, lecture refusée à Claude. Déployé ensuite (Worker `bf3dd06e`) ; la
 > 1re collecte avec le nouveau code (manuelle, 11 h 54 UTC) : 0 échec, Reuters World revenu.
-
-> **17 novembre 2026 (nuit, suite) — plusieurs comptes.** La phrase de passe désigne le compte
-> (pas de nom) : `APP_PASSPHRASE` = MOH (admin) ; les autres phrases sont en base (`comptes.empreinte`
-> = HMAC(SESSION_SECRET, phrase), déterministe pour retrouver le compte ; changer SESSION_SECRET les
-> invalide). Cookie v2 `v2.<compte>.<exp>.<sig>`, v1 accepté comme admin ; compte relu à chaque requête
-> (supprimer = déconnecter). Droits dans `permis()` (`auth.ts`) : visiteur = liste blanche (GET fil,
-> sujets, grands dossiers, semaine, risques, sources, état, briefings ; POST catalogue, traductions,
-> semaine si pas encore faite) ; `comptes` et `avis` réservés à l'admin. Données perso filtrées par
-> `compte_id` (atelier.ts, favoris, hebdo, état, export) ; MCP = admin. « Face à ta lecture » retirée de
-> L'essentiel pour tout autre que MOH, et sa lecture n'entre dans le prompt que s'il le lance. Collecteur :
-> 2e briefing `public: true` sans dossiers (réutilise le commun si MOH n'a aucun dossier). Front :
-> `useDroits()`, onglets par rôle, pages `/autres` et `/comptes`, boutons Gemini / favoris / notes /
-> jalons / dépôt risque masqués aux visiteurs, déconnexion en bas de la colonne et de l'accueil.
-> 166 tests verts (6 nouveaux), typecheck propre. Vu en local (secrets jetables, comptes d'essai
-> supprimés ensuite) : visiteur grand écran sombre et mobile clair, membre (« Les autres », dossiers
-> vides), admin (Comptes, feuille de création). Déployé ensuite (Worker `6a8c1fb7`).
 
 ## Décisions (et pourquoi)
 
