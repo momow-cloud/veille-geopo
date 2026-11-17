@@ -95,7 +95,7 @@ export const POINTS_CHAUDS: PointChaud[] = [
  * Lieux stratégiques : ce qui compte en géopolitique sans être (forcément) un conflit. Passages
  * maritimes, territoires convoités ou disputés, ressources. Un losange neutre sur le globe, jamais
  * éteint (un détroit reste stratégique même quand la presse se tait), les articles au clic.
- * Mêmes règles de mots que les points chauds. Liste choisie par Claude (connaissances mi-2026) :
+ * Mêmes règles de mots que les points chauds (« kiel » seul est exclu : il attrape l’institut de Kiel). Liste choisie par Claude (connaissances mi-2026) :
  * à revoir par MOH.
  */
 export type GenreLieu = 'passage' | 'territoire' | 'ressource';
@@ -120,6 +120,8 @@ export const LIEUX_STRATEGIQUES: LieuStrategique[] = [
   { id: 'l-gibraltar', libelle: 'Détroit de Gibraltar', genre: 'passage', enjeu: 'Atlantique–Méditerranée, migrations, Ceuta et Melilla', point: [-5.6, 35.95], zoom: 5.5, mots: ['gibraltar', 'ceuta', 'melilla'] },
   { id: 'l-malacca', libelle: 'Détroit de Malacca', genre: 'passage', enjeu: 'le « dilemme de Malacca » chinois', point: [100.8, 2.8], zoom: 5, mots: ['malacca'] },
   { id: 'l-panama', libelle: 'Canal de Panama', genre: 'passage', enjeu: 'pressions américaines, ports contrôlés par des groupes chinois', point: [-79.7, 9.1], zoom: 5.5, mots: ['canal de panama', 'panama canal', '"panama"'] },
+  { id: 'l-taiwan', libelle: 'Détroit de Taïwan', genre: 'passage', enjeu: 'route maritime majeure, semi-conducteurs (TSMC), verrou de la première chaîne d’îles', point: [119.6, 24.2], zoom: 5, mots: ['detroit de taiwan', 'taiwan strait', 'tsmc', 'premiere chaine', 'first island chain'] },
+  { id: 'l-kiel', libelle: 'Canal de Kiel', genre: 'passage', enjeu: 'raccourci mer du Nord–Baltique, voie de renfort de l’OTAN vers la Baltique', point: [9.7, 54.2], zoom: 5.5, mots: ['canal de kiel', 'kiel canal', 'nord-ostsee'] },
   { id: 'l-arctique', libelle: 'Arctique, route du Nord', genre: 'passage', enjeu: 'nouvelles routes, Russie, Chine « quasi arctique »', point: [100, 77], zoom: 2.6, mots: ['arctique', 'arctic', 'route maritime du nord', 'northern sea route', 'svalbard'] },
   // Territoires convoités ou disputés
   { id: 'l-mer-chine', libelle: 'Mer de Chine méridionale', genre: 'territoire', enjeu: 'Spratleys, Paracels, Scarborough : Chine contre Philippines et Vietnam', point: [114, 11], zoom: 4, mots: ['mer de chine meridionale', 'south china sea', 'spratley', 'spratly', 'paracel', 'scarborough', '"second thomas"'] },

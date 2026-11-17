@@ -6,7 +6,7 @@
 
 ## Prochaine étape
 
-**Lieux stratégiques sur la carte (17/11, demande de MOH) : déployés** (Worker `658e7ccc`, accord de MOH ; JS et CSS servis contiennent les losanges). À juger par MOH : la liste des 18 lieux (choix de Claude) et le bruit des mots larges (« panama », « mer rouge », « arctique »).
+**Lieux stratégiques sur la carte (17/11, demande de MOH) : déployés** (Worker `658e7ccc`, accord de MOH ; JS et CSS servis contiennent les losanges). **Ajout ensuite : détroit de Taïwan et canal de Kiel** (20 lieux) : commité, **pas encore déployé** (accord de MOH à redemander). À juger par MOH : la liste des 18 lieux (choix de Claude) et le bruit des mots larges (« panama », « mer rouge », « arctique »).
 
 **CI Tests réparée (17/11, `a8630d8`)** : `remoteBindings: false` dans `worker/vitest.config.ts` (la liaison `AI` ouvrait une session Cloudflare, impossible en CI). **`GITHUB_DISPATCH_TOKEN` posé** (vu dans `wrangler secret list`) ; aucune collecte `workflow_dispatch` vue à 13 h 17 UTC : vérifier celle de 15 h 17 UTC, puis `HORLOGE=worker`.
 
@@ -292,7 +292,7 @@ Hors du dossier `worker`, les commandes wrangler demandent `--name veille-geopo`
 > Chacun a une ligne d'enjeu et ses mots-clés. Petit losange neutre (encre) sur le globe, jamais éteint ;
 > liste « Lieux stratégiques » sous les points chauds ; au clic, fiche (genre, enjeu, volumes,
 > derniers articles). Vu en local en 1400 px sombre (fiche Ormuz : articles justes) et 375 px clair
-> (pas de débordement). 183 tests verts. Déployé (Worker `658e7ccc`, accord de MOH).
+> (pas de débordement). 183 tests verts. Déployé (Worker `658e7ccc`, accord de MOH). Puis, à la demande de MOH, détroit de Taïwan (mots : détroit, TSMC, première chaîne d'îles ; pas « taiwan » seul, déjà grand dossier) et canal de Kiel (pas « kiel » seul : institut de Kiel).
 
 > **17 novembre 2026 (après-midi) — tour de la nuit de Courrier international.** MOH : s'aider des
 > « ce qui s'est passé dans la nuit » de Courrier international pour le briefing. Déjà collectés (flux
