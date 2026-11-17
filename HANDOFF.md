@@ -6,10 +6,10 @@
 
 ## Prochaine étape
 
-**Collecte Google News adoucie + état « limitée » (17/11, 0 h 30) : committé, non déployé.** Le
-collecteur part tout seul à la prochaine collecte GitHub Actions une fois `main` poussée ; l'état
-« limitée » demande `npm run deployer` (accord de MOH). Ensuite, regarder `/sources` : plus de 429, ou
-seulement « limitée » ? Rendu de `/sources` avec une source limitée pas encore vu.
+**Collecte Google News adoucie + état « limitée » (17/11) : déployée et poussée** (Worker
+`bf3dd06e`, accord de MOH). Collecte manuelle de vérification à 11 h 54 UTC : **0 échec sur 57**,
+Reuters World revenu (100 articles), 468 nouveaux articles. Reste à voir : si des « limitée »
+réapparaissent sur les collectes programmées ; rendu de `/sources` avec une source limitée jamais vu.
 
 **Comptes (17/11, nuit) : déployés et poussés** (Worker `6a8c1fb7`, accord de MOH ; migration 0015
 en prod : `comptes` = admin seul, `briefings_publics` et `hebdos` présentes ; `/api/comptes` 401 sans
@@ -201,7 +201,7 @@ Hors du dossier `worker`, les commandes wrangler demandent `--name veille-geopo`
 
 - **En ligne : https://veille-geopo.moh-geopo.workers.dev** (sous-domaine `moh-geopo` du compte
   Cloudflare). D1 `veille` (WEUR, id dans `worker/wrangler.jsonc`), migrations 0001 à 0006
-  appliquées. Worker `f075afb7` (17/11, page d'un grand dossier en onglets), migrations jusqu’à 0015 en prod, Worker `6a8c1fb7` (17/11, comptes), `main` poussée. **0 dossier, 0 note** au 15/11 au soir.
+  appliquées. Worker `f075afb7` (17/11, page d'un grand dossier en onglets), migrations jusqu’à 0015 en prod, Worker `6a8c1fb7` (17/11, comptes), Worker `bf3dd06e` (17/11, collecte Google News / état « limitée »), `main` poussée. **0 dossier, 0 note** au 15/11 au soir.
 - Dépôt privé **momow-cloud/veille-geopo** (compte `gh` : momow-cloud), `main` poussée.
 - Secrets Worker : `APP_PASSPHRASE`, `SESSION_SECRET`, `INGEST_TOKEN`, `MCP_TOKEN`. `GEMINI_API_KEY`. Secrets
   GitHub : `VEILLE_API_URL`, `VEILLE_INGEST_TOKEN`, `GEMINI_API_KEY`. `SESSION_SECRET` et `INGEST_TOKEN` générés par Claude sans affichage :
@@ -230,7 +230,8 @@ Hors du dossier `worker`, les commandes wrangler demandent `--name veille-geopo`
 > rattrapage des chronologies. Nouvel état **`limite`** (Worker `listerSources`/`etatGeneral`, front) :
 > 1 ou 2 refus 429 d'affilée, pastille ambre, « limitée » dans la barre d'état ; à 3, « panne ».
 > 170 tests verts (4 nouveaux), typecheck propre. Rendu **pas vu** : la connexion locale demande la
-> phrase de `.dev.vars`, lecture refusée à Claude. **Non déployé.**
+> phrase de `.dev.vars`, lecture refusée à Claude. Déployé ensuite (Worker `bf3dd06e`) ; la
+> 1re collecte avec le nouveau code (manuelle, 11 h 54 UTC) : 0 échec, Reuters World revenu.
 
 > **17 novembre 2026 (nuit, suite) — plusieurs comptes.** La phrase de passe désigne le compte
 > (pas de nom) : `APP_PASSPHRASE` = MOH (admin) ; les autres phrases sont en base (`comptes.empreinte`
