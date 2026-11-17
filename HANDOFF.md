@@ -6,7 +6,7 @@
 
 ## Prochaine étape
 
-**Défauts mobiles + sources du briefing (17/11, soir) : faits en local, pas déployés** (`npm run deployer` sur accord de MOH).
+**Défauts mobiles + sources du briefing (17/11, soir) : déployés et poussés** (Worker `dffcb30d`, accord de MOH ; en prod, briefing du 16/11 en 375 px : plus de débordement, étiquettes à 31 px).
 Le briefing du 17/11 (Mistral, secours) n'a **aucun lien** et recopie celui du 16/11 : à régénérer si MOH le veut
 (workflow briefing à la main ; Gemini peut encore être en quota). Le collecteur prendra le correctif au prochain run
 (il lit `shared/` depuis le dépôt : pousser suffit, pas de déploiement nécessaire pour lui).
@@ -272,6 +272,7 @@ Hors du dossier `worker`, les commandes wrangler demandent `--name veille-geopo`
 > pas d'autre débordement ; au doigt (`pointer: coarse`), étiquettes de source portées de 18 à 31 px,
 > actions de la chronologie (étoile, Lire la source, Modifier…) à 40 px (`.cible-tactile`) ; onglet
 > Chronologie sans le « · 30 à vérifier » sur téléphone pour que « Fond » tienne. 178 tests verts.
+> Déployé ensuite (Worker `dffcb30d`).
 
 > **17 novembre 2026 (soir) — vérification des chronologies.** MOH : beaucoup de dates à vérifier
 > dans les grands dossiers. Fait : export des 277 jalons `a_verifier = 1` de D1 (prod), relecture un
