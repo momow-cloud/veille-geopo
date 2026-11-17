@@ -6,11 +6,11 @@
 
 ## Prochaine étape
 
-**Secours Workers AI pour les sujets (17/11, midi) : committé, non déployé.** Le 17/11, briefing
+**Secours Workers AI pour les sujets (17/11, midi) : déployé et poussé** (Worker `240014ce`, accord de MOH ; route vivante, 401 sans jeton ; validation à 32 768 pas testée en prod, faute de jeton d'ingestion connu). Le 17/11, briefing
 programmé sauté par GitHub ; rattrapé à 13 h 03 par la collecte (`--si-absent`), écrit par Mistral
 (Gemini en 503). Au même passage, les apports de sujets ont échoué : `/api/ingest/ia` refusait
 `maxSortie` 32 768 (limite 8 192) ; il accepte maintenant jusqu'à 65 536 et `demanderSecours` ramène à
-8 192 (une réponse longue peut être tronquée). Déployer (`npm run deployer`, accord de MOH). Piste
+8 192 (une réponse longue peut être tronquée). À vérifier dans les logs de la prochaine collecte où Gemini tombe. Piste
 ouverte : déclencher les workflows depuis un cron du Worker (cron GitHub peu fiable ; jeton GitHub à
 ajouter, décision de MOH).
 
@@ -209,7 +209,7 @@ Hors du dossier `worker`, les commandes wrangler demandent `--name veille-geopo`
 
 - **En ligne : https://veille-geopo.moh-geopo.workers.dev** (sous-domaine `moh-geopo` du compte
   Cloudflare). D1 `veille` (WEUR, id dans `worker/wrangler.jsonc`), migrations 0001 à 0006
-  appliquées. Worker `f075afb7` (17/11, page d'un grand dossier en onglets), migrations jusqu’à 0015 en prod, Worker `6a8c1fb7` (17/11, comptes), Worker `bf3dd06e` (17/11, collecte Google News / état « limitée »), `main` poussée. **0 dossier, 0 note** au 15/11 au soir.
+  appliquées. Worker `f075afb7` (17/11, page d'un grand dossier en onglets), migrations jusqu’à 0015 en prod, Worker `6a8c1fb7` (17/11, comptes), Worker `bf3dd06e` (17/11, collecte Google News / état « limitée »), Worker `240014ce` (17/11, secours maxSortie), `main` poussée. **0 dossier, 0 note** au 15/11 au soir.
 - Dépôt privé **momow-cloud/veille-geopo** (compte `gh` : momow-cloud), `main` poussée.
 - Secrets Worker : `APP_PASSPHRASE`, `SESSION_SECRET`, `INGEST_TOKEN`, `MCP_TOKEN`. `GEMINI_API_KEY`. Secrets
   GitHub : `VEILLE_API_URL`, `VEILLE_INGEST_TOKEN`, `GEMINI_API_KEY`. `SESSION_SECRET` et `INGEST_TOKEN` générés par Claude sans affichage :
