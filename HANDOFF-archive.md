@@ -1,5 +1,18 @@
 # HANDOFF — archive du journal
 
+> **17 novembre 2026 (nuit) — étincelles sur la carte.** MOH : des étincelles sur les guerres et
+> fortes tensions actuelles, avec les articles, pas seulement les grands dossiers. Fait : champ
+> `niveau` (`guerre` | `tension`) sur les zones, et `POINTS_CHAUDS` (`shared/src/geo.ts`) : 16 points
+> hors grands dossiers (Haïti, Venezuela, Colombie, Mexique, Groenland, Syrie, Irak, Libye,
+> Afghanistan–Pakistan, Cachemire, Éthiopie–Érythrée, Somalie, Soudan du Sud, Nigeria, Mozambique,
+> Thaïlande–Cambodge), chacun avec ses mots-clés, comptés comme le catalogue. Étincelles en CSS
+> (halo + 4 éclats, transform/opacity, figées si mouvement réduit), rouge = guerre, ambre = tension,
+> plus rapides si ça accélère ; un point sous 3 articles en 7 j s'éteint (gris). Au clic, fiche avec
+> les 5 derniers articles (CarteArticle compacte, « N de plus »), aussi pour les grands dossiers.
+> Liste « Autres points chauds » sous les grands dossiers. Mobile : un choix dans la liste remonte
+> au globe. Vu en local (8788) en 1400 px sombre et 375 px clair. Tests 179 verts. Déployé (Worker `c06cddcf`). MOH : « beaucoup trop », déplaisant ; ramené à une
+> petite étoile fixe par point, sans halo, sans animation, sans « vive » (déployé, Worker `d0384c14`).
+
 > **17 novembre 2026 (soir) — défauts de la version mobile.** MOH : « dans briefing on ne peut pas
 > avoir accès aux liens des sources ». Deux causes. (1) Rendu : `[A](…)[B](…)` donnait des `<a>`
 > insécables accolés, sans point de coupure ; sur 375 px la page du 16/11 faisait 717 px de large et les

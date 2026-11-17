@@ -8,7 +8,9 @@
 
 **Lieux stratégiques sur la carte (17/11, demande de MOH) : déployés** (Worker `658e7ccc`, accord de MOH ; JS et CSS servis contiennent les losanges). **Ajout ensuite : détroit de Taïwan et canal de Kiel** (20 lieux) : déployé (Worker `d80fd551`, accord de MOH ; JS servi contient `l-kiel`). **Puis détroit de Béring** (21 lieux ; mots « bering », « diomede ») : déployé (Worker `bc137465`, accord de MOH ; l'index servi a mis ~30 s à changer). **Puis 20 lieux de plus (41 en tout), tirés des synthèses mensuelles d'Axelle Degans (Diploweb, 27 lues, sept. 2022 – oct. 2026)** : mer Noire, Baltique, Lampedusa, Bonne-Espérance, golfe de Guinée, Gwadar ; Chypre, Kosovo, Transnistrie, Irlande du Nord, Essequibo, Kouriles, Hong Kong, Tibet, Xinjiang, Mayotte ; Katanga, Simandou, Ferghana, grands fonds ; Zanguezour élargi au Haut-Karabakh. Déployé (Worker `5286c474`, accord de MOH). À juger par MOH : la liste des 18 lieux (choix de Claude) et le bruit des mots larges (« panama », « mer rouge », « arctique »).
 
-**CI Tests réparée (17/11, `a8630d8`)** : `remoteBindings: false` dans `worker/vitest.config.ts` (la liaison `AI` ouvrait une session Cloudflare, impossible en CI). **`GITHUB_DISPATCH_TOKEN` posé** (vu dans `wrangler secret list`) ; aucune collecte `workflow_dispatch` vue à 13 h 17 UTC : vérifier celle de 15 h 17 UTC, puis `HORLOGE=worker`.
+**Collecteur : nouvel essai sur coupure réseau (17/11, soir, `collector/src/api.ts`) : poussé.** La collecte de 18 h 17 UTC est tombée sur un ECONNRESET à l'envoi vers le Worker (sources toutes lues). Lectures et `/api/ingest` (articles en INSERT OR IGNORE) sont refaites 2 fois (2 s puis 8 s) sur erreur réseau ou 5xx ; pas les envois de jalons, sujets ni briefing (doublons possibles). Horloge du Worker vérifiée : collectes `workflow_dispatch` à 14 h, 16 h, 18 h, 20 h 17 UTC. **Demain matin** : briefing lancé à 5 h 20 UTC par le Worker, et le juger (Gemini, tour de la nuit, citations).
+
+**CI Tests réparée (17/11, `a8630d8`)** : `remoteBindings: false` dans `worker/vitest.config.ts`. `GITHUB_DISPATCH_TOKEN` posé et en service.
 
 **Briefing aidé par le « tour de la nuit » de Courrier international (17/11, demande de MOH) : poussé (`ff28e6a`).**
 Rien à déployer : le collecteur lit `shared/` depuis le dépôt. Le seuil
@@ -281,6 +283,12 @@ Hors du dossier `worker`, les commandes wrangler demandent `--name veille-geopo`
 
 ## Journal
 
+> **17 novembre 2026 (soir) — collecte de 18 h tombée sur ECONNRESET.** Reprise : la collecte de
+> 18 h 17 UTC a échoué à l'envoi vers le Worker (`fetch failed`, `read ECONNRESET`), après 0 échec
+> sur les sources ; celles de 16 h et 20 h ont réussi. Fait : nouvel essai dans `appeler`
+> (`collector/src/api.ts`), seulement pour les appels rejouables (lectures, `/api/ingest`). 3 tests
+> (`collector/test/api.test.ts`), 186 tests en tout, typecheck propre. Rien à déployer.
+
 > **17 novembre 2026 (après-midi) — lieux stratégiques sur la carte.** MOH : mettre aussi les
 > endroits importants en géopolitique, pas seulement les guerres et tensions. Fait :
 > `LIEUX_STRATEGIQUES` (`shared/src/geo.ts`), 18 lieux en trois genres : passages (Ormuz, Bab
@@ -300,19 +308,6 @@ Hors du dossier `worker`, les commandes wrangler demandent `--name veille-geopo`
 > « Le tour de la nuit » (sujets du titre) et la consigne de s'en servir comme liste de contrôle,
 > de chercher les autres articles sur chaque sujet et de ne citer le tour qu'à défaut (« à recouper »).
 > `collector/src/briefing.ts` le garde toujours, même au-delà du plafond de 350 articles. 182 tests verts.
-
-> **17 novembre 2026 (nuit) — étincelles sur la carte.** MOH : des étincelles sur les guerres et
-> fortes tensions actuelles, avec les articles, pas seulement les grands dossiers. Fait : champ
-> `niveau` (`guerre` | `tension`) sur les zones, et `POINTS_CHAUDS` (`shared/src/geo.ts`) : 16 points
-> hors grands dossiers (Haïti, Venezuela, Colombie, Mexique, Groenland, Syrie, Irak, Libye,
-> Afghanistan–Pakistan, Cachemire, Éthiopie–Érythrée, Somalie, Soudan du Sud, Nigeria, Mozambique,
-> Thaïlande–Cambodge), chacun avec ses mots-clés, comptés comme le catalogue. Étincelles en CSS
-> (halo + 4 éclats, transform/opacity, figées si mouvement réduit), rouge = guerre, ambre = tension,
-> plus rapides si ça accélère ; un point sous 3 articles en 7 j s'éteint (gris). Au clic, fiche avec
-> les 5 derniers articles (CarteArticle compacte, « N de plus »), aussi pour les grands dossiers.
-> Liste « Autres points chauds » sous les grands dossiers. Mobile : un choix dans la liste remonte
-> au globe. Vu en local (8788) en 1400 px sombre et 375 px clair. Tests 179 verts. Déployé (Worker `c06cddcf`). MOH : « beaucoup trop », déplaisant ; ramené à une
-> petite étoile fixe par point, sans halo, sans animation, sans « vive » (déployé, Worker `d0384c14`).
 
 ## Décisions (et pourquoi)
 

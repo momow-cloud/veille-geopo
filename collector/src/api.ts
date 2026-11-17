@@ -16,33 +16,53 @@ export function configDepuisEnv(env = process.env): ConfigApi | null {
   return { url, jeton };
 }
 
-async function appeler<T>(config: ConfigApi, chemin: string, init: RequestInit = {}): Promise<T> {
-  const reponse = await (config.fetch ?? fetch)(`${config.url}${chemin}`, {
-    ...init,
-    headers: {
-      authorization: `Bearer ${config.jeton}`,
-      'content-type': 'application/json',
-    },
-  });
-  const texte = await reponse.text();
-  if (!reponse.ok) throw new Error(`${init.method ?? 'GET'} ${chemin} → HTTP ${reponse.status} ${texte.slice(0, 300)}`);
-  return (texte ? JSON.parse(texte) : {}) as T;
+/** Pause avant chaque nouvelle tentative (une coupure réseau passagère, ECONNRESET vu le 17/11/2026). */
+export const PAUSES_MS = [2_000, 8_000];
+
+/**
+ * Appel au Worker. `reessayer` : seulement pour un appel qu'on peut rejouer sans doublon (lecture,
+ * articles en INSERT OR IGNORE) ; refait l'appel sur une erreur réseau ou un HTTP 5xx.
+ */
+async function appeler<T>(config: ConfigApi, chemin: string, init: RequestInit = {}, reessayer = false, pauses = PAUSES_MS): Promise<T> {
+  const methode = init.method ?? 'GET';
+  for (let essai = 0; ; essai++) {
+    let reponse: Response;
+    try {
+      reponse = await (config.fetch ?? fetch)(`${config.url}${chemin}`, {
+        ...init,
+        headers: {
+          authorization: `Bearer ${config.jeton}`,
+          'content-type': 'application/json',
+        },
+      });
+    } catch (e) {
+      if (!reessayer || essai >= pauses.length || !(e instanceof TypeError)) throw e;
+      console.warn(`${methode} ${chemin} : ${e.message}${e.cause ? ` (${String((e.cause as Error).message ?? e.cause)})` : ''}, nouvel essai`);
+      await new Promise((r) => setTimeout(r, pauses[essai]));
+      continue;
+    }
+    const texte = await reponse.text();
+    if (reponse.status >= 500 && reessayer && essai < pauses.length) {
+      console.warn(`${methode} ${chemin} → HTTP ${reponse.status}, nouvel essai`);
+      await new Promise((r) => setTimeout(r, pauses[essai]));
+      continue;
+    }
+    if (!reponse.ok) throw new Error(`${methode} ${chemin} → HTTP ${reponse.status} ${texte.slice(0, 300)}`);
+    return (texte ? JSON.parse(texte) : {}) as T;
+  }
 }
 
 export const TAILLE_LOT = 100;
 
 /** Envoie sources et santé dans le premier lot, puis les articles par lots de 100. */
-export async function envoyerIngestion(config: ConfigApi, donnees: Ingestion): Promise<{ inseres: number }> {
+export async function envoyerIngestion(config: ConfigApi, donnees: Ingestion, pauses = PAUSES_MS): Promise<{ inseres: number }> {
   let inseres = 0;
   const lots: Article[][] = [];
   for (let i = 0; i < donnees.articles.length; i += TAILLE_LOT) lots.push(donnees.articles.slice(i, i + TAILLE_LOT));
   if (lots.length === 0) lots.push([]);
   for (const [i, articles] of lots.entries()) {
     const corps: Ingestion = i === 0 ? { sources: donnees.sources, sante: donnees.sante, articles } : { sources: [], sante: [], articles };
-    const r = await appeler<{ inseres: number }>(config, '/api/ingest', {
-      method: 'POST',
-      body: JSON.stringify(corps),
-    });
+    const r = await appeler<{ inseres: number }>(config, '/api/ingest', { method: 'POST', body: JSON.stringify(corps) }, true, pauses);
     inseres += r.inseres;
   }
   return { inseres };
@@ -84,7 +104,7 @@ export interface ContexteBriefing {
 }
 
 export function lireContexte(config: ConfigApi, heures: number): Promise<ContexteBriefing> {
-  return appeler(config, `/api/ingest/contexte?heures=${heures}`);
+  return appeler(config, `/api/ingest/contexte?heures=${heures}`, {}, true);
 }
 
 export function envoyerBriefing(config: ConfigApi, briefing: BriefingEntrant): Promise<unknown> {
@@ -95,7 +115,7 @@ export function envoyerBriefing(config: ConfigApi, briefing: BriefingEntrant): P
 }
 
 export function lireContexteSujets(config: ConfigApi, heures: number): Promise<ContexteSujets> {
-  return appeler(config, `/api/ingest/sujets?heures=${heures}`);
+  return appeler(config, `/api/ingest/sujets?heures=${heures}`, {}, true);
 }
 
 /** Envoie le regroupement par morceaux (le premier passage en production rattache des centaines d'articles). */
@@ -132,7 +152,7 @@ export async function envoyerSujets(config: ConfigApi, d: SujetsEntrant): Promis
 }
 
 export function lireContexteJalons(config: ConfigApi): Promise<ContexteJalons> {
-  return appeler(config, '/api/ingest/jalons');
+  return appeler(config, '/api/ingest/jalons', {}, true);
 }
 
 export function envoyerJalons(config: ConfigApi, d: JalonsEntrant): Promise<unknown> {
