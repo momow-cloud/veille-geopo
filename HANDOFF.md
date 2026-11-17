@@ -6,7 +6,7 @@
 
 ## Prochaine étape
 
-**Bouton Carte sur l'accueil (17/11, après-midi) : fait en local, pas déployé** (`npm run deployer` sur accord de MOH).
+**Bouton Carte sur l'accueil (17/11, après-midi) : déployé** (Worker `766d1018`, accord de MOH ; bouton présent dans le JS servi en prod). À confirmer par MOH sur son téléphone (le service worker peut servir l'ancienne version au premier chargement : recharger une fois).
 
 **Horloge par le Worker (17/11, après-midi) : déployée et poussée** (Worker `29855d02`, accord de MOH ; les deux cron apparaissent au déploiement ; site 200). **En attente du jeton de MOH** : `GITHUB_DISPATCH_TOKEN` absent des secrets, donc le cron ne lance rien pour l'instant. Cron du Worker
 (`triggers.crons` : `17 */2 * * *` collecte, `20 5 * * *` briefing) → `src/declencheur.ts` appelle
@@ -245,7 +245,7 @@ Hors du dossier `worker`, les commandes wrangler demandent `--name veille-geopo`
 > l'accueil. Fait : bouton « Carte » à droite du titre « Grands dossiers en cours » (`Rubrique` prend
 > une prop `lien`). Vu en local, mobile clair et sombre, grand écran. Piège noté : panneau navigateur
 > de Claude masqué ⇒ `requestAnimationFrame` suspendu ⇒ MapLibre ne charge jamais son style (globe
-> vide) ; ce n'est pas un bug de l'app. Pas déployé.
+> vide) ; ce n'est pas un bug de l'app. Déployé ensuite (Worker `766d1018`).
 
 > **17 novembre 2026 (0 h 30) — sources « en panne » = 429 de Google News.** MOH : « pq des sources
 > sont en pannes ? ». Constaté par le MCP : Reuters World, Chatham House, ISW, Crisis Group, toutes en
