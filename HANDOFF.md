@@ -14,6 +14,8 @@
 sommet d'Alaska 15/08/2025, objectif OTAN de 5 % à La Haye 25/06/2025, drones russes en Pologne
 09-10/09/2025, accords de Washington RDC–Rwanda 04/12/2025, manœuvres chinoises de fin décembre 2025).
 
+**Compte « User » passé de membre à visiteur (17/11, accord de MOH)** : c'était la vraie raison pour laquelle il ne voyait pas la barre visiteur (`UPDATE comptes` en D1 distante ; la page Comptes ne sait pas changer un rôle). Comptes en prod : MOH admin, Simon membre, User visiteur.
+
 **Avis « Nouvelle version » (17/11, fin d'après-midi) : déployé** (Worker `72c6c2f4`, accord de MOH ; `sw.js` et le JS servis contiennent le correctif). Joue seulement à partir du prochain déploiement pour une page déjà ouverte ; à confirmer par MOH après le prochain.
 MOH, en visiteur sur téléphone, voyait encore l'ancienne barre après le déploiement `8ef91964`.
 
