@@ -6,8 +6,8 @@
 
 ## Prochaine étape
 
-**Étincelles sur la carte (17/11, nuit) : commité, pas déployé ni poussé** (attend l'accord de MOH pour
-`npm run deployer`). À juger par MOH : la liste `POINTS_CHAUDS` et les niveaux (`shared/src/geo.ts`,
+**Étincelles sur la carte (17/11, nuit) : déployées et poussées** (Worker `c06cddcf`, accord de MOH ;
+`/carte` 200, chunk `Carte` servi avec « Autres points chauds »). À juger par MOH : la liste `POINTS_CHAUDS` et les niveaux (`shared/src/geo.ts`,
 choix de Claude, connaissances arrêtées mi-2026 : Venezuela, Groenland, Afghanistan–Pakistan à revoir),
 le bruit de mots larges (« afghan », « colombi » attrapent des articles hors conflit). MOH avait
 annoncé « changer quelque chose sur la carte » sans dire quoi : lui redemander.
@@ -276,7 +276,7 @@ Hors du dossier `worker`, les commandes wrangler demandent `--name veille-geopo`
 > plus rapides si ça accélère ; un point sous 3 articles en 7 j s'éteint (gris). Au clic, fiche avec
 > les 5 derniers articles (CarteArticle compacte, « N de plus »), aussi pour les grands dossiers.
 > Liste « Autres points chauds » sous les grands dossiers. Mobile : un choix dans la liste remonte
-> au globe. Vu en local (8788) en 1400 px sombre et 375 px clair. Tests 179 verts. **Pas déployé.**
+> au globe. Vu en local (8788) en 1400 px sombre et 375 px clair. Tests 179 verts. Déployé (Worker `c06cddcf`, accord de MOH).
 
 > **17 novembre 2026 (soir) — défauts de la version mobile.** MOH : « dans briefing on ne peut pas
 > avoir accès aux liens des sources ». Deux causes. (1) Rendu : `[A](…)[B](…)` donnait des `<a>`
