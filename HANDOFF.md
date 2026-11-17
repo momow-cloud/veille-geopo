@@ -6,7 +6,7 @@
 
 ## Prochaine étape
 
-**Avis « Nouvelle version » (17/11, fin d'après-midi) : fait en local, pas déployé** (`npm run deployer` sur accord de MOH).
+**Avis « Nouvelle version » (17/11, fin d'après-midi) : déployé** (Worker `72c6c2f4`, accord de MOH ; `sw.js` et le JS servis contiennent le correctif). Joue seulement à partir du prochain déploiement pour une page déjà ouverte ; à confirmer par MOH après le prochain.
 MOH, en visiteur sur téléphone, voyait encore l'ancienne barre après le déploiement `8ef91964`.
 
 **Barre du bas des visiteurs à 7 onglets (17/11, après-midi) : déployée** (Worker `8ef91964`, accord de MOH ; `/grands-dossiers` 200, onglet présent dans le JS servi). À voir par MOH avec un vrai compte visiteur sur téléphone.
@@ -253,7 +253,7 @@ Hors du dossier `worker`, les commandes wrangler demandent `--name veille-geopo`
 > compare le script `index-<hash>.js`, et propose « Mettre à jour » (pas de rechargement automatique,
 > pour ne pas perdre un texte en cours). Piège trouvé en testant : `sw.js` servait son `/` en cache à
 > ce `fetch` ; il laisse maintenant passer toute requête `cache: 'no-store'`. Vu en local : aucun faux
-> avis, avis après une nouvelle construction, le bouton recharge. Cause exacte chez MOH non prouvée.
+> avis, avis après une nouvelle construction, le bouton recharge. Cause exacte chez MOH non prouvée. Déployé ensuite (Worker `72c6c2f4`).
 
 > **17 novembre 2026 (après-midi, fin) — marqueur des États-Unis sur la carte.** MOH : le point
 > Chine–États-Unis était au milieu du Pacifique (il prenait le `centre` du cadrage, [-170, 38]).
