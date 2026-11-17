@@ -4,6 +4,7 @@ import type { ReactNode } from 'react';
 import { Link, useLocation } from 'wouter';
 import { useDroits, useSession, type Role } from '@/stores';
 import { useDeconnexion } from './Compte';
+import { MiseAJour } from './MiseAJour';
 import { BarreEtat } from './Terminal';
 
 // `mobile` : présent dans la barre du bas du téléphone (cinq pour les membres, sept pour les visiteurs ;
@@ -172,6 +173,7 @@ export function Coquille({ children }: { children: ReactNode }) {
       </nav>
 
       <BarreEtat />
+      <MiseAJour />
       <main id="contenu" className={`mx-auto w-full min-w-0 px-4 pb-[calc(env(safe-area-inset-bottom)+6rem)] ${
           pleinEcran ? 'max-w-3xl lg:max-w-none lg:px-0 lg:pb-0' : `${large ? 'max-w-6xl' : 'max-w-3xl'} lg:px-10 lg:pb-16`
         }`}>
