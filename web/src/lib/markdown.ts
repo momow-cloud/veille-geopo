@@ -95,7 +95,9 @@ export function rendreMarkdown(source: string, options: OptionsMarkdown = {}): s
   }
   fermerParagraphe();
   fermerListe();
-  return html.join('\n');
+  // Deux liens accolés ([A](…)[B](…)) n'offrent aucun point de coupure : sur téléphone, les
+  // étiquettes de source débordaient de l'écran. Une espace entre elles permet le retour à la ligne.
+  return html.join('\n').replace(/<\/a><a /g, '</a> <a ');
 }
 
 /** Première phrase utile d'un briefing en Markdown (sans titres ni balises). */

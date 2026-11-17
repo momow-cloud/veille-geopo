@@ -187,9 +187,9 @@ export function GrandDossier({ id, onglet }: { id: string; onglet?: string | und
               Chronologie
               {liste && <span className="text-encre-3 tabular-nums">{liste.length}</span>}
               {aVerifier > 0 && (
-                <span className="text-attention tabular-nums" title={`${aVerifier} à vérifier`}>
-                  · {aVerifier}
-                  <span className="hidden sm:inline"> à vérifier</span>
+                // Masqué sur téléphone pour que les 4 onglets tiennent : la chronologie le rappelle en tête.
+                <span className="hidden text-attention tabular-nums sm:inline" title={`${aVerifier} à vérifier`}>
+                  · {aVerifier} à vérifier
                 </span>
               )}
             </Onglet>
@@ -641,7 +641,7 @@ function LigneJalon({ jalon, remplacer, retirer, voirSujet }: { jalon: Jalon; re
         <Origine jalon={jalon} />
         {ecrire ? (
           <button
-            className={`ml-auto rounded p-0.5 ${jalon.majeur ? 'text-accent' : 'text-encre-3/60 hover:text-encre-2'}`}
+            className={`cible-tactile ml-auto rounded p-0.5 ${jalon.majeur ? 'text-accent' : 'text-encre-3/60 hover:text-encre-2'}`}
             aria-pressed={jalon.majeur}
             title={jalon.majeur ? 'Grand moment : retirer' : 'Marquer comme grand moment'}
             onClick={basculerMajeur}
@@ -654,28 +654,28 @@ function LigneJalon({ jalon, remplacer, retirer, voirSujet }: { jalon: Jalon; re
       </div>
       <p className={`mt-1 font-texte text-[1rem] leading-snug ${jalon.aVerifier ? 'text-encre-2' : 'text-encre'}`}>{jalon.texte}</p>
       {jalon.portee && <p className="mt-1 text-[0.86rem] leading-relaxed text-encre-3">{jalon.portee}</p>}
-      <div className="mt-1.5 flex flex-wrap items-center gap-3 text-[0.78rem] text-encre-3 [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-focus-within:opacity-100 [@media(hover:hover)]:group-hover:opacity-100">
+      <div className="mt-1.5 flex flex-wrap items-center gap-3 text-[0.78rem] text-encre-3 [@media(pointer:coarse)]:mt-0.5 [@media(pointer:coarse)]:gap-x-2 [@media(pointer:coarse)]:gap-y-0 [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-focus-within:opacity-100 [@media(hover:hover)]:group-hover:opacity-100">
         {jalon.aVerifier && ecrire && (
-          <button className="flex items-center gap-1 font-semibold text-accent hover:underline" onClick={valider}>
+          <button className="cible-tactile flex items-center gap-1 font-semibold text-accent hover:underline" onClick={valider}>
             <Check size={14} /> Vérifié
           </button>
         )}
         {jalon.lien && (
-          <a className="hover:text-encre hover:underline" href={jalon.lien} target="_blank" rel="noreferrer">
+          <a className="cible-tactile hover:text-encre hover:underline" href={jalon.lien} target="_blank" rel="noreferrer">
             Lire la source
           </a>
         )}
         {jalon.sujetId && jalon.sujetDisponible && (
-          <button className="hover:text-encre hover:underline" onClick={() => voirSujet(jalon.sujetId as string)}>
+          <button className="cible-tactile hover:text-encre hover:underline" onClick={() => voirSujet(jalon.sujetId as string)}>
             Voir le sujet
           </button>
         )}
         {ecrire && (
           <>
-            <button className="flex items-center gap-1 hover:text-encre" onClick={() => setEdition(true)}>
+            <button className="cible-tactile flex items-center gap-1 hover:text-encre" onClick={() => setEdition(true)}>
               <Pencil size={13} /> Modifier
             </button>
-            <button className="flex items-center gap-1 hover:text-panne" onClick={supprimer}>
+            <button className="cible-tactile flex items-center gap-1 hover:text-panne" onClick={supprimer}>
               <Trash2 size={13} /> Supprimer
             </button>
           </>

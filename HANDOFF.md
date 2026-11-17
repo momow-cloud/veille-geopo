@@ -6,6 +6,11 @@
 
 ## Prochaine étape
 
+**Défauts mobiles + sources du briefing (17/11, soir) : faits en local, pas déployés** (`npm run deployer` sur accord de MOH).
+Le briefing du 17/11 (Mistral, secours) n'a **aucun lien** et recopie celui du 16/11 : à régénérer si MOH le veut
+(workflow briefing à la main ; Gemini peut encore être en quota). Le collecteur prendra le correctif au prochain run
+(il lit `shared/` depuis le dépôt : pousser suffit, pas de déploiement nécessaire pour lui).
+
 **Chronologies vérifiées (17/11, soir) : corrigé en prod (D1), rien à déployer.** 272 des 277 jalons
 « à vérifier » validés (`a_verifier` = 0), dont 95 corrigés (date ou texte). 5 laissés « à vérifier »
 (Russie–OTAN 27/03/2025 et 25/06/2025, Corée du Nord 21/08/2025, Taïwan 11/12/2024 et 12/09/2025).
@@ -255,6 +260,19 @@ Hors du dossier `worker`, les commandes wrangler demandent `--name veille-geopo`
 
 ## Journal
 
+> **17 novembre 2026 (soir) — défauts de la version mobile.** MOH : « dans briefing on ne peut pas
+> avoir accès aux liens des sources ». Deux causes. (1) Rendu : `[A](…)[B](…)` donnait des `<a>`
+> insécables accolés, sans point de coupure ; sur 375 px la page du 16/11 faisait 717 px de large et les
+> dernières sources étaient hors écran. `rendreMarkdown` met une espace entre `</a><a`. (2) Le
+> briefing du 17/11, écrit par Mistral (secours), cite `[BBC World]` au lieu de `[a12]` et recopie
+> presque mot pour mot « L'essentiel » du 16/11 (que le prompt lui donnait, liens compris). Fait :
+> le briefing de la veille part sans ses liens (`sansLiens`) avec « ne le recopie pas » ;
+> `resoudreReferences` relie en secours un `[Nom de source]` à l'article de cette source le plus proche
+> de la phrase (mots communs titre + chapô). Audit mobile de tous les écrans en prod (375 px, mesures JS) :
+> pas d'autre débordement ; au doigt (`pointer: coarse`), étiquettes de source portées de 18 à 31 px,
+> actions de la chronologie (étoile, Lire la source, Modifier…) à 40 px (`.cible-tactile`) ; onglet
+> Chronologie sans le « · 30 à vérifier » sur téléphone pour que « Fond » tienne. 178 tests verts.
+
 > **17 novembre 2026 (soir) — vérification des chronologies.** MOH : beaucoup de dates à vérifier
 > dans les grands dossiers. Fait : export des 277 jalons `a_verifier = 1` de D1 (prod), relecture un
 > par un ; ceux d'avant mi-2026 de mémoire, ceux de 2026 par recherche web (presse datée). 95
@@ -273,12 +291,6 @@ Hors du dossier `worker`, les commandes wrangler demandent `--name veille-geopo`
 > pour ne pas perdre un texte en cours). Piège trouvé en testant : `sw.js` servait son `/` en cache à
 > ce `fetch` ; il laisse maintenant passer toute requête `cache: 'no-store'`. Vu en local : aucun faux
 > avis, avis après une nouvelle construction, le bouton recharge. Cause exacte chez MOH non prouvée. Déployé ensuite (Worker `72c6c2f4`).
-
-> **17 novembre 2026 (après-midi, fin) — marqueur des États-Unis sur la carte.** MOH : le point
-> Chine–États-Unis était au milieu du Pacifique (il prenait le `centre` du cadrage, [-170, 38]).
-> Fait : champ optionnel `point` dans `Zone` (`shared/src/geo.ts`), posé à [-98.5, 39.5] pour
-> `f-chine-usa` ; `Carte.tsx` pose le marqueur sur `point ?? centre`, le cadrage ne change pas.
-> Vu en local (grand écran, sombre) : marqueur sur les États-Unis. 173 tests verts. Déployé ensuite (Worker `554da9ae`).
 
 ## Décisions (et pourquoi)
 

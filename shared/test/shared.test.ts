@@ -21,6 +21,7 @@ import {
   retirerSection,
   requeteFts,
   resoudreReferences,
+  sansLiens,
   texteBrut,
 } from '../src/index.ts';
 
@@ -101,6 +102,31 @@ describe('prompts', () => {
     expect(resoudreReferences('Fait [a1][a2]. Autre [a1, a2]. Faux [a9].', p.refs)).toBe(
       'Fait [RFI](https://rfi.fr/1)[BBC](https://bbc.co.uk/2). Autre [RFI](https://rfi.fr/1) [BBC](https://bbc.co.uk/2). Faux.',
     );
+  });
+});
+
+describe('références du briefing écrites en noms de source', () => {
+  const articles = [
+    { id: '1', source: 'BBC World', url: 'https://bbc.co.uk/aden', titre: 'Houthis close in on Aden', resume: 'Government forces redeploy', publieLe: '2026-11-17T08:00:00Z' },
+    { id: '2', source: 'BBC World', url: 'https://bbc.co.uk/estonie', titre: 'Estonia closes Russia border', resume: 'Sabotage of drone maker', publieLe: '2026-11-17T08:00:00Z' },
+    { id: '3', source: 'Reuters – World', url: 'https://reuters.com/r', titre: 'Missiles fired at Riyadh', resume: '', publieLe: '2026-11-17T08:00:00Z' },
+  ];
+  const { refs } = promptBriefing({ date: '2026-11-17', articles, dossiers: [] });
+  it('relie [Nom] à l’article de cette source le plus proche de la phrase', () => {
+    expect(resoudreReferences('- Estonia border closed after sabotage [BBC World][Reuters – World].\n- Aden threatened by Houthis [BBC World].', refs)).toBe(
+      '- Estonia border closed after sabotage [BBC World](https://bbc.co.uk/estonie)[Reuters – World](https://reuters.com/r).\n- Aden threatened by Houthis [BBC World](https://bbc.co.uk/aden).',
+    );
+  });
+  it('laisse les crochets inconnus et les liens déjà résolus', () => {
+    expect(resoudreReferences('Voir [note] et [a1].', refs)).toBe('Voir [note] et [BBC World](https://bbc.co.uk/aden).');
+  });
+  it('envoie le briefing de la veille sans ses liens', () => {
+    const p = promptBriefing({ date: '2026-11-17', articles, dossiers: [], briefingPrecedent: '- Fait [BBC World](https://bbc.co.uk/x)[RFI](https://rfi.fr/y).' });
+    expect(p.message).toContain('- Fait.');
+    expect(p.message).not.toContain('https://bbc.co.uk/x');
+  });
+  it('sansLiens', () => {
+    expect(sansLiens('A [x](https://a.fr) b [y](https://b.fr).')).toBe('A b.');
   });
 });
 

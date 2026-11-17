@@ -219,6 +219,31 @@
   .prose-veille .sources a:hover {
     color: var(--accent);
   }
+  /* Au doigt, les étiquettes de source font ~18 px de haut : on les grossit pour qu'elles se touchent. */
+  @media (pointer: coarse) {
+    .prose-veille a,
+    .prose-veille .sources a {
+      display: inline-block;
+      font-size: 0.72rem;
+      padding: 0.6rem 0.6rem;
+      margin: 0.12rem 0.05rem;
+      line-height: 1;
+      vertical-align: 0.05em;
+    }
+    .prose-veille .sources {
+      gap: 0.15em;
+    }
+  }
+  /* Petites actions textuelles (chronologie…) : zone de toucher d'au moins 40 px au doigt. */
+  @media (pointer: coarse) {
+    .cible-tactile {
+      min-height: 40px;
+      min-width: 40px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+  }
   .prose-veille code {
     font-size: 0.9em;
     background: var(--surface-2);

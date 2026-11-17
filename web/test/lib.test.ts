@@ -7,6 +7,9 @@ import { parametres } from '../src/services/api';
 import type { Article, Jalon, Piece } from '../src/services/types';
 
 describe('rendreMarkdown', () => {
+  it('sépare les liens accolés pour qu’ils passent à la ligne', () => {
+    expect(rendreMarkdown('Fait [A](https://a.fr)[B](https://b.fr).')).toContain('</a> <a ');
+  });
   it('met en forme titres, listes, gras et liens', () => {
     const html = rendreMarkdown('## L’essentiel\n- **Iran** : frappe [RFI](https://rfi.fr/a)\n- second\n\nParagraphe *nuancé*.');
     expect(html).toContain('<h2>L’essentiel</h2>');
@@ -30,7 +33,7 @@ describe('rendreMarkdown', () => {
   it('regroupe les sources en fin de puce, sans doublon ni espace avant la ponctuation', () => {
     const html = rendreMarkdown('- **Front** : recul [A](https://a.fr/1). Riposte [A](https://a.fr/1)[B](https://b.fr/2).', { sourcesEnFin: true });
     expect(html).toBe(
-      '<ul>\n<li><strong>Front</strong> : recul. Riposte. <span class="sources"><a href="https://a.fr/1" target="_blank" rel="noopener noreferrer">A</a><a href="https://b.fr/2" target="_blank" rel="noopener noreferrer">B</a></span></li>\n</ul>',
+      '<ul>\n<li><strong>Front</strong> : recul. Riposte. <span class="sources"><a href="https://a.fr/1" target="_blank" rel="noopener noreferrer">A</a> <a href="https://b.fr/2" target="_blank" rel="noopener noreferrer">B</a></span></li>\n</ul>',
     );
   });
 

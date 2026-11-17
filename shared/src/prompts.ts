@@ -110,8 +110,8 @@ Ignore les faits divers, le sport, la culture et la politique intérieure sans p
     options.risques ? `\n\n${CONSIGNE_RISQUES} Place ces remarques dans « L'essentiel » ou « Signaux faibles », jamais dans une section à part.` : ''
   }`;
 
-  const message = `${options.risques ? `## Évaluations de risque pays (ses fiches)\n${options.risques}\n\n` : ''}${avecDossiers ? `## Dossiers suivis et état des connaissances du lecteur\n${blocDossiers(options.dossiers)}\n\n` : ''}## Briefing de la veille (pour éviter les redites)
-${options.briefingPrecedent?.trim() ? options.briefingPrecedent.trim().slice(0, 6000) : '(aucun)'}
+  const message = `${options.risques ? `## Évaluations de risque pays (ses fiches)\n${options.risques}\n\n` : ''}${avecDossiers ? `## Dossiers suivis et état des connaissances du lecteur\n${blocDossiers(options.dossiers)}\n\n` : ''}## Briefing de la veille (pour éviter les redites : ne le recopie pas, n'en reprends un point que s'il a changé, et ne cite pas ses sources)
+${options.briefingPrecedent?.trim() ? sansLiens(options.briefingPrecedent).slice(0, 6000) : '(aucun)'}
 
 ## Articles des dernières 24 heures (${options.articles.length})
 ${texte}`;
@@ -226,14 +226,61 @@ export function retirerSection(texte: string, titre: string): string {
 }
 
 export function resoudreReferences(texte: string, refs: Map<string, ArticleContexte>): string {
-  return texte.replace(/\[(a\d+(?:\s*[,;]\s*a\d+)*)\]/g, (_, groupe: string) =>
+  const lies = texte.replace(/\[(a\d+(?:\s*[,;]\s*a\d+)*)\]/g, (_, groupe: string) =>
     groupe
       .split(/[,;]/)
       .map((r) => refs.get(r.trim()))
       .filter((a): a is ArticleContexte => Boolean(a))
       .map((a) => `[${a.source}](${a.url})`)
       .join(' '),
-  ).replace(/ +([.,;])/g, '$1');
+  );
+  return lierNomsDeSource(lies, refs).replace(/ +([.,;])/g, '$1');
+}
+
+/** Retire les liens Markdown d'un texte (garde le texte des titres, efface les citations de source). */
+export function sansLiens(texte: string): string {
+  return texte
+    .replace(/\s*\[[^\]]+\]\(https?:\/\/[^\s)]+\)/g, '')
+    .replace(/ +([.,;])/g, '$1')
+    .trim();
+}
+
+const motsDe = (t: string) =>
+  new Set(
+    t
+      .toLowerCase()
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .split(/[^a-z0-9]+/)
+      .filter((m) => m.length > 3),
+  );
+
+/**
+ * Filet de sécurité : certains modèles (le secours surtout) écrivent [BBC World] au lieu de [a12].
+ * Un nom de source connu, sans lien, est relié à l'article de cette source dont le titre et le
+ * chapô partagent le plus de mots avec la phrase qui le cite. Un nom inconnu reste du texte.
+ */
+function lierNomsDeSource(texte: string, refs: Map<string, ArticleContexte>): string {
+  const parSource = new Map<string, ArticleContexte[]>();
+  for (const a of refs.values()) parSource.set(a.source, [...(parSource.get(a.source) ?? []), a]);
+  if (!parSource.size) return texte;
+  return texte
+    .split('\n')
+    .map((ligne) => {
+      const mots = motsDe(ligne.replace(/\[[^\]]*\](\([^)]*\))?/g, ' '));
+      return ligne.replace(/\[([^\]\n]+)\](?!\()/g, (brut, nom: string) => {
+        const candidats = parSource.get(nom.trim());
+        if (!candidats) return brut;
+        let meilleur = candidats[0]!;
+        let score = -1;
+        for (const a of candidats) {
+          const communs = [...motsDe(`${a.titre} ${a.resume}`)].filter((m) => mots.has(m)).length;
+          if (communs > score) [meilleur, score] = [a, communs];
+        }
+        return `[${meilleur.source}](${meilleur.url})`;
+      });
+    })
+    .join('\n');
 }
 
 // ── Sujets : ce que chaque nouvel article apporte ──────────────────────

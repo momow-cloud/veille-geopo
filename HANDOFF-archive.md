@@ -1,5 +1,11 @@
 # HANDOFF — archive du journal
 
+> **17 novembre 2026 (après-midi, fin) — marqueur des États-Unis sur la carte.** MOH : le point
+> Chine–États-Unis était au milieu du Pacifique (il prenait le `centre` du cadrage, [-170, 38]).
+> Fait : champ optionnel `point` dans `Zone` (`shared/src/geo.ts`), posé à [-98.5, 39.5] pour
+> `f-chine-usa` ; `Carte.tsx` pose le marqueur sur `point ?? centre`, le cadrage ne change pas.
+> Vu en local (grand écran, sombre) : marqueur sur les États-Unis. 173 tests verts. Déployé ensuite (Worker `554da9ae`).
+
 > **17 novembre 2026 (après-midi, suite) — barre du bas des visiteurs.** MOH veut, pour les
 > visiteurs sur téléphone : Accueil, Fil, Briefing, Carte, Catalogue, Semaine, Grands dossiers
 > (membres et admin gardent leurs 5). Fait : nouvelle page `/grands-dossiers` (index ; la liste de
