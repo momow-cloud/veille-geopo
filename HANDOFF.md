@@ -52,14 +52,12 @@ Accueil, Fil, Briefing, Carte, Catalogue, Semaine, Grands dossiers ; membres et 
 
 **Bouton Carte en haut de l'accueil (17/11, après-midi) : déployé** (Worker `13cf01e2`, accord de MOH ; bouton présent dans le JS servi en prod). À confirmer par MOH sur son téléphone (recharger une fois si l'ancienne version reste en cache).
 
-**Horloge par le Worker (17/11, après-midi) : déployée et poussée** (Worker `29855d02`, accord de MOH ; les deux cron apparaissent au déploiement ; site 200). **En attente du jeton de MOH** : `GITHUB_DISPATCH_TOKEN` absent des secrets, donc le cron ne lance rien pour l'instant. Cron du Worker
-(`triggers.crons` : `17 */2 * * *` collecte, `20 5 * * *` briefing) → `src/declencheur.ts` appelle
-`workflow_dispatch` sur GitHub. Reste : 2) **MOH**
-crée un jeton GitHub à portée fine (ce dépôt seul, Actions en lecture/écriture) et le pose par
-`npx wrangler secret put GITHUB_DISPATCH_TOKEN` — Claude ne le voit jamais ; 3) attendre une collecte
-`workflow_dispatch` à h:17 dans Actions (ou les logs `wrangler tail`) ; 4) variable de dépôt
-`HORLOGE=worker` pour faire taire les cron GitHub (les jobs ont `if: … vars.HORLOGE != 'worker'`).
-README 3.6 décrit tout ça.
+**Horloge par le Worker (17/11) : en service.** Cron du Worker (`17 */2 * * *` collecte,
+`20 5 * * *` briefing) → `src/declencheur.ts` → `workflow_dispatch`. Jeton `GITHUB_DISPATCH_TOKEN`
+posé par MOH (portée fine, Actions R/W, ce dépôt ; **sans expiration**, choix de MOH). 1er passage
+vérifié : collecte lancée à 14:17:45 UTC pile, réussie (le cron GitHub du créneau 12:17 était parti à
+13:26). Variable de dépôt `HORLOGE=worker` posée à 14:22 UTC : les cron GitHub sont ignorés (secours :
+supprimer la variable). À vérifier demain : briefing lancé à 5:20 UTC par le Worker.
 
 **Secours Workers AI pour les sujets (17/11, midi) : déployé et poussé** (Worker `240014ce`, accord de MOH ; route vivante, 401 sans jeton ; validation à 32 768 pas testée en prod, faute de jeton d'ingestion connu). Le 17/11, briefing
 programmé sauté par GitHub ; rattrapé à 13 h 03 par la collecte (`--si-absent`), écrit par Mistral
