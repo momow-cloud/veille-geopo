@@ -5,7 +5,7 @@
  * pastille : articles des dernières 24 h. Le signal à lire est l'accélération (24 h contre la
  * moyenne quotidienne de la semaine), pas le volume brut, qui suit surtout la taille des rédactions.
  *
- * Étincelles : guerres (rouge) et fortes tensions (ambre), sur les grands dossiers concernés et
+ * Étincelles (petites étoiles fixes) : guerres (rouge) et fortes tensions (ambre), sur les grands dossiers concernés et
  * sur des points chauds qui n'ont pas leur page (`POINTS_CHAUDS`). Un point sans article depuis
  * 7 jours s'éteint. Au clic, les derniers articles qui en parlent.
  *
@@ -328,7 +328,7 @@ export function Carte() {
     const accelere = l.accel !== null && l.accel >= SEUIL_ACCELERATION;
     return createPortal(
       <span className="relative inline-grid place-items-center">
-        {z.niveau && <Etincelle niveau={z.niveau} taille={taille} vive={accelere} />}
+        {z.niveau && <Etincelle niveau={z.niveau} taille={taille} />}
         <button
         type="button"
         onClick={() => setChoisie(z.id)}
@@ -348,7 +348,6 @@ export function Carte() {
   const etincelles = lignesPoints.map((l) => {
     const p = l.point;
     const eteint = l.semaine !== null && l.semaine < SEUIL_ACTIF;
-    const accelere = l.accel !== null && l.accel >= SEUIL_ACCELERATION;
     return createPortal(
       <button
         type="button"
@@ -358,7 +357,7 @@ export function Carte() {
         title={p.libelle}
         className={`point-chaud point-chaud-${p.niveau} ${eteint ? 'point-chaud-eteint' : ''}`}
       >
-        {!eteint && <Etincelle niveau={p.niveau} taille={14} vive={accelere} />}
+        {!eteint && <Etincelle niveau={p.niveau} taille={8} />}
         <span className="point-chaud-coeur" aria-hidden />
       </button>,
       noeuds[p.id]!,
@@ -531,20 +530,13 @@ function Volumes({ ligne }: { ligne: Pick<Ligne, 'jour' | 'semaine' | 'accel'> }
   );
 }
 
-/**
- * Étincelles autour d'un point : un halo qui respire et quatre éclats qui scintillent en décalé.
- * Purement décoratif (aria-hidden) ; figé si le système demande moins de mouvement.
- * `vive` : la zone accélère, les éclats vont plus vite.
- */
-function Etincelle({ niveau, taille, vive = false }: { niveau: Niveau; taille: number; vive?: boolean }) {
+/** Une petite étoile fixe en haut à droite du point : guerre (rouge) ou forte tension (ambre). */
+function Etincelle({ niveau, taille }: { niveau: Niveau; taille: number }) {
   return (
-    <span aria-hidden className={`etincelle etincelle-${niveau} ${vive ? 'etincelle-vive' : ''}`} style={{ '--t': `${taille}px` } as React.CSSProperties}>
-      <span className="etincelle-halo" />
-      {[0, 1, 2, 3].map((i) => (
-        <svg key={i} className={`etincelle-eclat etincelle-eclat-${i}`} viewBox="-1 -1 2 2">
-          <path d="M0-1C.08-.08.08-.08 1 0 .08.08.08.08 0 1-.08.08-.08.08-1 0-.08-.08-.08-.08 0-1Z" />
-        </svg>
-      ))}
+    <span aria-hidden className={`etincelle etincelle-${niveau}`} style={{ '--t': `${taille}px` } as React.CSSProperties}>
+      <svg className="etincelle-eclat" viewBox="-1 -1 2 2">
+        <path d="M0-1C.08-.08.08-.08 1 0 .08.08.08.08 0 1-.08.08-.08.08-1 0-.08-.08-.08-.08 0-1Z" />
+      </svg>
     </span>
   );
 }
@@ -566,7 +558,6 @@ function Legende() {
       <span className="inline-flex items-center gap-1.5">
         <PuceNiveau niveau="tension" /> forte tension
       </span>
-      <span>étincelles vives : ça accélère</span>
     </p>
   );
 }
