@@ -6,7 +6,7 @@
 
 ## Prochaine étape
 
-**Bouton Carte retiré du haut de l'accueil (17/11, nuit, demande de MOH) : commité, pas déployé.** La carte reste
+**Bouton Carte retiré du haut de l'accueil (17/11, nuit, demande de MOH) : déployé** (Worker `b2f84cdc`, accord de MOH ; accueil 200). La carte reste
 dans « Aussi » sur l'accueil (et dans la barre des visiteurs).
 
 **Étincelles sur la carte (17/11, nuit) : déployées** (Worker `c06cddcf`). **MOH les a trouvées
