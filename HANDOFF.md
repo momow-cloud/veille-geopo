@@ -17,9 +17,13 @@ le bruit de mots larges (« afghan », « colombi » attrapent des articles hors
 annoncé « changer quelque chose sur la carte » sans dire quoi : lui redemander.
 
 **Défauts mobiles + sources du briefing (17/11, soir) : déployés et poussés** (Worker `dffcb30d`, accord de MOH ; en prod, briefing du 16/11 en 375 px : plus de débordement, étiquettes à 31 px).
-Le briefing du 17/11 (Mistral, secours) n'a **aucun lien** et recopie celui du 16/11 : à régénérer si MOH le veut
-(workflow briefing à la main ; Gemini peut encore être en quota). Le collecteur prendra le correctif au prochain run
-(il lit `shared/` depuis le dépôt : pousser suffit, pas de déploiement nécessaire pour lui).
+Briefing du 17/11 **relancé** (accord de MOH, run 44090472292, 13 h 21 UTC ; le 1er essai coupé à 10 min, délai porté à 20 min
+dans `briefing.yml`). Toujours écrit par **Mistral** (Gemini à court de quota, « sujets » aussi passé par Mistral) : liens
+présents, mais il recopie encore des puces du 16/11, doublons, une puce « Serbie » qui décrit Prague, et des sources
+sans rapport (DW Guinée pour Bab el-Mandeb et Ebola). D'où le seuil ajouté ensuite : un `[Nom]` n'est relié que si
+l'article partage ≥ 2 mots avec la phrase, sinon la citation saute. **À juger demain** : le briefing de 5 h 20 UTC
+(Gemini, quota neuf) avec le prompt sans liens de la veille. Si Mistral continue de recopier, envisager de ne pas
+lui donner le briefing de la veille du tout.
 
 **Chronologies vérifiées (17/11, soir) : corrigé en prod (D1), rien à déployer.** 272 des 277 jalons
 « à vérifier » validés (`a_verifier` = 0), dont 95 corrigés (date ou texte). 5 laissés « à vérifier »

@@ -258,8 +258,12 @@ const motsDe = (t: string) =>
 /**
  * Filet de sécurité : certains modèles (le secours surtout) écrivent [BBC World] au lieu de [a12].
  * Un nom de source connu, sans lien, est relié à l'article de cette source dont le titre et le
- * chapô partagent le plus de mots avec la phrase qui le cite. Un nom inconnu reste du texte.
+ * chapô partagent le plus de mots avec la phrase qui le cite, à condition d'en partager au moins
+ * deux : sinon le modèle a attribué le fait à une source qui n'en parle pas, et la citation est
+ * retirée plutôt que de pointer vers un article sans rapport. Un nom inconnu reste du texte.
  */
+const MOTS_COMMUNS_MIN = 2;
+
 function lierNomsDeSource(texte: string, refs: Map<string, ArticleContexte>): string {
   const parSource = new Map<string, ArticleContexte[]>();
   for (const a of refs.values()) parSource.set(a.source, [...(parSource.get(a.source) ?? []), a]);
@@ -277,7 +281,7 @@ function lierNomsDeSource(texte: string, refs: Map<string, ArticleContexte>): st
           const communs = [...motsDe(`${a.titre} ${a.resume}`)].filter((m) => mots.has(m)).length;
           if (communs > score) [meilleur, score] = [a, communs];
         }
-        return `[${meilleur.source}](${meilleur.url})`;
+        return score >= MOTS_COMMUNS_MIN ? `[${meilleur.source}](${meilleur.url})` : '';
       });
     })
     .join('\n');

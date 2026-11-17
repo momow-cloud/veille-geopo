@@ -114,8 +114,11 @@ describe('références du briefing écrites en noms de source', () => {
   const { refs } = promptBriefing({ date: '2026-11-17', articles, dossiers: [] });
   it('relie [Nom] à l’article de cette source le plus proche de la phrase', () => {
     expect(resoudreReferences('- Estonia border closed after sabotage [BBC World][Reuters – World].\n- Aden threatened by Houthis [BBC World].', refs)).toBe(
-      '- Estonia border closed after sabotage [BBC World](https://bbc.co.uk/estonie)[Reuters – World](https://reuters.com/r).\n- Aden threatened by Houthis [BBC World](https://bbc.co.uk/aden).',
+      '- Estonia border closed after sabotage [BBC World](https://bbc.co.uk/estonie).\n- Aden threatened by Houthis [BBC World](https://bbc.co.uk/aden).',
     );
+  });
+  it('retire la citation quand aucun article de la source ne parle du fait', () => {
+    expect(resoudreReferences('- Ebola spreads in Congo [BBC World].', refs)).toBe('- Ebola spreads in Congo.');
   });
   it('laisse les crochets inconnus et les liens déjà résolus', () => {
     expect(resoudreReferences('Voir [note] et [a1].', refs)).toBe('Voir [note] et [BBC World](https://bbc.co.uk/aden).');
