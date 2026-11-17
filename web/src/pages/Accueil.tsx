@@ -123,7 +123,16 @@ export function Accueil() {
         </Bloc>
       </div>
 
-      <Rubrique titre="Grands dossiers en cours" aide="classés par activité sur 7 jours" icone={<Hourglass size={16} />}>
+      <Rubrique
+        titre="Grands dossiers en cours"
+        aide="classés par activité sur 7 jours"
+        icone={<Hourglass size={16} />}
+        lien={
+          <Link href="/carte" className="bouton bouton-discret ml-auto shrink-0 text-[0.88rem]">
+            <Globe size={16} /> Carte
+          </Link>
+        }
+      >
         <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
           {fronts.map((c) => (
             <button
@@ -244,14 +253,25 @@ function Bloc({
   );
 }
 
-function Rubrique({ titre, aide, icone, children }: { titre: string; aide?: string; icone?: ReactNode; children: ReactNode }) {
+/** `lien` : une action posée à droite du titre (ex. ouvrir la carte des grands dossiers). */
+function Rubrique({ titre, aide, icone, lien, children }: { titre: string; aide?: string; icone?: ReactNode; lien?: ReactNode; children: ReactNode }) {
+  const entete = (
+    <h2 className="flex flex-wrap items-center gap-x-2 text-[0.95rem] font-semibold text-encre-2">
+      {icone && <span className="text-accent">{icone}</span>}
+      {titre}
+      {aide && <span className="text-[0.8rem] font-normal text-encre-3">· {aide}</span>}
+    </h2>
+  );
   return (
     <section className="mt-8 lg:mt-10">
-      <h2 className="mb-3 flex flex-wrap items-center gap-x-2 text-[0.95rem] font-semibold text-encre-2">
-        {icone && <span className="text-accent">{icone}</span>}
-        {titre}
-        {aide && <span className="text-[0.8rem] font-normal text-encre-3">· {aide}</span>}
-      </h2>
+      {lien ? (
+        <div className="mb-3 flex items-center gap-3">
+          {entete}
+          {lien}
+        </div>
+      ) : (
+        <div className="mb-3">{entete}</div>
+      )}
       {children}
     </section>
   );

@@ -1,5 +1,21 @@
 # HANDOFF — archive du journal
 
+> **17 novembre 2026 (nuit) — page d'un grand dossier refaite.** MOH : « la page des grands dossiers
+> n'est pas du tout optimale ». Mesuré en prod (Ukraine, 1 024 px) : 11 400 px d'un seul tenant, dont
+> 3 800 de risque pays (Hongrie d'abord, Ukraine en dernier) et 6 000 de chronologie. Fait, sur son
+> accord : **quatre onglets** collés sous le titre (Situation, Chronologie, Presse, Fond & risque),
+> chacun avec son adresse (`/grands-dossiers/:id/:onglet?`, changement d'onglet en `replace`) ;
+> la carte et les puces de sujet ouvrent directement la chronologie. **Risque pays** en tableau
+> compact (`RisquesPays compact enTete=…`) : pays du théâtre (`ZONES.pays`) en tête et déplié,
+> voisins en une ligne qu'on déplie ; `/sources` garde les cartes. **Chronologie** repliée
+> (`lib/chronologie.ts` : « 12 derniers mois » ouvert, puis une rubrique par année), bouton
+> « Relire les N à vérifier » en premier. **L'essentiel** découpé à ses `##` en parties repliables
+> (« Où on en est » et « À surveiller » ouvertes) ; sources regroupées en fin de puce
+> (`rendreMarkdown(…, { sourcesEnFin })`, sans doublon). Vu en local sur une copie des tables jalons,
+> risques, essentiels, fonds de prod : grand écran sombre et clair, mobile clair (les 4 onglets
+> tiennent en 375 px). Ukraine : 2 200 px sur Situation, 1 900 sur Chronologie. 160 tests verts,
+> typecheck propre. Déployé ensuite (Worker `f075afb7`).
+
 > **17 novembre 2026 (nuit) — secours de Gemini.** MOH : « on est obligé de passer par Gemini ? ».
 > Quota constaté : 20 requêtes/jour par modèle flash. GitHub Models vérifié : fermé le 30/07/2026.
 > Retenu : Cloudflare Workers AI, offre gratuite du compte existant (10 000 neurones/j, sans carte,

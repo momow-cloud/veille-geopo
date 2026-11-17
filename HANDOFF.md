@@ -6,6 +6,8 @@
 
 ## Prochaine étape
 
+**Bouton Carte sur l'accueil (17/11, après-midi) : fait en local, pas déployé** (`npm run deployer` sur accord de MOH).
+
 **Horloge par le Worker (17/11, après-midi) : déployée et poussée** (Worker `29855d02`, accord de MOH ; les deux cron apparaissent au déploiement ; site 200). **En attente du jeton de MOH** : `GITHUB_DISPATCH_TOKEN` absent des secrets, donc le cron ne lance rien pour l'instant. Cron du Worker
 (`triggers.crons` : `17 */2 * * *` collecte, `20 5 * * *` briefing) → `src/declencheur.ts` appelle
 `workflow_dispatch` sur GitHub. Reste : 2) **MOH**
@@ -237,6 +239,14 @@ Hors du dossier `worker`, les commandes wrangler demandent `--name veille-geopo`
 
 ## Journal
 
+> **17 novembre 2026 (après-midi) — carte introuvable sur téléphone.** MOH : « sur téléphone je ne
+> vois pas la carte » ; précisé : pas de bouton. La barre du bas des membres/admin est pleine
+> (Accueil, Fil, Briefing, Dossiers, Atelier) et le seul lien était dans « Aussi », tout en bas de
+> l'accueil. Fait : bouton « Carte » à droite du titre « Grands dossiers en cours » (`Rubrique` prend
+> une prop `lien`). Vu en local, mobile clair et sombre, grand écran. Piège noté : panneau navigateur
+> de Claude masqué ⇒ `requestAnimationFrame` suspendu ⇒ MapLibre ne charge jamais son style (globe
+> vide) ; ce n'est pas un bug de l'app. Pas déployé.
+
 > **17 novembre 2026 (0 h 30) — sources « en panne » = 429 de Google News.** MOH : « pq des sources
 > sont en pannes ? ». Constaté par le MCP : Reuters World, Chatham House, ISW, Crisis Group, toutes en
 > `HTTP 429`, toutes des recherches Google News ; les flux directs étaient OK. Cause : 8 requêtes en
@@ -265,22 +275,6 @@ Hors du dossier `worker`, les commandes wrangler demandent `--name veille-geopo`
 > 166 tests verts (6 nouveaux), typecheck propre. Vu en local (secrets jetables, comptes d'essai
 > supprimés ensuite) : visiteur grand écran sombre et mobile clair, membre (« Les autres », dossiers
 > vides), admin (Comptes, feuille de création). Déployé ensuite (Worker `6a8c1fb7`).
-
-> **17 novembre 2026 (nuit) — page d'un grand dossier refaite.** MOH : « la page des grands dossiers
-> n'est pas du tout optimale ». Mesuré en prod (Ukraine, 1 024 px) : 11 400 px d'un seul tenant, dont
-> 3 800 de risque pays (Hongrie d'abord, Ukraine en dernier) et 6 000 de chronologie. Fait, sur son
-> accord : **quatre onglets** collés sous le titre (Situation, Chronologie, Presse, Fond & risque),
-> chacun avec son adresse (`/grands-dossiers/:id/:onglet?`, changement d'onglet en `replace`) ;
-> la carte et les puces de sujet ouvrent directement la chronologie. **Risque pays** en tableau
-> compact (`RisquesPays compact enTete=…`) : pays du théâtre (`ZONES.pays`) en tête et déplié,
-> voisins en une ligne qu'on déplie ; `/sources` garde les cartes. **Chronologie** repliée
-> (`lib/chronologie.ts` : « 12 derniers mois » ouvert, puis une rubrique par année), bouton
-> « Relire les N à vérifier » en premier. **L'essentiel** découpé à ses `##` en parties repliables
-> (« Où on en est » et « À surveiller » ouvertes) ; sources regroupées en fin de puce
-> (`rendreMarkdown(…, { sourcesEnFin })`, sans doublon). Vu en local sur une copie des tables jalons,
-> risques, essentiels, fonds de prod : grand écran sombre et clair, mobile clair (les 4 onglets
-> tiennent en 375 px). Ukraine : 2 200 px sur Situation, 1 900 sur Chronologie. 160 tests verts,
-> typecheck propre. Déployé ensuite (Worker `f075afb7`).
 
 ## Décisions (et pourquoi)
 
