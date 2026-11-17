@@ -7,6 +7,9 @@ export default defineConfig(async () => {
     plugins: [
       cloudflareTest({
         wrangler: { configPath: './wrangler.jsonc' },
+        // La liaison `AI` est toujours distante : sans ça, les tests ouvrent une session
+        // Cloudflare, ce qui échoue en CI (pas de CLOUDFLARE_API_TOKEN). Les tests n'appellent pas l'IA.
+        remoteBindings: false,
         miniflare: {
           // Secrets factices, uniquement pour les tests.
           bindings: {
