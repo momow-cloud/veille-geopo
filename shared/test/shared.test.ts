@@ -12,6 +12,7 @@ import {
   idArticle,
   normaliserUrl,
   promptBriefing,
+  estTourDeLaNuit,
   promptAtelier,
   promptEssentiel,
   promptFond,
@@ -102,6 +103,31 @@ describe('prompts', () => {
     expect(resoudreReferences('Fait [a1][a2]. Autre [a1, a2]. Faux [a9].', p.refs)).toBe(
       'Fait [RFI](https://rfi.fr/1)[BBC](https://bbc.co.uk/2). Autre [RFI](https://rfi.fr/1) [BBC](https://bbc.co.uk/2). Faux.',
     );
+  });
+});
+
+describe('tour de la nuit de Courrier international', () => {
+  const nuit = {
+    id: 'n',
+    source: 'Courrier international',
+    url: 'https://www.courrierinternational.com/article/pendant-que-vous-dormiez-israel-yemen-les-informations-de-la-nuit_287400',
+    titre: 'Israël, Yémen, Vulcan : les informations de la nuit',
+    resume: 'Les principales actualités de ces dernières heures vues par la presse internationale',
+    publieLe: '2026-11-16T03:03:59Z',
+  };
+  const autre = { id: 'x', source: 'Courrier international', url: 'https://www.courrierinternational.com/article/autre_1', titre: 'Autre chose', resume: '', publieLe: '2026-11-16T05:00:00Z' };
+  it('reconnaît le tour de la nuit et lui seul', () => {
+    expect(estTourDeLaNuit(nuit)).toBe(true);
+    expect(estTourDeLaNuit(autre)).toBe(false);
+  });
+  it('donne ses sujets au prompt comme liste de contrôle', () => {
+    const p = promptBriefing({ date: '2026-11-16', articles: [autre, nuit], dossiers: [] });
+    expect(p.message).toContain('## Le tour de la nuit');
+    expect(p.message).toContain('[a2] Israël, Yémen, Vulcan\n');
+    expect(p.systeme).toContain('liste de contrôle');
+    const sans = promptBriefing({ date: '2026-11-16', articles: [autre], dossiers: [] });
+    expect(sans.message).not.toContain('tour de la nuit');
+    expect(sans.systeme).not.toContain('liste de contrôle');
   });
 });
 

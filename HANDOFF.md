@@ -6,6 +6,11 @@
 
 ## Prochaine étape
 
+**Briefing aidé par le « tour de la nuit » de Courrier international (17/11, demande de MOH) : commité, pas poussé.**
+Rien à déployer : le collecteur lit `shared/` depuis le dépôt, **pousser suffit** (avec l'accord de MOH). Le seuil
+de citation (≥ 2 mots communs, voir plus bas) part dans le même commit. À juger sur le briefing de 5 h 20 UTC
+suivant : les sujets du tour de la nuit sont-ils couverts, sans citer Courrier international à tort ?
+
 **Bouton Carte retiré du haut de l'accueil (17/11, nuit, demande de MOH) : déployé** (Worker `b2f84cdc`, accord de MOH ; accueil 200). La carte reste
 dans « Aussi » sur l'accueil (et dans la barre des visiteurs).
 
@@ -274,6 +279,15 @@ Hors du dossier `worker`, les commandes wrangler demandent `--name veille-geopo`
 
 ## Journal
 
+> **17 novembre 2026 (après-midi) — tour de la nuit de Courrier international.** MOH : s'aider des
+> « ce qui s'est passé dans la nuit » de Courrier international pour le briefing. Déjà collectés (flux
+> `courrier-international`, un par jour vers 4-5 h, URL `pendant-que-vous-dormiez-…`), mais le flux
+> n'en donne que le titre (la liste des sujets) et un chapô générique ; pas de texte intégral (règle
+> RSS seul). Fait : `estTourDeLaNuit` (`shared/src/prompts.ts`) ; le prompt du briefing reçoit un bloc
+> « Le tour de la nuit » (sujets du titre) et la consigne de s'en servir comme liste de contrôle,
+> de chercher les autres articles sur chaque sujet et de ne citer le tour qu'à défaut (« à recouper »).
+> `collector/src/briefing.ts` le garde toujours, même au-delà du plafond de 350 articles. 182 tests verts.
+
 > **17 novembre 2026 (nuit) — étincelles sur la carte.** MOH : des étincelles sur les guerres et
 > fortes tensions actuelles, avec les articles, pas seulement les grands dossiers. Fait : champ
 > `niveau` (`guerre` | `tension`) sur les zones, et `POINTS_CHAUDS` (`shared/src/geo.ts`) : 16 points
@@ -300,15 +314,6 @@ Hors du dossier `worker`, les commandes wrangler demandent `--name veille-geopo`
 > actions de la chronologie (étoile, Lire la source, Modifier…) à 40 px (`.cible-tactile`) ; onglet
 > Chronologie sans le « · 30 à vérifier » sur téléphone pour que « Fond » tienne. 178 tests verts.
 > Déployé ensuite (Worker `dffcb30d`).
-
-> **17 novembre 2026 (soir) — vérification des chronologies.** MOH : beaucoup de dates à vérifier
-> dans les grands dossiers. Fait : export des 277 jalons `a_verifier = 1` de D1 (prod), relecture un
-> par un ; ceux d'avant mi-2026 de mémoire, ceux de 2026 par recherche web (presse datée). 95
-> corrections (ex. séisme birman 28/03/2025 et « plus de 3 700 morts », Hwasong-20 et non 21, N'Djamena
-> en février 2021, Confédération de l'AES signée le 06/07/2024 à Niamey, Sabre chassée par le Burkina
-> et non le Mali, Istanbul 16/05/2025, complot Rheinmetall révélé en juillet 2024, drone lituanien
-> confondu avec un incendie visant Starlink). Sauvegarde complète de la table `jalons` prise avant
-> (scratchpad de la session, non durable). « Majeur » pas revu.
 
 ## Décisions (et pourquoi)
 

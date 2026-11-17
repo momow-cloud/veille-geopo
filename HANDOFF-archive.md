@@ -1,5 +1,14 @@
 # HANDOFF — archive du journal
 
+> **17 novembre 2026 (soir) — vérification des chronologies.** MOH : beaucoup de dates à vérifier
+> dans les grands dossiers. Fait : export des 277 jalons `a_verifier = 1` de D1 (prod), relecture un
+> par un ; ceux d'avant mi-2026 de mémoire, ceux de 2026 par recherche web (presse datée). 95
+> corrections (ex. séisme birman 28/03/2025 et « plus de 3 700 morts », Hwasong-20 et non 21, N'Djamena
+> en février 2021, Confédération de l'AES signée le 06/07/2024 à Niamey, Sabre chassée par le Burkina
+> et non le Mali, Istanbul 16/05/2025, complot Rheinmetall révélé en juillet 2024, drone lituanien
+> confondu avec un incendie visant Starlink). Sauvegarde complète de la table `jalons` prise avant
+> (scratchpad de la session, non durable). « Majeur » pas revu.
+
 > **17 novembre 2026 (fin d'après-midi) — l'ancienne version reste affichée.** MOH (compte
 > visiteur, téléphone) ne voyait pas la barre à 7 onglets déployée. En-têtes du site bons
 > (`max-age=0, must-revalidate`) et navigation en réseau d'abord dans `sw.js` : seul un vrai

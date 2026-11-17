@@ -46,6 +46,20 @@ function blocArticles(articles: ArticleContexte[]): { texte: string; refs: Map<s
   return { texte: lignes.join('\n'), refs };
 }
 
+/**
+ * « Pendant que vous dormiez » de Courrier international : chaque matin vers 4-5 h, un tour des
+ * informations de la nuit vu par la presse étrangère. Le flux n'en donne que le titre (la liste
+ * des sujets) et un chapô générique : le briefing s'en sert comme liste de sujets à vérifier.
+ */
+export function estTourDeLaNuit(a: Pick<ArticleContexte, 'url' | 'titre'>): boolean {
+  return a.url.includes('courrierinternational.com') && (/pendant-que-vous-dormiez/.test(a.url) || /informations de la nuit/i.test(a.titre));
+}
+
+/** Les sujets du tour de la nuit : le titre sans « : les informations de la nuit ». */
+function sujetsDeLaNuit(titre: string): string {
+  return titre.replace(/\s*:\s*les informations de la nuit\s*$/i, '').trim();
+}
+
 function blocDossiers(dossiers: DossierContexte[]): string {
   return dossiers
     .map((d) => {
@@ -77,6 +91,13 @@ export function promptBriefing(options: {
 }): PromptBriefing {
   const { texte, refs } = blocArticles(options.articles);
   const avecDossiers = options.dossiers.length > 0;
+  const nuit = [...refs].filter(([, a]) => estTourDeLaNuit(a));
+  const blocNuit = nuit.length
+    ? `## Le tour de la nuit (Courrier international, « Pendant que vous dormiez »)
+${nuit.map(([ref, a]) => `[${ref}] ${sujetsDeLaNuit(a.titre)}`).join('\n')}
+
+`
+    : '';
   // Sans dossier, Gemini inventait des « dossiers suivis » (vu sur le premier briefing réel).
   const sectionDossiers = avecDossiers
     ? `## Dossiers suivis
@@ -107,10 +128,14 @@ Quand des sources divergent sur un fait, un chiffre ou une lecture : qui dit quo
 2 à 4 questions ou hypothèses à tester qui pourraient nourrir une analyse publiée. Formule-les comme des pistes, pas comme des thèses.
 
 Ignore les faits divers, le sport, la culture et la politique intérieure sans portée internationale.${
+    nuit.length
+      ? `\n\nLe « tour de la nuit » de Courrier international liste les sujets que la presse étrangère a traités pendant la nuit (titre seul, sans contenu). Sers-t'en comme liste de contrôle : pour chaque sujet à portée internationale, cherche les articles qui en parlent et traite-le s'il compte. Ne l'écarte pas sans raison, et ne cite ce tour comme source que si aucun autre article ne couvre le sujet ; dans ce cas, dis que le fait reste à recouper.`
+      : ''
+  }${
     options.risques ? `\n\n${CONSIGNE_RISQUES} Place ces remarques dans « L'essentiel » ou « Signaux faibles », jamais dans une section à part.` : ''
   }`;
 
-  const message = `${options.risques ? `## Évaluations de risque pays (ses fiches)\n${options.risques}\n\n` : ''}${avecDossiers ? `## Dossiers suivis et état des connaissances du lecteur\n${blocDossiers(options.dossiers)}\n\n` : ''}## Briefing de la veille (pour éviter les redites : ne le recopie pas, n'en reprends un point que s'il a changé, et ne cite pas ses sources)
+  const message = `${options.risques ? `## Évaluations de risque pays (ses fiches)\n${options.risques}\n\n` : ''}${blocNuit}${avecDossiers ? `## Dossiers suivis et état des connaissances du lecteur\n${blocDossiers(options.dossiers)}\n\n` : ''}## Briefing de la veille (pour éviter les redites : ne le recopie pas, n'en reprends un point que s'il a changé, et ne cite pas ses sources)
 ${options.briefingPrecedent?.trim() ? sansLiens(options.briefingPrecedent).slice(0, 6000) : '(aucun)'}
 
 ## Articles des dernières 24 heures (${options.articles.length})

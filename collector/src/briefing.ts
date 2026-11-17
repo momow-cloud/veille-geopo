@@ -7,7 +7,7 @@
  *   npm run briefing -- --si-absent  → ne fait rien si le briefing du jour existe ou avant 6 h
  *                                      (rattrapage lancé après chaque collecte, voir creneau.ts)
  */
-import { appelerGemini, blocRisques, SECOND_TOUR_COLLECTEUR_MS, dateParis, lireModeles, promptBriefing, resoudreReferences, retirerSection } from '@veille/shared';
+import { appelerGemini, blocRisques, SECOND_TOUR_COLLECTEUR_MS, dateParis, estTourDeLaNuit, lireModeles, promptBriefing, resoudreReferences, retirerSection } from '@veille/shared';
 import { configDepuisEnv, envoyerBriefing, lireContexte, secoursParWorker, type ContexteBriefing } from './api.ts';
 import { raisonDeSauter } from './creneau.ts';
 
@@ -37,7 +37,9 @@ if (process.argv.includes('--si-absent')) {
   }
   console.log(`Briefing du jour absent : rattrapage (${[faireCommun && 'commun', fairePublic && 'visiteurs'].filter(Boolean).join(', ')}).`);
 }
-const articles = contexte.articles.slice(0, MAX_ARTICLES);
+// Le tour de la nuit de Courrier international est toujours gardé, même au-delà du plafond.
+const nuit = contexte.articles.filter(estTourDeLaNuit);
+const articles = [...nuit, ...contexte.articles.filter((a) => !estTourDeLaNuit(a))].slice(0, MAX_ARTICLES);
 if (articles.length === 0) {
   console.log('Aucun article sur 24 h : pas de briefing.');
   process.exit(0);
