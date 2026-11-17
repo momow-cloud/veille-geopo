@@ -6,7 +6,7 @@
 
 ## Prochaine étape
 
-**Bouton Carte sur l'accueil (17/11, après-midi) : déployé** (Worker `766d1018`, accord de MOH ; bouton présent dans le JS servi en prod). À confirmer par MOH sur son téléphone (le service worker peut servir l'ancienne version au premier chargement : recharger une fois).
+**Bouton Carte en haut de l'accueil (17/11, après-midi) : déployé** (Worker `13cf01e2`, accord de MOH ; bouton présent dans le JS servi en prod). À confirmer par MOH sur son téléphone (recharger une fois si l'ancienne version reste en cache).
 
 **Horloge par le Worker (17/11, après-midi) : déployée et poussée** (Worker `29855d02`, accord de MOH ; les deux cron apparaissent au déploiement ; site 200). **En attente du jeton de MOH** : `GITHUB_DISPATCH_TOKEN` absent des secrets, donc le cron ne lance rien pour l'instant. Cron du Worker
 (`triggers.crons` : `17 */2 * * *` collecte, `20 5 * * *` briefing) → `src/declencheur.ts` appelle
@@ -242,10 +242,10 @@ Hors du dossier `worker`, les commandes wrangler demandent `--name veille-geopo`
 > **17 novembre 2026 (après-midi) — carte introuvable sur téléphone.** MOH : « sur téléphone je ne
 > vois pas la carte » ; précisé : pas de bouton. La barre du bas des membres/admin est pleine
 > (Accueil, Fil, Briefing, Dossiers, Atelier) et le seul lien était dans « Aussi », tout en bas de
-> l'accueil. Fait : bouton « Carte » à droite du titre « Grands dossiers en cours » (`Rubrique` prend
-> une prop `lien`). Vu en local, mobile clair et sombre, grand écran. Piège noté : panneau navigateur
+> l'accueil. Fait : bouton « Carte » à droite de « Où veux-tu aller ? » (d'abord posé à côté des grands
+> dossiers, mais encore sous le pli sur téléphone : MOH l'a fait remonter). Vu en local, mobile clair et sombre, grand écran. Piège noté : panneau navigateur
 > de Claude masqué ⇒ `requestAnimationFrame` suspendu ⇒ MapLibre ne charge jamais son style (globe
-> vide) ; ce n'est pas un bug de l'app. Déployé ensuite (Worker `766d1018`).
+> vide) ; ce n'est pas un bug de l'app. Déployé ensuite (Worker `13cf01e2`).
 
 > **17 novembre 2026 (0 h 30) — sources « en panne » = 429 de Google News.** MOH : « pq des sources
 > sont en pannes ? ». Constaté par le MCP : Reuters World, Chatham House, ISW, Crisis Group, toutes en
