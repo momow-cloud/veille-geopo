@@ -6,7 +6,7 @@
 
 ## Prochaine étape
 
-**Lieux stratégiques sur la carte (17/11, demande de MOH) : déployés** (Worker `658e7ccc`, accord de MOH ; JS et CSS servis contiennent les losanges). **Ajout ensuite : détroit de Taïwan et canal de Kiel** (20 lieux) : déployé (Worker `d80fd551`, accord de MOH ; JS servi contient `l-kiel`). À juger par MOH : la liste des 18 lieux (choix de Claude) et le bruit des mots larges (« panama », « mer rouge », « arctique »).
+**Lieux stratégiques sur la carte (17/11, demande de MOH) : déployés** (Worker `658e7ccc`, accord de MOH ; JS et CSS servis contiennent les losanges). **Ajout ensuite : détroit de Taïwan et canal de Kiel** (20 lieux) : déployé (Worker `d80fd551`, accord de MOH ; JS servi contient `l-kiel`). **Puis détroit de Béring** (21 lieux ; mots « bering », « diomede ») : commité, **pas encore déployé**. À juger par MOH : la liste des 18 lieux (choix de Claude) et le bruit des mots larges (« panama », « mer rouge », « arctique »).
 
 **CI Tests réparée (17/11, `a8630d8`)** : `remoteBindings: false` dans `worker/vitest.config.ts` (la liaison `AI` ouvrait une session Cloudflare, impossible en CI). **`GITHUB_DISPATCH_TOKEN` posé** (vu dans `wrangler secret list`) ; aucune collecte `workflow_dispatch` vue à 13 h 17 UTC : vérifier celle de 15 h 17 UTC, puis `HORLOGE=worker`.
 
