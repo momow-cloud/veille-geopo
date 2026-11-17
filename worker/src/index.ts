@@ -10,6 +10,8 @@ import type { Contexte } from './env.ts';
 import { mcp } from './mcp.ts';
 import { app as routesApp } from './routes/app.ts';
 import { ingest } from './routes/ingest.ts';
+import { declencherWorkflow } from './declencheur.ts';
+import type { Env } from './env.ts';
 
 const app = new Hono<Contexte>();
 
@@ -37,4 +39,12 @@ app.onError((e, c) => {
   return c.json({ erreur: 'erreur interne' }, 500);
 });
 
-export default app;
+export default {
+  fetch: app.fetch,
+  // Cron du Worker (wrangler.jsonc, `triggers.crons`) : lance la collecte ou le briefing sur GitHub.
+  async scheduled(controleur: ScheduledController, env: Env) {
+    const r = await declencherWorkflow(env, controleur.cron);
+    if (r.lance) console.log(`Workflow ${r.workflow} lancé (cron ${controleur.cron}).`);
+    else console.error(`Workflow non lancé (cron ${controleur.cron}) : ${r.raison}`);
+  },
+} satisfies ExportedHandler<Env>;

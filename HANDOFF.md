@@ -6,6 +6,15 @@
 
 ## Prochaine étape
 
+**Horloge par le Worker (17/11, après-midi) : committé, non déployé.** Cron du Worker
+(`triggers.crons` : `17 */2 * * *` collecte, `20 5 * * *` briefing) → `src/declencheur.ts` appelle
+`workflow_dispatch` sur GitHub. Ordre : 1) pousser + `npm run deployer` (accord de MOH) ; 2) **MOH**
+crée un jeton GitHub à portée fine (ce dépôt seul, Actions en lecture/écriture) et le pose par
+`npx wrangler secret put GITHUB_DISPATCH_TOKEN` — Claude ne le voit jamais ; 3) attendre une collecte
+`workflow_dispatch` à h:17 dans Actions (ou les logs `wrangler tail`) ; 4) variable de dépôt
+`HORLOGE=worker` pour faire taire les cron GitHub (les jobs ont `if: … vars.HORLOGE != 'worker'`).
+README 3.6 décrit tout ça.
+
 **Secours Workers AI pour les sujets (17/11, midi) : déployé et poussé** (Worker `240014ce`, accord de MOH ; route vivante, 401 sans jeton ; validation à 32 768 pas testée en prod, faute de jeton d'ingestion connu). Le 17/11, briefing
 programmé sauté par GitHub ; rattrapé à 13 h 03 par la collecte (`--si-absent`), écrit par Mistral
 (Gemini en 503). Au même passage, les apports de sujets ont échoué : `/api/ingest/ia` refusait
@@ -217,7 +226,7 @@ Hors du dossier `worker`, les commandes wrangler demandent `--name veille-geopo`
 - **MCP branché** dans Claude Desktop (connecteur `veille`, URL `/mcp/<jeton>`), appel réel OK.
   `MCP_TOKEN` régénéré par Claude sans affichage, copié dans le presse-papiers de MOH.
 - Prod : 1re collecte 854 articles (40 sources, 0 échec), 1er briefing réel OK
-  (`gemini-3.6-flash`, 350 articles, 0 dossier ; celui du 15/11 est passé en `gemini-3.8-flash`). 170 tests verts au 17/11 (0 h 30, collecte Google News), typecheck propre.
+  (`gemini-3.6-flash`, 350 articles, 0 dossier ; celui du 15/11 est passé en `gemini-3.8-flash`). 173 tests verts au 17/11 (après-midi, cron du Worker), typecheck propre.
 - **Sujets en production** (migration 0002 appliquée, Worker redéployé) : 84 sujets à plusieurs
   articles au 14/11 au soir, 60 premiers apports écrits par Gemini (18 « rien de neuf »,
   4 fusions FR/EN). Correctifs du 14/11 (nuit, suite) en prod via la collecte. 85 tests

@@ -28,7 +28,11 @@
   // Cloudflare Workers AI : secours quand Gemini est saturé (offre gratuite, 10 000 neurones par jour).
   "ai": { "binding": "AI" },
 
+  // Horloge de la collecte et du briefing (voir src/declencheur.ts) : plus fiable que celle de GitHub.
+  "triggers": { "crons": ["17 */2 * * *", "20 5 * * *"] },
+
   "vars": {
+    "GITHUB_DEPOT": "momow-cloud/veille-geopo",
     "GEMINI_MODELS": "gemini-3.8-flash,gemini-3.6-flash,gemini-3.5-flash-lite",
     "RETENTION_JOURS": "365"
   },

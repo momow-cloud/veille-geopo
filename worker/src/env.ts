@@ -17,6 +17,10 @@ export interface Env {
   /** Jeton des clients MCP (Claude, Hermes…). */
   MCP_TOKEN: string;
   GEMINI_API_KEY?: string;
+  /** Jeton GitHub à portée fine (Actions : écriture, ce dépôt seul) : le cron du Worker lance les workflows. */
+  GITHUB_DISPATCH_TOKEN?: string;
+  /** Dépôt des workflows, « propriétaire/nom » (variable non secrète). */
+  GITHUB_DEPOT?: string;
 }
 
 export type Role = 'admin' | 'membre' | 'visiteur';

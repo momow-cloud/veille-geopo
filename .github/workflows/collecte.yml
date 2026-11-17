@@ -16,6 +16,9 @@ permissions:
 
 jobs:
   collecter:
+    # Le cron du Worker lance ce workflow (src/declencheur.ts). Le cron GitHub ci-dessus ne sert plus
+    # que de secours : il est ignoré quand la variable du dépôt HORLOGE vaut « worker ».
+    if: github.event_name != 'schedule' || vars.HORLOGE != 'worker'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:

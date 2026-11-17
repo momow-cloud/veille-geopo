@@ -207,6 +207,22 @@ Lance ensuite la première collecte : onglet **Actions**, workflow **Collecte**,
 
 Ensuite, tout est automatique : la collecte tourne toutes les 2 h, le briefing chaque matin vers 6 h 20 (heure de Paris, 7 h 20 l'été). GitHub retarde parfois un cron de plusieurs heures : la collecte suivante rattrape alors le briefing du jour s'il manque (après 6 h). Lancer **Briefing** à la main le refait et remplace celui du jour.
 
+### 3.6 Horloge fiable : le Worker lance les workflows
+
+Les cron de GitHub Actions sautent parfois des passages entiers (le 17/11/2026 : briefing jamais parti, collectes de la nuit sautées). Les cron d'un Worker Cloudflare, eux, sont tenus et gratuits. Le Worker déclenche donc lui-même **Collecte** (toutes les 2 h, à la 17e minute) et **Briefing** (5 h 20 UTC), par l'API GitHub. Il lui faut un jeton GitHub :
+
+1. Sur GitHub : photo de profil, **Settings**, **Developer settings**, **Personal access tokens**, **Fine-grained tokens**, **Generate new token**. Propriétaire : celui du dépôt. **Repository access** : *Only select repositories*, ce dépôt seul. **Permissions** : *Actions* en **Read and write** (rien d'autre). Expiration : un an au plus, note la date.
+2. Pose-le dans le Worker (colle-le quand on te le demande) :
+
+```bash
+cd worker && npx wrangler secret put GITHUB_DISPATCH_TOKEN
+```
+
+3. Le nom du dépôt est dans `worker/wrangler.jsonc` (`GITHUB_DEPOT`) : change-le si ton dépôt s'appelle autrement, puis `npm run deployer`.
+4. Quand une collecte lancée par le Worker est apparue dans l'onglet **Actions** (événement *workflow_dispatch* à h:17), coupe le cron de GitHub pour éviter les doublons : **Settings**, **Secrets and variables**, **Actions**, onglet **Variables**, **New repository variable** `HORLOGE` = `worker`. Pour revenir au cron de GitHub, supprime la variable.
+
+Si le jeton expire, le Worker n'arrive plus à lancer les workflows (l'erreur est dans les logs du Worker, `npx wrangler tail`) : supprime `HORLOGE` le temps d'en refaire un.
+
 ---
 
 ## 4. Installer l'app sur téléphone et ordinateur
@@ -385,7 +401,7 @@ Règles de structure côté front : les écrans n'appellent jamais `fetch` direc
 - **Accès** : toutes les données passent par l'API, protégée par cookie de session (HttpOnly, SameSite=Strict, signé, lié au compte). Les droits (membre, visiteur) sont vérifiés par le Worker, pas seulement masqués dans l'interface. Les phrases des membres et visiteurs ne sont gardées que sous forme d'empreinte (HMAC). Au-delà de 10 essais ratés en une heure, la connexion est bloquée pour l'IP. La coquille de l'app (HTML, JS) est publique mais ne contient aucune donnée, et la page est marquée `noindex`.
 - **Pourquoi pas Cloudflare Access ?** Son plan gratuit demande un moyen de paiement à l'inscription.
 - **Limites connues** :
-  - L'horaire GitHub Actions peut glisser de quelques minutes.
+  - L'horaire GitHub Actions peut glisser, voire sauter : d'où le cron du Worker (3.6).
   - Les quotas Gemini gratuits ne sont pas publiés et peuvent baisser.
   - Les chapôs RSS de certaines sources payantes sont maigres.
   - La recherche est lexicale, pas sémantique.

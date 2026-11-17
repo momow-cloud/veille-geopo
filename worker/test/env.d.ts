@@ -8,3 +8,9 @@ declare namespace Cloudflare {
     mainModule: ModuleVeille;
   }
 }
+
+/** Import d'un fichier en texte brut (Vite), pour relire wrangler.jsonc dans les tests. */
+declare module '*?raw' {
+  const texte: string;
+  export default texte;
+}
