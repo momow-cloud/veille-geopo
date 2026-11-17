@@ -7,19 +7,22 @@
  * Palestine = PSX, Soudan du Sud = SDS, Kosovo = KOS). Seul le théâtre est coloré, pas
  * tous les acteurs : colorer la Russie entière pour l'Ukraine noierait la carte.
  * `centre` : [longitude, latitude] du cadrage ; `zoom` : celui qui montre le théâtre en entier.
+ * `point` : où poser le marqueur s'il ne doit pas être au centre du cadrage (Chine–États-Unis :
+ * le cadrage est au milieu du Pacifique, le marqueur sur les États-Unis).
  */
 export interface Zone {
   id: string;
   pays: string[];
   centre: [number, number];
   zoom: number;
+  point?: [number, number];
 }
 
 export const ZONES: Zone[] = [
   { id: 'f-ukraine', pays: ['UKR'], centre: [33, 48.5], zoom: 3.7 },
   { id: 'f-gaza', pays: ['ISR', 'PSX', 'LBN'], centre: [35.4, 32.3], zoom: 4.3 },
   { id: 'f-iran', pays: ['IRN', 'YEM'], centre: [51, 25], zoom: 2.9 },
-  { id: 'f-chine-usa', pays: ['CHN', 'USA'], centre: [-170, 38], zoom: 1.2 },
+  { id: 'f-chine-usa', pays: ['CHN', 'USA'], centre: [-170, 38], zoom: 1.2, point: [-98.5, 39.5] },
   { id: 'f-taiwan', pays: ['TWN'], centre: [117, 17], zoom: 3.4 },
   { id: 'f-russie-otan', pays: ['EST', 'LVA', 'LTU', 'POL', 'FIN', 'BLR'], centre: [25, 57], zoom: 3.2 },
   { id: 'f-soudan', pays: ['SDN'], centre: [30, 15], zoom: 3.7 },

@@ -171,7 +171,7 @@ export function Carte() {
     c.touchZoomRotate.disableRotation();
     c.addControl(new NavigationControl({ showCompass: false }), 'bottom-right');
     c.addControl(new AttributionControl({ compact: true }), 'bottom-left');
-    const marqueurs = ZONES.map((z) => new Marker({ element: noeuds[z.id]!, opacityWhenCovered: '0' }).setLngLat(z.centre).addTo(c));
+    const marqueurs = ZONES.map((z) => new Marker({ element: noeuds[z.id]!, opacityWhenCovered: '0' }).setLngLat(z.point ?? z.centre).addTo(c));
     c.on('load', () => setPrete(true));
     carte.current = c;
     return () => {

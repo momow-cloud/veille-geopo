@@ -1,5 +1,18 @@
 # HANDOFF — archive du journal
 
+> **17 novembre 2026 (0 h 30) — sources « en panne » = 429 de Google News.** MOH : « pq des sources
+> sont en pannes ? ». Constaté par le MCP : Reuters World, Chatham House, ISW, Crisis Group, toutes en
+> `HTTP 429`, toutes des recherches Google News ; les flux directs étaient OK. Cause : 8 requêtes en
+> parallèle depuis les IP de GitHub Actions, aggravée par deux collectes manuelles rapprochées (21 h 57
+> et 22 h 09 UTC). Fait, sur son accord : `collecterTout` (collecteur) envoie les recherches Google News
+> **une par une avec 2 s de pause**, en même temps que les autres flux (8 en parallèle) ; `telecharger`
+> **réessaie une fois après un 429** (`Retry-After` borné à 30 s, sinon 10 s) — vaut aussi pour le
+> rattrapage des chronologies. Nouvel état **`limite`** (Worker `listerSources`/`etatGeneral`, front) :
+> 1 ou 2 refus 429 d'affilée, pastille ambre, « limitée » dans la barre d'état ; à 3, « panne ».
+> 170 tests verts (4 nouveaux), typecheck propre. Rendu **pas vu** : la connexion locale demande la
+> phrase de `.dev.vars`, lecture refusée à Claude. Déployé ensuite (Worker `bf3dd06e`) ; la
+> 1re collecte avec le nouveau code (manuelle, 11 h 54 UTC) : 0 échec, Reuters World revenu.
+
 > **17 novembre 2026 (nuit, suite) — plusieurs comptes.** La phrase de passe désigne le compte
 > (pas de nom) : `APP_PASSPHRASE` = MOH (admin) ; les autres phrases sont en base (`comptes.empreinte`
 > = HMAC(SESSION_SECRET, phrase), déterministe pour retrouver le compte ; changer SESSION_SECRET les

@@ -242,6 +242,12 @@ Hors du dossier `worker`, les commandes wrangler demandent `--name veille-geopo`
 
 ## Journal
 
+> **17 novembre 2026 (après-midi, fin) — marqueur des États-Unis sur la carte.** MOH : le point
+> Chine–États-Unis était au milieu du Pacifique (il prenait le `centre` du cadrage, [-170, 38]).
+> Fait : champ optionnel `point` dans `Zone` (`shared/src/geo.ts`), posé à [-98.5, 39.5] pour
+> `f-chine-usa` ; `Carte.tsx` pose le marqueur sur `point ?? centre`, le cadrage ne change pas.
+> Vu en local (grand écran, sombre) : marqueur sur les États-Unis. 173 tests verts. **Pas déployé.**
+
 > **17 novembre 2026 (après-midi, suite) — barre du bas des visiteurs.** MOH veut, pour les
 > visiteurs sur téléphone : Accueil, Fil, Briefing, Carte, Catalogue, Semaine, Grands dossiers
 > (membres et admin gardent leurs 5). Fait : nouvelle page `/grands-dossiers` (index ; la liste de
@@ -256,19 +262,6 @@ Hors du dossier `worker`, les commandes wrangler demandent `--name veille-geopo`
 > dossiers, mais encore sous le pli sur téléphone : MOH l'a fait remonter). Vu en local, mobile clair et sombre, grand écran. Piège noté : panneau navigateur
 > de Claude masqué ⇒ `requestAnimationFrame` suspendu ⇒ MapLibre ne charge jamais son style (globe
 > vide) ; ce n'est pas un bug de l'app. Déployé ensuite (Worker `13cf01e2`).
-
-> **17 novembre 2026 (0 h 30) — sources « en panne » = 429 de Google News.** MOH : « pq des sources
-> sont en pannes ? ». Constaté par le MCP : Reuters World, Chatham House, ISW, Crisis Group, toutes en
-> `HTTP 429`, toutes des recherches Google News ; les flux directs étaient OK. Cause : 8 requêtes en
-> parallèle depuis les IP de GitHub Actions, aggravée par deux collectes manuelles rapprochées (21 h 57
-> et 22 h 09 UTC). Fait, sur son accord : `collecterTout` (collecteur) envoie les recherches Google News
-> **une par une avec 2 s de pause**, en même temps que les autres flux (8 en parallèle) ; `telecharger`
-> **réessaie une fois après un 429** (`Retry-After` borné à 30 s, sinon 10 s) — vaut aussi pour le
-> rattrapage des chronologies. Nouvel état **`limite`** (Worker `listerSources`/`etatGeneral`, front) :
-> 1 ou 2 refus 429 d'affilée, pastille ambre, « limitée » dans la barre d'état ; à 3, « panne ».
-> 170 tests verts (4 nouveaux), typecheck propre. Rendu **pas vu** : la connexion locale demande la
-> phrase de `.dev.vars`, lecture refusée à Claude. Déployé ensuite (Worker `bf3dd06e`) ; la
-> 1re collecte avec le nouveau code (manuelle, 11 h 54 UTC) : 0 échec, Reuters World revenu.
 
 ## Décisions (et pourquoi)
 
