@@ -6,6 +6,14 @@
 
 ## Prochaine étape
 
+**Secours Workers AI pour les sujets (17/11, midi) : committé, non déployé.** Le 17/11, briefing
+programmé sauté par GitHub ; rattrapé à 13 h 03 par la collecte (`--si-absent`), écrit par Mistral
+(Gemini en 503). Au même passage, les apports de sujets ont échoué : `/api/ingest/ia` refusait
+`maxSortie` 32 768 (limite 8 192) ; il accepte maintenant jusqu'à 65 536 et `demanderSecours` ramène à
+8 192 (une réponse longue peut être tronquée). Déployer (`npm run deployer`, accord de MOH). Piste
+ouverte : déclencher les workflows depuis un cron du Worker (cron GitHub peu fiable ; jeton GitHub à
+ajouter, décision de MOH).
+
 **Collecte Google News adoucie + état « limitée » (17/11) : déployée et poussée** (Worker
 `bf3dd06e`, accord de MOH). Collecte manuelle de vérification à 11 h 54 UTC : **0 échec sur 57**,
 Reuters World revenu (100 articles), 468 nouveaux articles. Reste à voir : si des « limitée »

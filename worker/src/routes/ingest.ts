@@ -73,7 +73,9 @@ const demandeSecoursSchema = z.object({
   systeme: z.string().min(1).max(20_000),
   message: z.string().min(1).max(400_000),
   temperature: z.number().min(0).max(2).optional(),
-  maxSortie: z.number().int().min(1).max(8192).optional(),
+  // Le collecteur demande ce qu'il demanderait à Gemini (jusqu'à 32 768) : `demanderSecours` le ramène
+  // au plafond de Workers AI au lieu de refuser la demande.
+  maxSortie: z.number().int().min(1).max(65_536).optional(),
   json: z.boolean().optional(),
 });
 

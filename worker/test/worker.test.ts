@@ -847,6 +847,8 @@ describe('chronologie des grands dossiers et précédents', () => {
     expect((await requete('/api/ingest/ia', json('POST', { systeme: 's', message: 'm' }))).status).toBe(401);
     expect((await requete('/api/ingest/ia', json('POST', { systeme: '', message: 'm' }, auth))).status).toBe(400);
     expect((await requete('/api/ingest/ia', json('POST', { systeme: 's', message: 'm', maxSortie: 99_999 }, auth))).status).toBe(400);
+    // Une demande au format Gemini (32 768, regroupement des sujets) passe la validation.
+    expect((await requete('/api/ingest/ia', json('POST', { systeme: 's', message: 'm', maxSortie: 32_768 }, auth))).status).not.toBe(400);
   });
 
   it('le collecteur rattrape une période par la presse : origine « presse », lien, une seule fois', async () => {
