@@ -6,6 +6,8 @@
 
 ## Prochaine étape
 
+**CI Tests réparée (17/11, `a8630d8`)** : `remoteBindings: false` dans `worker/vitest.config.ts` (la liaison `AI` ouvrait une session Cloudflare, impossible en CI). **`GITHUB_DISPATCH_TOKEN` posé** (vu dans `wrangler secret list`) ; aucune collecte `workflow_dispatch` vue à 13 h 17 UTC : vérifier celle de 15 h 17 UTC, puis `HORLOGE=worker`.
+
 **Briefing aidé par le « tour de la nuit » de Courrier international (17/11, demande de MOH) : poussé (`ff28e6a`).**
 Rien à déployer : le collecteur lit `shared/` depuis le dépôt. Le seuil
 de citation (≥ 2 mots communs, voir plus bas) part dans le même commit. À juger sur le briefing de 5 h 20 UTC
