@@ -501,3 +501,31 @@
   width: 6px;
   height: 6px;
 }
+
+/* Lieu stratégique : un losange neutre (encre), même cible tactile que les points chauds. */
+.lieu-strategique {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  cursor: pointer;
+}
+.lieu-strategique-coeur {
+  width: 7px;
+  height: 7px;
+  background: var(--encre-2);
+  box-shadow: 0 0 0 2px var(--surface);
+  transform: rotate(45deg);
+  transition: transform 160ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+.lieu-strategique:hover .lieu-strategique-coeur,
+.lieu-strategique[aria-pressed='true'] .lieu-strategique-coeur {
+  transform: rotate(45deg) scale(1.5);
+}
+.lieu-strategique:active .lieu-strategique-coeur {
+  transform: rotate(45deg) scale(1.2);
+}
+.lieu-strategique:focus-visible {
+  outline: 2px solid var(--encre-2);
+  outline-offset: -2px;
+}

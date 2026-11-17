@@ -91,7 +91,53 @@ export const POINTS_CHAUDS: PointChaud[] = [
   { id: 'p-thai-cambodge', libelle: 'Thaïlande – Cambodge', niveau: 'tension', point: [103.5, 14.2], zoom: 5.3, mots: ['cambodg', 'cambodia', 'preah vihear', 'phnom penh'] },
 ];
 
-export const zoneParId = (id: string): Zone | undefined => ZONES.find((z) => z.id === id);
+/**
+ * Lieux stratégiques : ce qui compte en géopolitique sans être (forcément) un conflit. Passages
+ * maritimes, territoires convoités ou disputés, ressources. Un losange neutre sur le globe, jamais
+ * éteint (un détroit reste stratégique même quand la presse se tait), les articles au clic.
+ * Mêmes règles de mots que les points chauds. Liste choisie par Claude (connaissances mi-2026) :
+ * à revoir par MOH.
+ */
+export type GenreLieu = 'passage' | 'territoire' | 'ressource';
+
+export interface LieuStrategique {
+  id: string;
+  libelle: string;
+  genre: GenreLieu;
+  /** Pourquoi il compte, en une ligne (affiché dans la fiche). */
+  enjeu: string;
+  point: [number, number];
+  zoom: number;
+  mots: string[];
+}
+
+export const LIEUX_STRATEGIQUES: LieuStrategique[] = [
+  // Passages
+  { id: 'l-ormuz', libelle: 'Détroit d’Ormuz', genre: 'passage', enjeu: 'un cinquième du pétrole mondial, levier iranien', point: [56.4, 26.5], zoom: 5.5, mots: ['ormuz', 'hormuz'] },
+  { id: 'l-bab-el-mandeb', libelle: 'Bab el-Mandeb, Djibouti', genre: 'passage', enjeu: 'accès sud de la mer Rouge, bases étrangères à Djibouti', point: [43.3, 12.6], zoom: 5.5, mots: ['bab el-mandeb', 'bab al-mandab', 'djibouti', 'mer rouge', 'red sea'] },
+  { id: 'l-suez', libelle: 'Canal de Suez', genre: 'passage', enjeu: 'Europe–Asie, recettes vitales pour l’Égypte', point: [32.4, 30.6], zoom: 5.5, mots: ['suez'] },
+  { id: 'l-bosphore', libelle: 'Détroits turcs', genre: 'passage', enjeu: 'clé de la mer Noire, convention de Montreux', point: [29.1, 41.1], zoom: 5.5, mots: ['bosphore', 'bosporus', 'dardanelles', '"convention de montreux"', '"montreux convention"'] },
+  { id: 'l-gibraltar', libelle: 'Détroit de Gibraltar', genre: 'passage', enjeu: 'Atlantique–Méditerranée, migrations, Ceuta et Melilla', point: [-5.6, 35.95], zoom: 5.5, mots: ['gibraltar', 'ceuta', 'melilla'] },
+  { id: 'l-malacca', libelle: 'Détroit de Malacca', genre: 'passage', enjeu: 'le « dilemme de Malacca » chinois', point: [100.8, 2.8], zoom: 5, mots: ['malacca'] },
+  { id: 'l-panama', libelle: 'Canal de Panama', genre: 'passage', enjeu: 'pressions américaines, ports contrôlés par des groupes chinois', point: [-79.7, 9.1], zoom: 5.5, mots: ['canal de panama', 'panama canal', '"panama"'] },
+  { id: 'l-arctique', libelle: 'Arctique, route du Nord', genre: 'passage', enjeu: 'nouvelles routes, Russie, Chine « quasi arctique »', point: [100, 77], zoom: 2.6, mots: ['arctique', 'arctic', 'route maritime du nord', 'northern sea route', 'svalbard'] },
+  // Territoires convoités ou disputés
+  { id: 'l-mer-chine', libelle: 'Mer de Chine méridionale', genre: 'territoire', enjeu: 'Spratleys, Paracels, Scarborough : Chine contre Philippines et Vietnam', point: [114, 11], zoom: 4, mots: ['mer de chine meridionale', 'south china sea', 'spratley', 'spratly', 'paracel', 'scarborough', '"second thomas"'] },
+  { id: 'l-senkaku', libelle: 'Senkaku / Diaoyu', genre: 'territoire', enjeu: 'Chine–Japon, à 170 km de Taïwan', point: [123.5, 25.75], zoom: 5.5, mots: ['senkaku', 'diaoyu'] },
+  { id: 'l-kaliningrad', libelle: 'Kaliningrad, Suwałki', genre: 'territoire', enjeu: 'enclave russe, corridor de l’OTAN vers les pays baltes', point: [21.5, 54.7], zoom: 5.5, mots: ['kaliningrad', 'suwalki'] },
+  { id: 'l-zanguezour', libelle: 'Corridor du Zanguezour', genre: 'territoire', enjeu: 'Arménie–Azerbaïdjan, « route Trump » vers la Turquie', point: [46.2, 39.2], zoom: 5.5, mots: ['zanguezour', 'zangezur', '"tripp"', 'route trump', 'trump route', 'nakhitchevan', 'nakhchivan'] },
+  { id: 'l-sahara-occidental', libelle: 'Sahara occidental', genre: 'territoire', enjeu: 'Maroc–Algérie, Polisario', point: [-13, 24.5], zoom: 4.5, mots: ['sahara occidental', 'western sahara', 'polisario'] },
+  { id: 'l-chagos', libelle: 'Chagos, Diego Garcia', genre: 'territoire', enjeu: 'base américaine, souveraineté mauricienne', point: [72.4, -7.3], zoom: 5, mots: ['chagos', 'diego garcia'] },
+  { id: 'l-nouvelle-caledonie', libelle: 'Nouvelle-Calédonie', genre: 'territoire', enjeu: 'statut, nickel, présence française dans le Pacifique', point: [165.5, -21.3], zoom: 5, mots: ['nouvelle-caledonie', 'new caledonia', 'kanak', 'noumea', 'bougival'] },
+  // Ressources
+  { id: 'l-gerd', libelle: 'Barrage de la Renaissance', genre: 'ressource', enjeu: 'le Nil : Éthiopie contre Égypte et Soudan', point: [35.1, 11.2], zoom: 5, mots: ['barrage de la renaissance', 'grand ethiopian renaissance', 'renaissance dam', '"gerd"'] },
+  { id: 'l-caspienne', libelle: 'Mer Caspienne', genre: 'ressource', enjeu: 'hydrocarbures, corridor médian Chine–Europe', point: [51, 41.5], zoom: 4.3, mots: ['caspienne', 'caspian', 'corridor median', 'middle corridor'] },
+  { id: 'l-lithium', libelle: 'Triangle du lithium', genre: 'ressource', enjeu: 'Chili, Argentine, Bolivie : la moitié des réserves', point: [-67.5, -23], zoom: 4.3, mots: ['triangle du lithium', 'lithium triangle', 'atacama', 'salar de'] },
+];
+
+export const LIBELLE_GENRE: Record<GenreLieu, string> = { passage: 'Passage', territoire: 'Territoire convoité', ressource: 'Ressource' };
+
+export const zoneParId =(id: string): Zone | undefined => ZONES.find((z) => z.id === id);
 
 /**
  * Accélération d'une zone : articles des dernières 24 h rapportés à la moyenne quotidienne

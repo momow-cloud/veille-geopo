@@ -9,11 +9,14 @@
  * sur des points chauds qui n'ont pas leur page (`POINTS_CHAUDS`). Un point sans article depuis
  * 7 jours s'éteint. Au clic, les derniers articles qui en parlent.
  *
+ * Losanges : lieux stratégiques hors conflit (`LIEUX_STRATEGIQUES` : passages, territoires
+ * convoités, ressources), jamais éteints.
+ *
  * Globe : MapLibre GL en projection « globe », fond Natural Earth 1:110m servi par l'app
  * (aucune tuile, aucune clé). Ce module est chargé à la demande : MapLibre pèse lourd.
  */
 import { FRONTS, type Cible } from '@veille/shared/catalogue';
-import { acceleration, POINTS_CHAUDS, ZONES, type Niveau, type PointChaud, type Zone } from '@veille/shared/geo';
+import { acceleration, LIBELLE_GENRE, LIEUX_STRATEGIQUES, POINTS_CHAUDS, ZONES, type LieuStrategique, type Niveau, type PointChaud, type Zone } from '@veille/shared/geo';
 import { AttributionControl, Map as CarteMapLibre, Marker, NavigationControl, setWorkerUrl, type MapOptions } from 'maplibre-gl';
 // MapLibre 6 cherche son worker à côté de son propre module : une fois l'app construite, ce
 // chemin n'existe plus. On fait copier le worker (autonome, sans import) par Vite et on le désigne.
@@ -61,6 +64,13 @@ interface LignePoint {
   accel: number | null;
 }
 
+interface LigneLieu {
+  lieu: LieuStrategique;
+  jour: number | null;
+  semaine: number | null;
+  accel: number | null;
+}
+
 /** Volumes des grands dossiers sur 24 h et sur 7 jours (deux appels en parallèle). */
 function useComptes() {
   const [comptes, setComptes] = useState<Comptes | null>(null);
@@ -68,7 +78,7 @@ function useComptes() {
   const [generation, setGeneration] = useState(0);
   useEffect(() => {
     let actif = true;
-    const cibles = [...FRONTS.map((f) => ({ id: f.id, mots: f.mots })), ...POINTS_CHAUDS.map((p) => ({ id: p.id, mots: p.mots }))];
+    const cibles = [...FRONTS.map((f) => ({ id: f.id, mots: f.mots })), ...POINTS_CHAUDS.map((p) => ({ id: p.id, mots: p.mots })), ...LIEUX_STRATEGIQUES.map((l) => ({ id: l.id, mots: l.mots }))];
     setErreur(null);
     Promise.all([api.comptesCatalogue(cibles, 1), api.comptesCatalogue(cibles, 7)]).then(
       ([j, s]) => actif && setComptes({ jour: j.comptes, semaine: s.comptes }),
@@ -193,8 +203,17 @@ export function Carte() {
     return comptes ? l.sort((a, b) => b.jour! - a.jour! || b.semaine! - a.semaine!) : l;
   }, [comptes]);
 
+  const lignesLieux: LigneLieu[] = useMemo(() => {
+    const l = LIEUX_STRATEGIQUES.map((lieu) => {
+      const jour = comptes ? (comptes.jour[lieu.id] ?? 0) : null;
+      const semaine = comptes ? (comptes.semaine[lieu.id] ?? 0) : null;
+      return { lieu, jour, semaine, accel: jour !== null && semaine !== null ? acceleration(jour, semaine) : null };
+    });
+    return comptes ? l.sort((a, b) => b.jour! - a.jour! || b.semaine! - a.semaine!) : l;
+  }, [comptes]);
+
   // Une pastille par zone : des nœuds DOM posés par MapLibre, remplis par React (portails).
-  const noeuds = useMemo(() => Object.fromEntries([...ZONES, ...POINTS_CHAUDS].map((z) => [z.id, document.createElement('div')])), []);
+  const noeuds = useMemo(() => Object.fromEntries([...ZONES, ...POINTS_CHAUDS, ...LIEUX_STRATEGIQUES].map((z) => [z.id, document.createElement('div')])), []);
 
   // Création du globe, une fois.
   useEffect(() => {
@@ -219,7 +238,8 @@ export function Carte() {
     c.addControl(new NavigationControl({ showCompass: false }), 'bottom-right');
     c.addControl(new AttributionControl({ compact: true }), 'bottom-left');
     const marqueurs = [
-      // Les points chauds d'abord : les pastilles des grands dossiers passent par-dessus.
+      // Lieux, puis points chauds : les pastilles des grands dossiers passent par-dessus.
+      ...LIEUX_STRATEGIQUES.map((l) => new Marker({ element: noeuds[l.id]!, opacityWhenCovered: '0' }).setLngLat(l.point).addTo(c)),
       ...POINTS_CHAUDS.map((p) => new Marker({ element: noeuds[p.id]!, opacityWhenCovered: '0' }).setLngLat(p.point).addTo(c)),
       ...ZONES.map((z) => new Marker({ element: noeuds[z.id]!, opacityWhenCovered: '0' }).setLngLat(z.point ?? z.centre).addTo(c)),
     ];
@@ -283,7 +303,7 @@ export function Carte() {
     const c = carte.current;
     if (!c || !prete) return;
     const zone = ZONES.find((z) => z.id === choisie);
-    const point = POINTS_CHAUDS.find((p) => p.id === choisie);
+    const point = POINTS_CHAUDS.find((p) => p.id === choisie) ?? LIEUX_STRATEGIQUES.find((l) => l.id === choisie);
     const vise = zone ? { center: zone.centre, zoom: zone.zoom } : point ? { center: point.point, zoom: point.zoom } : VUE_MONDE;
     // Sur grand écran, la fiche de la zone couvre le haut du globe : on décale le cadrage.
     const cible = { ...vise, padding: { top: 0, bottom: 0, left: (zone || point) && grand ? 400 : 0, right: 0 } };
@@ -307,7 +327,8 @@ export function Carte() {
 
   const ligneChoisie = lignes.find((l) => l.zone.id === choisie) ?? null;
   const pointChoisi = lignesPoints.find((l) => l.point.id === choisie) ?? null;
-  const articles = useArticlesDe(ligneChoisie?.front.mots ?? pointChoisi?.point.mots);
+  const lieuChoisi = lignesLieux.find((l) => l.lieu.id === choisie) ?? null;
+  const articles = useArticlesDe(ligneChoisie?.front.mots ?? pointChoisi?.point.mots ?? lieuChoisi?.lieu.mots);
   const maxSemaine = Math.max(1, ...lignes.map((l) => l.semaine ?? 0));
 
   const globe = sansWebgl ? (
@@ -365,6 +386,23 @@ export function Carte() {
     );
   });
 
+  const losanges = lignesLieux.map((l) =>
+    createPortal(
+      <button
+        type="button"
+        onClick={() => setChoisie(l.lieu.id)}
+        aria-label={`${l.lieu.libelle} (${LIBELLE_GENRE[l.lieu.genre].toLowerCase()}) : ${l.jour ?? '…'} articles en 24 h`}
+        aria-pressed={choisie === l.lieu.id}
+        title={l.lieu.libelle}
+        className="lieu-strategique"
+      >
+        <span className="lieu-strategique-coeur" aria-hidden />
+      </button>,
+      noeuds[l.lieu.id]!,
+      l.lieu.id,
+    ),
+  );
+
   const liste = (
     <ol className="divide-y divide-trait" aria-label="Grands dossiers">
       {lignes.map((l, i) => (
@@ -418,13 +456,38 @@ export function Carte() {
     </>
   );
 
+  const listeLieux = (
+    <>
+      <h2 className="border-y border-trait bg-surface-2/60 px-4 py-1.5 font-mono text-[0.7rem] font-semibold tracking-wider text-encre-3 uppercase">Lieux stratégiques</h2>
+      <ol className="divide-y divide-trait" aria-label="Lieux stratégiques">
+        {lignesLieux.map((l) => (
+          <li key={l.lieu.id}>
+            <button
+              type="button"
+              onClick={() => setChoisie(l.lieu.id)}
+              aria-current={choisie === l.lieu.id ? 'true' : undefined}
+              className="grid w-full grid-cols-[1.25rem_minmax(0,1fr)_auto] items-center gap-x-3 px-4 py-2.5 text-left hover:bg-surface-2 aria-[current=true]:bg-surface-2"
+            >
+              <PuceLieu />
+              <span className="min-w-0">
+                <span className="block truncate text-[0.92rem] font-medium text-encre">{l.lieu.libelle}</span>
+                <span className="block truncate text-[0.75rem] text-encre-3">{LIBELLE_GENRE[l.lieu.genre].toLowerCase()} · {l.lieu.enjeu}</span>
+              </span>
+              <Volumes ligne={l} />
+            </button>
+          </li>
+        ))}
+      </ol>
+    </>
+  );
+
   const fermer = (
     <button type="button" className="bouton bouton-discret" onClick={() => setChoisie(null)}>
       <Globe size={16} /> Monde entier
     </button>
   );
 
-  const listeArticles = (ligneChoisie || pointChoisi) && <ArticlesDuPoint etat={articles} cle={choisie ?? ''} />;
+  const listeArticles = (ligneChoisie || pointChoisi || lieuChoisi) && <ArticlesDuPoint etat={articles} cle={choisie ?? ''} />;
 
   const detail = ligneChoisie ? (
     <div className="space-y-2.5">
@@ -460,6 +523,20 @@ export function Carte() {
       <div className="flex flex-wrap gap-2">{fermer}</div>
       {listeArticles}
     </div>
+  ) : lieuChoisi ? (
+    <div className="space-y-2.5">
+      <div>
+        <span className="mb-0.5 block font-mono text-[0.68rem] font-semibold tracking-wider text-encre-2 uppercase">{LIBELLE_GENRE[lieuChoisi.lieu.genre]}</span>
+        <h2 className="font-texte text-[1.05rem] leading-snug font-semibold text-encre">{lieuChoisi.lieu.libelle}</h2>
+        <p className="text-[0.85rem] text-encre-2">{lieuChoisi.lieu.enjeu}</p>
+        <p className="text-[0.8rem] text-encre-3">
+          {lieuChoisi.jour ?? '…'} en 24 h · {lieuChoisi.semaine ?? '…'} en 7 j
+          {lieuChoisi.accel !== null && <> · rythme {formaterAccel(lieuChoisi.accel)} sur 7 j</>}
+        </p>
+      </div>
+      <div className="flex flex-wrap gap-2">{fermer}</div>
+      {listeArticles}
+    </div>
   ) : null;
 
   const alerte = erreur && <Erreur message={erreur} reessayer={recharger} />;
@@ -477,11 +554,13 @@ export function Carte() {
             {alerte}
             {liste}
             {listePoints}
+            {listeLieux}
           </div>
         </aside>
         <section className="relative min-h-0 min-w-0 bg-fond" aria-label="Globe">
           {globe}
           {detail && <div className="absolute top-4 bottom-4 left-4 z-10 flex w-[min(24rem,calc(100%-2rem))] flex-col"><div className="max-h-full overflow-y-auto overscroll-contain rounded-xl border border-trait bg-surface p-4 shadow-[var(--ombre)]">{detail}</div></div>}
+          {losanges}
           {etincelles}
           {pastilles}
         </section>
@@ -494,6 +573,7 @@ export function Carte() {
       {alerte}
       <div ref={cadreMobile} className="relative mb-3 h-[52dvh] scroll-mt-20 overflow-hidden rounded-xl border border-trait bg-fond">
         {globe}
+        {losanges}
         {etincelles}
         {pastilles}
       </div>
@@ -505,6 +585,7 @@ export function Carte() {
       <div className="overflow-hidden rounded-xl border border-trait bg-surface">
         {liste}
         {listePoints}
+        {listeLieux}
       </div>
     </>
   );
@@ -545,6 +626,10 @@ function PuceNiveau({ niveau, eteinte = false }: { niveau: Niveau; eteinte?: boo
   return <span aria-label={LIBELLE_NIVEAU[niveau]} className={`inline-block size-2 shrink-0 rounded-full ${eteinte ? 'bg-encre-3' : niveau === 'guerre' ? 'bg-panne' : 'bg-attention'}`} />;
 }
 
+function PuceLieu() {
+  return <span aria-label="Lieu stratégique" className="inline-block size-[7px] shrink-0 rotate-45 bg-encre-2" />;
+}
+
 function EtiquetteNiveau({ niveau }: { niveau: Niveau }) {
   return <span className={`mb-0.5 block font-mono text-[0.68rem] font-semibold tracking-wider uppercase ${niveau === 'guerre' ? 'text-panne' : 'text-attention'}`}>{LIBELLE_NIVEAU[niveau]}</span>;
 }
@@ -557,6 +642,9 @@ function Legende() {
       </span>
       <span className="inline-flex items-center gap-1.5">
         <PuceNiveau niveau="tension" /> forte tension
+      </span>
+      <span className="inline-flex items-center gap-1.5">
+        <PuceLieu /> lieu stratégique
       </span>
     </p>
   );

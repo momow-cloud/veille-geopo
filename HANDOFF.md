@@ -6,6 +6,8 @@
 
 ## Prochaine étape
 
+**Lieux stratégiques sur la carte (17/11, demande de MOH) : commités, pas déployés** (attendre l'accord de MOH pour `npm run deployer`). À juger par MOH : la liste des 18 lieux (choix de Claude) et le bruit des mots larges (« panama », « mer rouge », « arctique »).
+
 **CI Tests réparée (17/11, `a8630d8`)** : `remoteBindings: false` dans `worker/vitest.config.ts` (la liaison `AI` ouvrait une session Cloudflare, impossible en CI). **`GITHUB_DISPATCH_TOKEN` posé** (vu dans `wrangler secret list`) ; aucune collecte `workflow_dispatch` vue à 13 h 17 UTC : vérifier celle de 15 h 17 UTC, puis `HORLOGE=worker`.
 
 **Briefing aidé par le « tour de la nuit » de Courrier international (17/11, demande de MOH) : poussé (`ff28e6a`).**
@@ -281,6 +283,17 @@ Hors du dossier `worker`, les commandes wrangler demandent `--name veille-geopo`
 
 ## Journal
 
+> **17 novembre 2026 (après-midi) — lieux stratégiques sur la carte.** MOH : mettre aussi les
+> endroits importants en géopolitique, pas seulement les guerres et tensions. Fait :
+> `LIEUX_STRATEGIQUES` (`shared/src/geo.ts`), 18 lieux en trois genres : passages (Ormuz, Bab
+> el-Mandeb/Djibouti, Suez, détroits turcs, Gibraltar, Malacca, Panama, Arctique), territoires
+> convoités (mer de Chine méridionale, Senkaku, Kaliningrad/Suwałki, Zanguezour, Sahara occidental,
+> Chagos, Nouvelle-Calédonie), ressources (barrage de la Renaissance, Caspienne, triangle du lithium).
+> Chacun a une ligne d'enjeu et ses mots-clés. Petit losange neutre (encre) sur le globe, jamais éteint ;
+> liste « Lieux stratégiques » sous les points chauds ; au clic, fiche (genre, enjeu, volumes,
+> derniers articles). Vu en local en 1400 px sombre (fiche Ormuz : articles justes) et 375 px clair
+> (pas de débordement). 183 tests verts. **Pas encore déployé.**
+
 > **17 novembre 2026 (après-midi) — tour de la nuit de Courrier international.** MOH : s'aider des
 > « ce qui s'est passé dans la nuit » de Courrier international pour le briefing. Déjà collectés (flux
 > `courrier-international`, un par jour vers 4-5 h, URL `pendant-que-vous-dormiez-…`), mais le flux
@@ -302,20 +315,6 @@ Hors du dossier `worker`, les commandes wrangler demandent `--name veille-geopo`
 > Liste « Autres points chauds » sous les grands dossiers. Mobile : un choix dans la liste remonte
 > au globe. Vu en local (8788) en 1400 px sombre et 375 px clair. Tests 179 verts. Déployé (Worker `c06cddcf`). MOH : « beaucoup trop », déplaisant ; ramené à une
 > petite étoile fixe par point, sans halo, sans animation, sans « vive » (déployé, Worker `d0384c14`).
-
-> **17 novembre 2026 (soir) — défauts de la version mobile.** MOH : « dans briefing on ne peut pas
-> avoir accès aux liens des sources ». Deux causes. (1) Rendu : `[A](…)[B](…)` donnait des `<a>`
-> insécables accolés, sans point de coupure ; sur 375 px la page du 16/11 faisait 717 px de large et les
-> dernières sources étaient hors écran. `rendreMarkdown` met une espace entre `</a><a`. (2) Le
-> briefing du 17/11, écrit par Mistral (secours), cite `[BBC World]` au lieu de `[a12]` et recopie
-> presque mot pour mot « L'essentiel » du 16/11 (que le prompt lui donnait, liens compris). Fait :
-> le briefing de la veille part sans ses liens (`sansLiens`) avec « ne le recopie pas » ;
-> `resoudreReferences` relie en secours un `[Nom de source]` à l'article de cette source le plus proche
-> de la phrase (mots communs titre + chapô). Audit mobile de tous les écrans en prod (375 px, mesures JS) :
-> pas d'autre débordement ; au doigt (`pointer: coarse`), étiquettes de source portées de 18 à 31 px,
-> actions de la chronologie (étoile, Lire la source, Modifier…) à 40 px (`.cible-tactile`) ; onglet
-> Chronologie sans le « · 30 à vérifier » sur téléphone pour que « Fond » tienne. 178 tests verts.
-> Déployé ensuite (Worker `dffcb30d`).
 
 ## Décisions (et pourquoi)
 

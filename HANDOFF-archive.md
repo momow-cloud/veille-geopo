@@ -1,5 +1,19 @@
 # HANDOFF — archive du journal
 
+> **17 novembre 2026 (soir) — défauts de la version mobile.** MOH : « dans briefing on ne peut pas
+> avoir accès aux liens des sources ». Deux causes. (1) Rendu : `[A](…)[B](…)` donnait des `<a>`
+> insécables accolés, sans point de coupure ; sur 375 px la page du 16/11 faisait 717 px de large et les
+> dernières sources étaient hors écran. `rendreMarkdown` met une espace entre `</a><a`. (2) Le
+> briefing du 17/11, écrit par Mistral (secours), cite `[BBC World]` au lieu de `[a12]` et recopie
+> presque mot pour mot « L'essentiel » du 16/11 (que le prompt lui donnait, liens compris). Fait :
+> le briefing de la veille part sans ses liens (`sansLiens`) avec « ne le recopie pas » ;
+> `resoudreReferences` relie en secours un `[Nom de source]` à l'article de cette source le plus proche
+> de la phrase (mots communs titre + chapô). Audit mobile de tous les écrans en prod (375 px, mesures JS) :
+> pas d'autre débordement ; au doigt (`pointer: coarse`), étiquettes de source portées de 18 à 31 px,
+> actions de la chronologie (étoile, Lire la source, Modifier…) à 40 px (`.cible-tactile`) ; onglet
+> Chronologie sans le « · 30 à vérifier » sur téléphone pour que « Fond » tienne. 178 tests verts.
+> Déployé ensuite (Worker `dffcb30d`).
+
 > **17 novembre 2026 (soir) — vérification des chronologies.** MOH : beaucoup de dates à vérifier
 > dans les grands dossiers. Fait : export des 277 jalons `a_verifier = 1` de D1 (prod), relecture un
 > par un ; ceux d'avant mi-2026 de mémoire, ceux de 2026 par recherche web (presse datée). 95

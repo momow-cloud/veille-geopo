@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { acceleration, PAYS_RISQUE, POINTS_CHAUDS, ZONES } from '../src/geo.ts';
+import { acceleration, LIEUX_STRATEGIQUES, PAYS_RISQUE, POINTS_CHAUDS, ZONES } from '../src/geo.ts';
 import { FRONTS } from '../src/catalogue.ts';
 import {
   lienArchive,
@@ -656,6 +656,19 @@ describe('géographie des grands dossiers', () => {
       expect(Math.abs(p.point[1])).toBeLessThanOrEqual(90);
       expect(p.mots.length, p.id).toBeGreaterThan(0);
       expect(['guerre', 'tension']).toContain(p.niveau);
+    }
+  });
+
+  it('lieux stratégiques : identifiants uniques, distincts des autres, coordonnées et mots valides', () => {
+    const autres = new Set([...ZONES.map((z) => z.id), ...POINTS_CHAUDS.map((p) => p.id)]);
+    const ids = LIEUX_STRATEGIQUES.map((l) => l.id);
+    expect(new Set(ids).size).toBe(ids.length);
+    for (const l of LIEUX_STRATEGIQUES) {
+      expect(autres.has(l.id), l.id).toBe(false);
+      expect(Math.abs(l.point[0])).toBeLessThanOrEqual(180);
+      expect(Math.abs(l.point[1])).toBeLessThanOrEqual(90);
+      expect(l.mots.length, l.id).toBeGreaterThan(0);
+      expect(l.enjeu.length, l.id).toBeGreaterThan(0);
     }
   });
 
