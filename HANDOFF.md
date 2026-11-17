@@ -6,7 +6,7 @@
 
 ## Prochaine étape
 
-**Barre du bas des visiteurs à 7 onglets (17/11, après-midi) : faite en local, pas déployée** (`npm run deployer` sur accord de MOH).
+**Barre du bas des visiteurs à 7 onglets (17/11, après-midi) : déployée** (Worker `8ef91964`, accord de MOH ; `/grands-dossiers` 200, onglet présent dans le JS servi). À voir par MOH avec un vrai compte visiteur sur téléphone.
 Accueil, Fil, Briefing, Carte, Catalogue, Semaine, Grands dossiers ; membres et admin inchangés (5).
 
 **Bouton Carte en haut de l'accueil (17/11, après-midi) : déployé** (Worker `13cf01e2`, accord de MOH ; bouton présent dans le JS servi en prod). À confirmer par MOH sur son téléphone (recharger une fois si l'ancienne version reste en cache).
@@ -247,7 +247,7 @@ Hors du dossier `worker`, les commandes wrangler demandent `--name veille-geopo`
 > (membres et admin gardent leurs 5). Fait : nouvelle page `/grands-dossiers` (index ; la liste de
 > l'accueil sortie dans `components/GrandsDossiers.tsx`), onglets réordonnés dans `Coquille.tsx`,
 > barre resserrée au-delà de 5 (libellés 0,6 rem sur deux lignes au besoin). Vu en local en visiteur
-> (compte d'essai créé puis supprimé), mobile sombre et clair ; barre admin vérifiée inchangée.
+> (compte d'essai créé puis supprimé), mobile sombre et clair ; barre admin vérifiée inchangée. Déployé ensuite (Worker `8ef91964`).
 
 > **17 novembre 2026 (après-midi) — carte introuvable sur téléphone.** MOH : « sur téléphone je ne
 > vois pas la carte » ; précisé : pas de bouton. La barre du bas des membres/admin est pleine
