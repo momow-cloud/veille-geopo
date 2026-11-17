@@ -6,8 +6,8 @@
 
 ## Prochaine étape
 
-**Briefing aidé par le « tour de la nuit » de Courrier international (17/11, demande de MOH) : commité, pas poussé.**
-Rien à déployer : le collecteur lit `shared/` depuis le dépôt, **pousser suffit** (avec l'accord de MOH). Le seuil
+**Briefing aidé par le « tour de la nuit » de Courrier international (17/11, demande de MOH) : poussé (`ff28e6a`).**
+Rien à déployer : le collecteur lit `shared/` depuis le dépôt. Le seuil
 de citation (≥ 2 mots communs, voir plus bas) part dans le même commit. À juger sur le briefing de 5 h 20 UTC
 suivant : les sujets du tour de la nuit sont-ils couverts, sans citer Courrier international à tort ?
 
