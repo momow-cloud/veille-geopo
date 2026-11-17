@@ -1,5 +1,12 @@
 # HANDOFF — archive du journal
 
+> **17 novembre 2026 (après-midi, suite) — barre du bas des visiteurs.** MOH veut, pour les
+> visiteurs sur téléphone : Accueil, Fil, Briefing, Carte, Catalogue, Semaine, Grands dossiers
+> (membres et admin gardent leurs 5). Fait : nouvelle page `/grands-dossiers` (index ; la liste de
+> l'accueil sortie dans `components/GrandsDossiers.tsx`), onglets réordonnés dans `Coquille.tsx`,
+> barre resserrée au-delà de 5 (libellés 0,6 rem sur deux lignes au besoin). Vu en local en visiteur
+> (compte d'essai créé puis supprimé), mobile sombre et clair ; barre admin vérifiée inchangée. Déployé ensuite (Worker `8ef91964`).
+
 > **17 novembre 2026 (après-midi) — carte introuvable sur téléphone.** MOH : « sur téléphone je ne
 > vois pas la carte » ; précisé : pas de bouton. La barre du bas des membres/admin est pleine
 > (Accueil, Fil, Briefing, Dossiers, Atelier) et le seul lien était dans « Aussi », tout en bas de

@@ -6,6 +6,14 @@
 
 ## Prochaine étape
 
+**Chronologies vérifiées (17/11, soir) : corrigé en prod (D1), rien à déployer.** 272 des 277 jalons
+« à vérifier » validés (`a_verifier` = 0), dont 95 corrigés (date ou texte). 5 laissés « à vérifier »
+(Russie–OTAN 27/03/2025 et 25/06/2025, Corée du Nord 21/08/2025, Taïwan 11/12/2024 et 12/09/2025).
+**À décider avec MOH** : ajouter les grands événements absents (guerre États-Unis/Israël–Iran du
+28/02/2026 et mort de Khamenei, cessez-le-feu du 08/04/2026, guerre des Douze Jours du 13/06/2025,
+sommet d'Alaska 15/08/2025, objectif OTAN de 5 % à La Haye 25/06/2025, drones russes en Pologne
+09-10/09/2025, accords de Washington RDC–Rwanda 04/12/2025, manœuvres chinoises de fin décembre 2025).
+
 **Avis « Nouvelle version » (17/11, fin d'après-midi) : déployé** (Worker `72c6c2f4`, accord de MOH ; `sw.js` et le JS servis contiennent le correctif). Joue seulement à partir du prochain déploiement pour une page déjà ouverte ; à confirmer par MOH après le prochain.
 MOH, en visiteur sur téléphone, voyait encore l'ancienne barre après le déploiement `8ef91964`.
 
@@ -56,8 +64,8 @@ Tout ce qui était en attente est en prod. Ordre décidé avec lui :
    Claude pose les questions et met en forme, ne rédige pas. ~1 h.
 2. Le lendemain, **juger le briefing** avec ce dossier (lui apprend-il quelque chose ?) et régler
    `shared/src/prompts.ts` sur sa réponse.
-3. 4 à 7 autres dossiers dans la semaine ; pour chacun, **relire sa chronologie** (30 jalons « à
-   vérifier » rien que pour l'Ukraine ; 277 en tout).
+3. 4 à 7 autres dossiers dans la semaine ; pour chacun, **relire sa chronologie** (vérifiée par
+   Claude le 17/11 : 5 jalons encore « à vérifier » ; reste à MOH de juger « majeur » et les manques).
 Rien d'autre à construire avant ces retours.
 
 **Secours Workers AI : déployé et poussé** (Worker `d6b00247`, accord de MOH « fais ce que tu peux
@@ -245,6 +253,15 @@ Hors du dossier `worker`, les commandes wrangler demandent `--name veille-geopo`
 
 ## Journal
 
+> **17 novembre 2026 (soir) — vérification des chronologies.** MOH : beaucoup de dates à vérifier
+> dans les grands dossiers. Fait : export des 277 jalons `a_verifier = 1` de D1 (prod), relecture un
+> par un ; ceux d'avant mi-2026 de mémoire, ceux de 2026 par recherche web (presse datée). 95
+> corrections (ex. séisme birman 28/03/2025 et « plus de 3 700 morts », Hwasong-20 et non 21, N'Djamena
+> en février 2021, Confédération de l'AES signée le 06/07/2024 à Niamey, Sabre chassée par le Burkina
+> et non le Mali, Istanbul 16/05/2025, complot Rheinmetall révélé en juillet 2024, drone lituanien
+> confondu avec un incendie visant Starlink). Sauvegarde complète de la table `jalons` prise avant
+> (scratchpad de la session, non durable). « Majeur » pas revu.
+
 > **17 novembre 2026 (fin d'après-midi) — l'ancienne version reste affichée.** MOH (compte
 > visiteur, téléphone) ne voyait pas la barre à 7 onglets déployée. En-têtes du site bons
 > (`max-age=0, must-revalidate`) et navigation en réseau d'abord dans `sw.js` : seul un vrai
@@ -260,13 +277,6 @@ Hors du dossier `worker`, les commandes wrangler demandent `--name veille-geopo`
 > Fait : champ optionnel `point` dans `Zone` (`shared/src/geo.ts`), posé à [-98.5, 39.5] pour
 > `f-chine-usa` ; `Carte.tsx` pose le marqueur sur `point ?? centre`, le cadrage ne change pas.
 > Vu en local (grand écran, sombre) : marqueur sur les États-Unis. 173 tests verts. Déployé ensuite (Worker `554da9ae`).
-
-> **17 novembre 2026 (après-midi, suite) — barre du bas des visiteurs.** MOH veut, pour les
-> visiteurs sur téléphone : Accueil, Fil, Briefing, Carte, Catalogue, Semaine, Grands dossiers
-> (membres et admin gardent leurs 5). Fait : nouvelle page `/grands-dossiers` (index ; la liste de
-> l'accueil sortie dans `components/GrandsDossiers.tsx`), onglets réordonnés dans `Coquille.tsx`,
-> barre resserrée au-delà de 5 (libellés 0,6 rem sur deux lignes au besoin). Vu en local en visiteur
-> (compte d'essai créé puis supprimé), mobile sombre et clair ; barre admin vérifiée inchangée. Déployé ensuite (Worker `8ef91964`).
 
 ## Décisions (et pourquoi)
 
