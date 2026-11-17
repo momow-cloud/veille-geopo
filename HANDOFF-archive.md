@@ -1,5 +1,13 @@
 # HANDOFF — archive du journal
 
+> **17 novembre 2026 (après-midi) — carte introuvable sur téléphone.** MOH : « sur téléphone je ne
+> vois pas la carte » ; précisé : pas de bouton. La barre du bas des membres/admin est pleine
+> (Accueil, Fil, Briefing, Dossiers, Atelier) et le seul lien était dans « Aussi », tout en bas de
+> l'accueil. Fait : bouton « Carte » à droite de « Où veux-tu aller ? » (d'abord posé à côté des grands
+> dossiers, mais encore sous le pli sur téléphone : MOH l'a fait remonter). Vu en local, mobile clair et sombre, grand écran. Piège noté : panneau navigateur
+> de Claude masqué ⇒ `requestAnimationFrame` suspendu ⇒ MapLibre ne charge jamais son style (globe
+> vide) ; ce n'est pas un bug de l'app. Déployé ensuite (Worker `13cf01e2`).
+
 > **17 novembre 2026 (0 h 30) — sources « en panne » = 429 de Google News.** MOH : « pq des sources
 > sont en pannes ? ». Constaté par le MCP : Reuters World, Chatham House, ISW, Crisis Group, toutes en
 > `HTTP 429`, toutes des recherches Google News ; les flux directs étaient OK. Cause : 8 requêtes en

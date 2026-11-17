@@ -6,6 +6,9 @@
 
 ## Prochaine étape
 
+**Avis « Nouvelle version » (17/11, fin d'après-midi) : fait en local, pas déployé** (`npm run deployer` sur accord de MOH).
+MOH, en visiteur sur téléphone, voyait encore l'ancienne barre après le déploiement `8ef91964`.
+
 **Barre du bas des visiteurs à 7 onglets (17/11, après-midi) : déployée** (Worker `8ef91964`, accord de MOH ; `/grands-dossiers` 200, onglet présent dans le JS servi). À voir par MOH avec un vrai compte visiteur sur téléphone.
 Accueil, Fil, Briefing, Carte, Catalogue, Semaine, Grands dossiers ; membres et admin inchangés (5).
 
@@ -242,6 +245,16 @@ Hors du dossier `worker`, les commandes wrangler demandent `--name veille-geopo`
 
 ## Journal
 
+> **17 novembre 2026 (fin d'après-midi) — l'ancienne version reste affichée.** MOH (compte
+> visiteur, téléphone) ne voyait pas la barre à 7 onglets déployée. En-têtes du site bons
+> (`max-age=0, must-revalidate`) et navigation en réseau d'abord dans `sw.js` : seul un vrai
+> rechargement donne le nouveau code, et une page restée ouverte n'en fait jamais. Fait :
+> `components/MiseAJour.tsx` (dans la Coquille) relit `/` au retour sur la page et toutes les 30 min,
+> compare le script `index-<hash>.js`, et propose « Mettre à jour » (pas de rechargement automatique,
+> pour ne pas perdre un texte en cours). Piège trouvé en testant : `sw.js` servait son `/` en cache à
+> ce `fetch` ; il laisse maintenant passer toute requête `cache: 'no-store'`. Vu en local : aucun faux
+> avis, avis après une nouvelle construction, le bouton recharge. Cause exacte chez MOH non prouvée.
+
 > **17 novembre 2026 (après-midi, fin) — marqueur des États-Unis sur la carte.** MOH : le point
 > Chine–États-Unis était au milieu du Pacifique (il prenait le `centre` du cadrage, [-170, 38]).
 > Fait : champ optionnel `point` dans `Zone` (`shared/src/geo.ts`), posé à [-98.5, 39.5] pour
@@ -254,14 +267,6 @@ Hors du dossier `worker`, les commandes wrangler demandent `--name veille-geopo`
 > l'accueil sortie dans `components/GrandsDossiers.tsx`), onglets réordonnés dans `Coquille.tsx`,
 > barre resserrée au-delà de 5 (libellés 0,6 rem sur deux lignes au besoin). Vu en local en visiteur
 > (compte d'essai créé puis supprimé), mobile sombre et clair ; barre admin vérifiée inchangée. Déployé ensuite (Worker `8ef91964`).
-
-> **17 novembre 2026 (après-midi) — carte introuvable sur téléphone.** MOH : « sur téléphone je ne
-> vois pas la carte » ; précisé : pas de bouton. La barre du bas des membres/admin est pleine
-> (Accueil, Fil, Briefing, Dossiers, Atelier) et le seul lien était dans « Aussi », tout en bas de
-> l'accueil. Fait : bouton « Carte » à droite de « Où veux-tu aller ? » (d'abord posé à côté des grands
-> dossiers, mais encore sous le pli sur téléphone : MOH l'a fait remonter). Vu en local, mobile clair et sombre, grand écran. Piège noté : panneau navigateur
-> de Claude masqué ⇒ `requestAnimationFrame` suspendu ⇒ MapLibre ne charge jamais son style (globe
-> vide) ; ce n'est pas un bug de l'app. Déployé ensuite (Worker `13cf01e2`).
 
 ## Décisions (et pourquoi)
 
