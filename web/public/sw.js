@@ -49,6 +49,8 @@ self.addEventListener('fetch', (e) => {
   const url = new URL(requete.url);
   if (requete.method !== 'GET' || url.origin !== self.location.origin) return;
   if (url.pathname.startsWith('/mcp')) return;
+  // Demandes explicitement « sans cache » (ex. détection d'une nouvelle version) : réseau direct.
+  if (requete.cache === 'no-store') return;
 
   if (url.pathname.startsWith('/api/')) {
     if (API_EN_CACHE.test(url.pathname + url.search)) e.respondWith(reseauDabord(requete, DONNEES));
