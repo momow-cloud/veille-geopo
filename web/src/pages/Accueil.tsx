@@ -67,13 +67,7 @@ export function Accueil() {
     <div className="py-6 lg:py-10">
       <header className="mb-6 lg:mb-8">
         <p className="text-sm text-encre-3 first-letter:uppercase">{aujourdHui}</p>
-        <div className="mt-1 flex items-center justify-between gap-3">
-          <h1 className="font-texte text-[1.75rem] leading-tight font-semibold tracking-[-0.01em] lg:text-[2.1rem]">Où veux-tu aller ?</h1>
-          {/* La carte n'a pas d'onglet sur téléphone (barre pleine) : on la met en évidence ici. */}
-          <Link href="/carte" className="bouton bouton-discret shrink-0 text-[0.88rem]">
-            <Globe size={16} /> Carte
-          </Link>
-        </div>
+        <h1 className="mt-1 font-texte text-[1.75rem] leading-tight font-semibold tracking-[-0.01em] lg:text-[2.1rem]">Où veux-tu aller ?</h1>
         {etat && (
           <p className="mt-2 text-sm text-encre-2">
             {etat.articles24h} articles en 24 h · dernière collecte {depuis(etat.derniereCollecte)}

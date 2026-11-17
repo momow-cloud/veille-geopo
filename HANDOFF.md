@@ -6,6 +6,9 @@
 
 ## Prochaine étape
 
+**Bouton Carte retiré du haut de l'accueil (17/11, nuit, demande de MOH) : commité, pas déployé.** La carte reste
+dans « Aussi » sur l'accueil (et dans la barre des visiteurs).
+
 **Étincelles sur la carte (17/11, nuit) : déployées** (Worker `c06cddcf`). **MOH les a trouvées
 déplaisantes (trop d'effet)** : version sobre (une petite étoile fixe, ni halo ni animation)
 **déployée** (Worker `d0384c14`, accord de MOH ; CSS servi sans animation). À juger par MOH : la liste `POINTS_CHAUDS` et les niveaux (`shared/src/geo.ts`,
