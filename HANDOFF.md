@@ -6,6 +6,11 @@
 
 ## Prochaine étape
 
+**Briefing du 18/11 relu (18/11) : rédigé par le modèle léger.** Les raisons du repli sont maintenant dans
+le journal du workflow Briefing (« Modèle écarté : … », poussé). **Demain** : lire ces lignes dans le run de
+5 h 20 UTC. Si 3.8-flash tombe chaque matin (429 ou 404), mettre `gemini-3.6-flash` en tête pour le
+briefing (variable `GEMINI_MODELS` ou ordre propre au briefing). Puis rejuger le contenu.
+
 **Lieux stratégiques sur la carte (17/11, demande de MOH) : déployés** (Worker `658e7ccc`, accord de MOH ; JS et CSS servis contiennent les losanges). **Ajout ensuite : détroit de Taïwan et canal de Kiel** (20 lieux) : déployé (Worker `d80fd551`, accord de MOH ; JS servi contient `l-kiel`). **Puis détroit de Béring** (21 lieux ; mots « bering », « diomede ») : déployé (Worker `bc137465`, accord de MOH ; l'index servi a mis ~30 s à changer). **Puis 20 lieux de plus (41 en tout), tirés des synthèses mensuelles d'Axelle Degans (Diploweb, 27 lues, sept. 2022 – oct. 2026)** : mer Noire, Baltique, Lampedusa, Bonne-Espérance, golfe de Guinée, Gwadar ; Chypre, Kosovo, Transnistrie, Irlande du Nord, Essequibo, Kouriles, Hong Kong, Tibet, Xinjiang, Mayotte ; Katanga, Simandou, Ferghana, grands fonds ; Zanguezour élargi au Haut-Karabakh. Déployé (Worker `5286c474`, accord de MOH). À juger par MOH : la liste des 18 lieux (choix de Claude) et le bruit des mots larges (« panama », « mer rouge », « arctique »).
 
 **Collecteur : nouvel essai sur coupure réseau (17/11, soir, `collector/src/api.ts`) : poussé.** La collecte de 18 h 17 UTC est tombée sur un ECONNRESET à l'envoi vers le Worker (sources toutes lues). Lectures et `/api/ingest` (articles en INSERT OR IGNORE) sont refaites 2 fois (2 s puis 8 s) sur erreur réseau ou 5xx ; pas les envois de jalons, sujets ni briefing (doublons possibles). Horloge du Worker vérifiée : collectes `workflow_dispatch` à 14 h, 16 h, 18 h, 20 h 17 UTC. **Demain matin** : briefing lancé à 5 h 20 UTC par le Worker, et le juger (Gemini, tour de la nuit, citations).
@@ -283,6 +288,15 @@ Hors du dossier `worker`, les commandes wrangler demandent `--name veille-geopo`
 
 ## Journal
 
+> **18 novembre 2026 — briefing du jour relu, repli de modèle journalisé.** Horloge du Worker
+> vérifiée : briefing lancé à 5 h 20 UTC, collectes de 6 h 17 à 14 h 17 UTC réussies (0 source en échec).
+> Briefing du 18/11 relu : mieux que celui du 17/11 (rien de recopié, pas de doublon, liens justes, vrais
+> désaccords), mais rédigé par **gemini-3.5-flash-lite** (3.8-flash et 3.6-flash écartés sans trace), court
+> (1 139 tokens), avec des défauts : contresens sur le Sénat (« parti au pouvoir » pour les démocrates), titre
+> absurde (Awá), rougeole et Nvidia dans l'essentiel, Iran/Yémen/Soudan absents, tour de la nuit peu visible.
+> Fait : `appelerGemini` rend `echecs` (modèles abandonnés et cause) ; le briefing et les apports de sujets
+> l'écrivent dans le journal (« Modèle écarté : … »). 186 tests verts. Rien à déployer.
+
 > **17 novembre 2026 (soir) — collecte de 18 h tombée sur ECONNRESET.** Reprise : la collecte de
 > 18 h 17 UTC a échoué à l'envoi vers le Worker (`fetch failed`, `read ECONNRESET`), après 0 échec
 > sur les sources ; celles de 16 h et 20 h ont réussi. Fait : nouvel essai dans `appeler`
@@ -299,15 +313,6 @@ Hors du dossier `worker`, les commandes wrangler demandent `--name veille-geopo`
 > liste « Lieux stratégiques » sous les points chauds ; au clic, fiche (genre, enjeu, volumes,
 > derniers articles). Vu en local en 1400 px sombre (fiche Ormuz : articles justes) et 375 px clair
 > (pas de débordement). 183 tests verts. Déployé (Worker `658e7ccc`, accord de MOH). Puis, à la demande de MOH, détroit de Taïwan (mots : détroit, TSMC, première chaîne d'îles ; pas « taiwan » seul, déjà grand dossier) et canal de Kiel (pas « kiel » seul : institut de Kiel).
-
-> **17 novembre 2026 (après-midi) — tour de la nuit de Courrier international.** MOH : s'aider des
-> « ce qui s'est passé dans la nuit » de Courrier international pour le briefing. Déjà collectés (flux
-> `courrier-international`, un par jour vers 4-5 h, URL `pendant-que-vous-dormiez-…`), mais le flux
-> n'en donne que le titre (la liste des sujets) et un chapô générique ; pas de texte intégral (règle
-> RSS seul). Fait : `estTourDeLaNuit` (`shared/src/prompts.ts`) ; le prompt du briefing reçoit un bloc
-> « Le tour de la nuit » (sujets du titre) et la consigne de s'en servir comme liste de contrôle,
-> de chercher les autres articles sur chaque sujet et de ne citer le tour qu'à défaut (« à recouper »).
-> `collector/src/briefing.ts` le garde toujours, même au-delà du plafond de 350 articles. 182 tests verts.
 
 ## Décisions (et pourquoi)
 

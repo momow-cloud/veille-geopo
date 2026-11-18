@@ -244,7 +244,7 @@ describe('appelerGemini', () => {
       return new Response(JSON.stringify({ candidates: [{ content: { parts: [{ text: 'ok' }] } }] }));
     };
     const r = await appelerGemini({ cle: 'k', modeles: ['modele-a', 'modele-b'], systeme: 's', message: 'm', fetch: faux });
-    expect(r).toEqual({ texte: 'ok', modele: 'modele-b' });
+    expect(r).toEqual({ texte: 'ok', modele: 'modele-b', echecs: ['modele-a : HTTP 429 quota'] });
     expect(appels).toHaveLength(2);
   });
   it('s’arrête net sur une clé invalide', async () => {
@@ -268,7 +268,7 @@ describe('appelerGemini', () => {
       attendre: async (ms) => void pauses.push(ms),
       secours: async (d) => (demandes.push(d), { texte: ' {"ok":1} ', modele: 'workers-ai' }),
     });
-    expect(r).toEqual({ texte: '{"ok":1}', modele: 'workers-ai' });
+    expect(r).toEqual({ texte: '{"ok":1}', modele: 'workers-ai', echecs: expect.any(Array) });
     expect(demandes).toEqual([{ systeme: 's', message: 'm', json: true }]);
     expect(pauses).toEqual([]);
   });

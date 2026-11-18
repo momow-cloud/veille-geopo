@@ -59,6 +59,11 @@ export interface ReponseGemini {
   fin?: string;
   /** Tokens comptés par Gemini (usageMetadata), pour suivre la marge sur le quota. */
   jetons?: { entree: number; sortie: number };
+  /**
+   * Les modèles abandonnés avant celui qui a répondu, avec la cause (« gemini-3.8-flash : HTTP 429 … »).
+   * Absent quand le premier modèle a répondu. Sert à comprendre un repli silencieux sur un modèle léger.
+   */
+  echecs?: string[];
 }
 
 export class ErreurGemini extends Error {
@@ -88,14 +93,15 @@ interface CorpsReponse {
 
 export async function appelerGemini(options: OptionsGemini): Promise<ReponseGemini> {
   const tentatives: string[] = [];
+  const avecEchecs = (r: ReponseGemini): ReponseGemini => (tentatives.length ? { ...r, echecs: [...tentatives] } : r);
   const premier = await unTour(options, tentatives, '');
-  if (premier.reponse) return premier.reponse;
+  if (premier.reponse) return avecEchecs(premier.reponse);
   if (options.secours && !options.fichiers?.length) {
     try {
       const { systeme, message, temperature, maxSortie, json } = options;
       const r = await options.secours({ systeme, message, ...(temperature != null ? { temperature } : {}), ...(maxSortie != null ? { maxSortie } : {}), ...(json != null ? { json } : {}) });
       const texte = r.texte.trim();
-      if (texte) return { texte, modele: r.modele };
+      if (texte) return avecEchecs({ texte, modele: r.modele });
       tentatives.push(`secours ${r.modele} : réponse vide`);
     } catch (e) {
       tentatives.push(`secours : ${(e as Error).message}`.slice(0, 300));
@@ -105,7 +111,7 @@ export async function appelerGemini(options: OptionsGemini): Promise<ReponseGemi
     const attendre = options.attendre ?? ((ms: number) => new Promise<void>((r) => setTimeout(r, ms)));
     await attendre(options.secondTourApresMs);
     const second = await unTour(options, tentatives, '2e tour, ');
-    if (second.reponse) return second.reponse;
+    if (second.reponse) return avecEchecs(second.reponse);
   }
   throw new ErreurGemini(`Aucun modèle Gemini n'a répondu. ${tentatives.join(' | ')}`, tentatives);
 }

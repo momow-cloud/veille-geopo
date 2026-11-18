@@ -67,7 +67,7 @@ let entrant = plan.entrant;
 if (plan.aEvaluer.length && cle) {
   const prompt = promptApports(plan.aEvaluer, plan.autres);
   try {
-    const { texte, modele, fin } = await appelerGemini({
+    const { texte, modele, fin, echecs } = await appelerGemini({
       secondTourApresMs: SECOND_TOUR_COLLECTEUR_MS,
       cle,
       modeles: lireModeles(process.env.GEMINI_MODELS),
@@ -79,6 +79,7 @@ if (plan.aEvaluer.length && cle) {
       // Les modèles 3.x comptent leur réflexion dans la sortie : large marge pour ~60 apports.
       maxSortie: 32_768,
     });
+    for (const e of echecs ?? []) console.warn(`Modèle écarté : ${e}`);
     const reponse = lireReponseApports(texte, prompt);
     if (reponse.apports.size === 0) {
       // Diagnostic : la forme de la réponse (pas de contenu d'article sensible, ce sont des chapôs publics).

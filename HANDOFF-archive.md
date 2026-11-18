@@ -1,5 +1,14 @@
 # HANDOFF — archive du journal
 
+> **17 novembre 2026 (après-midi) — tour de la nuit de Courrier international.** MOH : s'aider des
+> « ce qui s'est passé dans la nuit » de Courrier international pour le briefing. Déjà collectés (flux
+> `courrier-international`, un par jour vers 4-5 h, URL `pendant-que-vous-dormiez-…`), mais le flux
+> n'en donne que le titre (la liste des sujets) et un chapô générique ; pas de texte intégral (règle
+> RSS seul). Fait : `estTourDeLaNuit` (`shared/src/prompts.ts`) ; le prompt du briefing reçoit un bloc
+> « Le tour de la nuit » (sujets du titre) et la consigne de s'en servir comme liste de contrôle,
+> de chercher les autres articles sur chaque sujet et de ne citer le tour qu'à défaut (« à recouper »).
+> `collector/src/briefing.ts` le garde toujours, même au-delà du plafond de 350 articles. 182 tests verts.
+
 > **17 novembre 2026 (nuit) — étincelles sur la carte.** MOH : des étincelles sur les guerres et
 > fortes tensions actuelles, avec les articles, pas seulement les grands dossiers. Fait : champ
 > `niveau` (`guerre` | `tension`) sur les zones, et `POINTS_CHAUDS` (`shared/src/geo.ts`) : 16 points

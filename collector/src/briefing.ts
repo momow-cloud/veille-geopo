@@ -66,7 +66,7 @@ async function generer(dossiers: ContexteBriefing['dossiers'], briefingPrecedent
     risques: risques.length ? blocRisques(risques, date) : undefined,
   });
   console.log(`Prompt : ${(prompt.systeme.length + prompt.message.length).toLocaleString('fr-FR')} caractères.`);
-  const { texte, modele, jetons } = await appelerGemini({
+  const { texte, modele, jetons, echecs } = await appelerGemini({
     secondTourApresMs: SECOND_TOUR_COLLECTEUR_MS,
     cle: cle as string,
     modeles: lireModeles(process.env.GEMINI_MODELS),
@@ -75,6 +75,7 @@ async function generer(dossiers: ContexteBriefing['dossiers'], briefingPrecedent
     message: prompt.message,
     temperature: 0.3,
   });
+  for (const e of echecs ?? []) console.warn(`Modèle écarté : ${e}`);
   if (jetons) console.log(`Tokens Gemini : ${jetons.entree} en entrée, ${jetons.sortie} en sortie.`);
   const brut = resoudreReferences(texte, prompt.refs);
   // Garde-fou : sans dossier, le modèle a déjà inventé une section « Dossiers suivis ».
