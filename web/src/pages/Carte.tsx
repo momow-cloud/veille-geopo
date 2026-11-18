@@ -22,7 +22,7 @@ import { AttributionControl, Map as CarteMapLibre, Marker, NavigationControl, se
 // chemin n'existe plus. On fait copier le worker (autonome, sans import) par Vite et on le désigne.
 import urlWorker from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url';
 import 'maplibre-gl/dist/maplibre-gl.css';
-import { ArrowRight, Globe, Newspaper } from 'lucide-react';
+import { ArrowRight, Globe, Newspaper, X } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useLocation } from 'wouter';
@@ -487,13 +487,19 @@ export function Carte() {
     </button>
   );
 
+  const croix = (
+    <button type="button" className="bouton-icone absolute top-2 right-2 z-10" onClick={() => setChoisie(null)} aria-label="Fermer" title="Fermer">
+      <X size={18} />
+    </button>
+  );
+
   const listeArticles = (ligneChoisie || pointChoisi || lieuChoisi) && <ArticlesDuPoint etat={articles} cle={choisie ?? ''} />;
 
   const detail = ligneChoisie ? (
     <div className="space-y-2.5">
       <div>
         {ligneChoisie.zone.niveau && <EtiquetteNiveau niveau={ligneChoisie.zone.niveau} />}
-        <h2 className="font-texte text-[1.05rem] leading-snug font-semibold text-encre">{ligneChoisie.front.libelle}</h2>
+        <h2 className="pr-8 font-texte text-[1.05rem] leading-snug font-semibold text-encre">{ligneChoisie.front.libelle}</h2>
         <p className="text-[0.8rem] text-encre-3">
           depuis {ligneChoisie.front.depuis} · {ligneChoisie.jour ?? '…'} en 24 h · {ligneChoisie.semaine ?? '…'} en 7 j
           {ligneChoisie.accel !== null && <> · rythme {formaterAccel(ligneChoisie.accel)} sur 7 j</>}
@@ -514,7 +520,7 @@ export function Carte() {
     <div className="space-y-2.5">
       <div>
         <EtiquetteNiveau niveau={pointChoisi.point.niveau} />
-        <h2 className="font-texte text-[1.05rem] leading-snug font-semibold text-encre">{pointChoisi.point.libelle}</h2>
+        <h2 className="pr-8 font-texte text-[1.05rem] leading-snug font-semibold text-encre">{pointChoisi.point.libelle}</h2>
         <p className="text-[0.8rem] text-encre-3">
           {pointChoisi.jour ?? '…'} en 24 h · {pointChoisi.semaine ?? '…'} en 7 j
           {pointChoisi.accel !== null && <> · rythme {formaterAccel(pointChoisi.accel)} sur 7 j</>}
@@ -527,7 +533,7 @@ export function Carte() {
     <div className="space-y-2.5">
       <div>
         <span className="mb-0.5 block font-mono text-[0.68rem] font-semibold tracking-wider text-encre-2 uppercase">{LIBELLE_GENRE[lieuChoisi.lieu.genre]}</span>
-        <h2 className="font-texte text-[1.05rem] leading-snug font-semibold text-encre">{lieuChoisi.lieu.libelle}</h2>
+        <h2 className="pr-8 font-texte text-[1.05rem] leading-snug font-semibold text-encre">{lieuChoisi.lieu.libelle}</h2>
         <p className="text-[0.85rem] text-encre-2">{lieuChoisi.lieu.enjeu}</p>
         <p className="text-[0.8rem] text-encre-3">
           {lieuChoisi.jour ?? '…'} en 24 h · {lieuChoisi.semaine ?? '…'} en 7 j
@@ -559,7 +565,7 @@ export function Carte() {
         </aside>
         <section className="relative min-h-0 min-w-0 bg-fond" aria-label="Globe">
           {globe}
-          {detail && <div className="absolute top-4 bottom-4 left-4 z-10 flex w-[min(24rem,calc(100%-2rem))] flex-col"><div className="max-h-full overflow-y-auto overscroll-contain rounded-xl border border-trait bg-surface p-4 shadow-[var(--ombre)]">{detail}</div></div>}
+          {detail && <div className="absolute top-4 bottom-4 left-4 z-10 flex w-[min(24rem,calc(100%-2rem))] flex-col"><div className="relative flex max-h-full min-h-0 flex-col">{croix}<div className="max-h-full overflow-y-auto overscroll-contain rounded-xl border border-trait bg-surface p-4 shadow-[var(--ombre)]">{detail}</div></div></div>}
           {losanges}
           {etincelles}
           {pastilles}
@@ -577,7 +583,7 @@ export function Carte() {
         {etincelles}
         {pastilles}
       </div>
-      {detail && <div className="mb-3 rounded-xl border border-trait bg-surface p-4">{detail}</div>}
+      {detail && <div className="relative mb-3 rounded-xl border border-trait bg-surface p-4">{croix}{detail}</div>}
       <p className="text-[0.8rem] text-encre-3">Pastille : articles en 24 h. Teinte : volume sur 7 jours. Liseré : accélération.</p>
       <div className="mb-2">
         <Legende />

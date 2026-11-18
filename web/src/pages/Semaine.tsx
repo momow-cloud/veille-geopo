@@ -122,7 +122,7 @@ export function Semaine({ semaine }: { semaine?: string | undefined }) {
           )}
         </EtatVide>
       ) : (
-        <div className={`grid gap-8 pt-2 pb-6 lg:grid-cols-[minmax(0,1fr)_360px] ${ecriture ? 'opacity-60 transition-opacity' : ''}`} aria-busy={ecriture}>
+        <div className={`grid gap-8 pt-2 pb-6 ${visiteur ? '' : 'lg:grid-cols-[minmax(0,1fr)_360px]'} ${ecriture ? 'opacity-60 transition-opacity' : ''}`} aria-busy={ecriture}>
           <article className="min-w-0">
             <Markdown source={lecture.contenu} />
             <p className="mt-10 border-t border-trait pt-4 text-xs text-encre-3">
@@ -137,6 +137,7 @@ export function Semaine({ semaine }: { semaine?: string | undefined }) {
             />
           </article>
 
+          {!visiteur && (
           <aside aria-labelledby="titre-angles" className="space-y-3">
             <h2 id="titre-angles" className="etiquette flex items-center gap-1.5">
               <Lightbulb size={14} /> Angles à écrire
@@ -151,6 +152,7 @@ export function Semaine({ semaine }: { semaine?: string | undefined }) {
               ))
             )}
           </aside>
+          )}
         </div>
       )}
 

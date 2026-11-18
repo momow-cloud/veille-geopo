@@ -1,5 +1,16 @@
 # HANDOFF — archive du journal
 
+> **17 novembre 2026 (après-midi) — lieux stratégiques sur la carte.** MOH : mettre aussi les
+> endroits importants en géopolitique, pas seulement les guerres et tensions. Fait :
+> `LIEUX_STRATEGIQUES` (`shared/src/geo.ts`), 18 lieux en trois genres : passages (Ormuz, Bab
+> el-Mandeb/Djibouti, Suez, détroits turcs, Gibraltar, Malacca, Panama, Arctique), territoires
+> convoités (mer de Chine méridionale, Senkaku, Kaliningrad/Suwałki, Zanguezour, Sahara occidental,
+> Chagos, Nouvelle-Calédonie), ressources (barrage de la Renaissance, Caspienne, triangle du lithium).
+> Chacun a une ligne d'enjeu et ses mots-clés. Petit losange neutre (encre) sur le globe, jamais éteint ;
+> liste « Lieux stratégiques » sous les points chauds ; au clic, fiche (genre, enjeu, volumes,
+> derniers articles). Vu en local en 1400 px sombre (fiche Ormuz : articles justes) et 375 px clair
+> (pas de débordement). 183 tests verts. Déployé (Worker `658e7ccc`, accord de MOH). Puis, à la demande de MOH, détroit de Taïwan (mots : détroit, TSMC, première chaîne d'îles ; pas « taiwan » seul, déjà grand dossier) et canal de Kiel (pas « kiel » seul : institut de Kiel).
+
 > **17 novembre 2026 (après-midi) — tour de la nuit de Courrier international.** MOH : s'aider des
 > « ce qui s'est passé dans la nuit » de Courrier international pour le briefing. Déjà collectés (flux
 > `courrier-international`, un par jour vers 4-5 h, URL `pendant-que-vous-dormiez-…`), mais le flux

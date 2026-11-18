@@ -293,6 +293,11 @@ Hors du dossier `worker`, les commandes wrangler demandent `--name veille-geopo`
 
 ## Journal
 
+> **18 novembre 2026 (soir) — carte et semaine.** Carte : une croix (en haut à droite) ferme le
+> panneau d'un sujet, en plus de « Monde entier » ; vérifiée grand écran (sombre) et mobile (clair).
+> Semaine : les visiteurs ne voient plus « Angles à écrire » (la lecture prend toute la largeur).
+> Non vérifié en compte visiteur dans le navigateur. 189 tests verts. Pas encore déployé.
+
 > **18 novembre 2026 — briefing du jour relu, repli de modèle journalisé.** Horloge du Worker
 > vérifiée : briefing lancé à 5 h 20 UTC, collectes de 6 h 17 à 14 h 17 UTC réussies (0 source en échec).
 > Briefing du 18/11 relu : mieux que celui du 17/11 (rien de recopié, pas de doublon, liens justes, vrais
@@ -308,17 +313,6 @@ Hors du dossier `worker`, les commandes wrangler demandent `--name veille-geopo`
 > sur les sources ; celles de 16 h et 20 h ont réussi. Fait : nouvel essai dans `appeler`
 > (`collector/src/api.ts`), seulement pour les appels rejouables (lectures, `/api/ingest`). 3 tests
 > (`collector/test/api.test.ts`), 186 tests en tout, typecheck propre. Rien à déployer.
-
-> **17 novembre 2026 (après-midi) — lieux stratégiques sur la carte.** MOH : mettre aussi les
-> endroits importants en géopolitique, pas seulement les guerres et tensions. Fait :
-> `LIEUX_STRATEGIQUES` (`shared/src/geo.ts`), 18 lieux en trois genres : passages (Ormuz, Bab
-> el-Mandeb/Djibouti, Suez, détroits turcs, Gibraltar, Malacca, Panama, Arctique), territoires
-> convoités (mer de Chine méridionale, Senkaku, Kaliningrad/Suwałki, Zanguezour, Sahara occidental,
-> Chagos, Nouvelle-Calédonie), ressources (barrage de la Renaissance, Caspienne, triangle du lithium).
-> Chacun a une ligne d'enjeu et ses mots-clés. Petit losange neutre (encre) sur le globe, jamais éteint ;
-> liste « Lieux stratégiques » sous les points chauds ; au clic, fiche (genre, enjeu, volumes,
-> derniers articles). Vu en local en 1400 px sombre (fiche Ormuz : articles justes) et 375 px clair
-> (pas de débordement). 183 tests verts. Déployé (Worker `658e7ccc`, accord de MOH). Puis, à la demande de MOH, détroit de Taïwan (mots : détroit, TSMC, première chaîne d'îles ; pas « taiwan » seul, déjà grand dossier) et canal de Kiel (pas « kiel » seul : institut de Kiel).
 
 ## Décisions (et pourquoi)
 
