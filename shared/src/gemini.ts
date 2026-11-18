@@ -184,5 +184,38 @@ async function unTour(
   return { definitif: false };
 }
 
+/** Un modèle « léger » (flash-lite…) : rapide et large en quota, mais nettement moins bon en rédaction. */
+export const estModeleLeger = (modele: string) => /lite/i.test(modele);
+
+/**
+ * Pour les textes qui comptent (le briefing) : les modèles forts ont droit à un second tour
+ * après une pause avant qu'on accepte un modèle léger ou le secours. Le 18/11, le briefing est
+ * tombé sur flash-lite alors que 3.8-flash et 3.6-flash répondaient à d'autres heures : leurs
+ * refus sont souvent passagers (503 « high demand »). Si les forts échouent encore, appel normal
+ * sur toute la liste ; les échecs des deux passes sont rendus dans `echecs`.
+ */
+export async function appelerGeminiExigeant(options: OptionsGemini): Promise<ReponseGemini> {
+  const forts = options.modeles.filter((m) => !estModeleLeger(m));
+  if (!forts.length || forts.length === options.modeles.length || options.secondTourApresMs == null) return appelerGemini(options);
+  const { secours: _secours, ...sansSecours } = options;
+  let avant: string[];
+  try {
+    return await appelerGemini({ ...sansSecours, modeles: forts });
+  } catch (e) {
+    if (!(e instanceof ErreurGemini)) throw e;
+    avant = e.tentatives;
+  }
+  // Les forts ont déjà eu leurs deux tours : une seule passe sur toute la liste, puis le secours.
+  const { secondTourApresMs: _pause, ...unePasse } = options;
+  try {
+    const r = await appelerGemini(unePasse);
+    return { ...r, echecs: [...avant, ...(r.echecs ?? [])] };
+  } catch (e) {
+    if (!(e instanceof ErreurGemini)) throw e;
+    const toutes = [...avant, ...e.tentatives];
+    throw new ErreurGemini(`Aucun modèle Gemini n'a répondu. ${toutes.join(' | ')}`, toutes);
+  }
+}
+
 /** Pause avant le second tour dans le collecteur : les 503 « high demand » durent souvent moins d'une minute. */
 export const SECOND_TOUR_COLLECTEUR_MS = 60_000;

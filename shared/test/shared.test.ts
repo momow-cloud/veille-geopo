@@ -7,6 +7,7 @@ import {
   lireReponseTraduction,
   promptTraduction,
   appelerGemini,
+  appelerGeminiExigeant,
   classer,
   extrait,
   idArticle,
@@ -232,6 +233,42 @@ describe('thèse et indicateurs', () => {
     expect(p.message).toContain('## Couverture de sa sélection');
     expect(p.message).toContain('Gel sans accord.');
     expect(promptAtelier({ action: 'plan', titre: 'Kyiv', these: '', brouillon: '', notes: [], articles }).message).not.toContain('Couverture');
+  });
+});
+
+describe('appelerGeminiExigeant', () => {
+  const ok = (t: string) => new Response(JSON.stringify({ candidates: [{ content: { parts: [{ text: t }] } }] }));
+  it('redonne un tour aux modèles forts après une pause avant d’accepter le léger', async () => {
+    const appels: string[] = [];
+    const pauses: number[] = [];
+    const faux: typeof fetch = async (url) => {
+      const m = String(url).match(/models\/([^:]+)/)![1]!;
+      appels.push(m);
+      // fort : 503 au premier essai, répond au second tour
+      if (m === 'fort' && appels.filter((a) => a === 'fort').length === 1) return new Response('{"error":{"message":"high demand"}}', { status: 503 });
+      return ok(m);
+    };
+    const r = await appelerGeminiExigeant({ cle: 'k', modeles: ['fort', 'modele-lite'], systeme: 's', message: 'm', fetch: faux, secondTourApresMs: 60_000, attendre: async (ms) => void pauses.push(ms) });
+    expect(r.modele).toBe('fort');
+    expect(appels).toEqual(['fort', 'fort']);
+    expect(pauses).toEqual([60_000]);
+    expect(r.echecs).toEqual(['fort : HTTP 503 high demand']);
+  });
+  it('tombe sur le léger, puis le secours, si les forts échouent deux fois', async () => {
+    const appels: string[] = [];
+    const faux: typeof fetch = async (url) => {
+      const m = String(url).match(/models\/([^:]+)/)![1]!;
+      appels.push(m);
+      return m === 'fort' ? new Response('{}', { status: 429 }) : ok(m);
+    };
+    const r = await appelerGeminiExigeant({ cle: 'k', modeles: ['fort', 'modele-lite'], systeme: 's', message: 'm', fetch: faux, secondTourApresMs: 1, attendre: async () => {}, secours: async () => ({ texte: 'x', modele: 'secours' }) });
+    expect(r.modele).toBe('modele-lite');
+    expect(appels).toEqual(['fort', 'fort', 'fort', 'modele-lite']);
+    expect(r.echecs).toHaveLength(3);
+  });
+  it('se comporte comme appelerGemini sans modèle léger dans la liste', async () => {
+    const r = await appelerGeminiExigeant({ cle: 'k', modeles: ['fort'], systeme: 's', message: 'm', fetch: async () => ok('fort') });
+    expect(r).toEqual({ texte: 'fort', modele: 'fort' });
   });
 });
 

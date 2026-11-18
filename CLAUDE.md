@@ -85,7 +85,7 @@ Secrets locaux : `worker/.dev.vars` (copie de `.dev.vars.exemple`, ignoré par g
 
 1. Lire ce fichier et `HANDOFF.md`.
 2. Construire. Petites étapes, tests au fur et à mesure.
-3. `npm run typecheck` et `npm test` (186 tests au 17/11/2026 ; il faut `npm run build -w web` avant, sinon le test « sert la PWA » échoue).
+3. `npm run typecheck` et `npm test` (189 tests au 18/11/2026 ; il faut `npm run build -w web` avant, sinon le test « sert la PWA » échoue).
 4. Vérifier le rendu dans le navigateur, mobile **et** grand écran, clair **et** sombre.
 5. Mettre à jour `HANDOFF.md`, committer.
 

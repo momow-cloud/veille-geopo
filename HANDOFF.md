@@ -6,10 +6,15 @@
 
 ## Prochaine étape
 
-**Briefing du 18/11 relu (18/11) : rédigé par le modèle léger.** Les raisons du repli sont maintenant dans
-le journal du workflow Briefing (« Modèle écarté : … », poussé). **Demain** : lire ces lignes dans le run de
-5 h 20 UTC. Si 3.8-flash tombe chaque matin (429 ou 404), mettre `gemini-3.6-flash` en tête pour le
-briefing (variable `GEMINI_MODELS` ou ordre propre au briefing). Puis rejuger le contenu.
+**Briefing du 18/11 relu (18/11) : rédigé par le modèle léger. Deux parades poussées.**
+1. Les raisons du repli sont dans le journal du workflow Briefing (« Modèle écarté : … »).
+2. Le briefing passe par `appelerGeminiExigeant` (`shared/src/gemini.ts`) : 3.8-flash et 3.6-flash ont droit
+   à un second tour après 60 s avant qu'on accepte flash-lite ou Mistral. Raison : sur 24 h de collectes,
+   3.8-flash répond à certaines heures (22 h, 0 h, 6 h, 8 h UTC) et pas à d'autres (2 h, 4 h, 10 h), ce qui ressemble
+   à des refus passagers plutôt qu'à un quota du jour épuisé. Coût : jusqu'à ~2 min de plus par briefing.
+**Demain** : dans le run de 5 h 20 UTC, lire les lignes « Modèle écarté » et le modèle retenu. Si c'est des 429
+« quota » chaque matin, la pause ne sert à rien : mettre `gemini-3.6-flash` en tête ou alléger les appels
+de la nuit. Puis rejuger le contenu (contresens, sujets hors champ, tour de la nuit).
 
 **Lieux stratégiques sur la carte (17/11, demande de MOH) : déployés** (Worker `658e7ccc`, accord de MOH ; JS et CSS servis contiennent les losanges). **Ajout ensuite : détroit de Taïwan et canal de Kiel** (20 lieux) : déployé (Worker `d80fd551`, accord de MOH ; JS servi contient `l-kiel`). **Puis détroit de Béring** (21 lieux ; mots « bering », « diomede ») : déployé (Worker `bc137465`, accord de MOH ; l'index servi a mis ~30 s à changer). **Puis 20 lieux de plus (41 en tout), tirés des synthèses mensuelles d'Axelle Degans (Diploweb, 27 lues, sept. 2022 – oct. 2026)** : mer Noire, Baltique, Lampedusa, Bonne-Espérance, golfe de Guinée, Gwadar ; Chypre, Kosovo, Transnistrie, Irlande du Nord, Essequibo, Kouriles, Hong Kong, Tibet, Xinjiang, Mayotte ; Katanga, Simandou, Ferghana, grands fonds ; Zanguezour élargi au Haut-Karabakh. Déployé (Worker `5286c474`, accord de MOH). À juger par MOH : la liste des 18 lieux (choix de Claude) et le bruit des mots larges (« panama », « mer rouge », « arctique »).
 
@@ -295,7 +300,8 @@ Hors du dossier `worker`, les commandes wrangler demandent `--name veille-geopo`
 > (1 139 tokens), avec des défauts : contresens sur le Sénat (« parti au pouvoir » pour les démocrates), titre
 > absurde (Awá), rougeole et Nvidia dans l'essentiel, Iran/Yémen/Soudan absents, tour de la nuit peu visible.
 > Fait : `appelerGemini` rend `echecs` (modèles abandonnés et cause) ; le briefing et les apports de sujets
-> l'écrivent dans le journal (« Modèle écarté : … »). 186 tests verts. Rien à déployer.
+> l'écrivent dans le journal (« Modèle écarté : … »). Puis, avec l'accord de MOH (« fais ce qu'il y a de mieux »),
+> second tour des modèles forts avant le léger pour le briefing (`appelerGeminiExigeant`). 189 tests verts. Rien à déployer.
 
 > **17 novembre 2026 (soir) — collecte de 18 h tombée sur ECONNRESET.** Reprise : la collecte de
 > 18 h 17 UTC a échoué à l'envoi vers le Worker (`fetch failed`, `read ECONNRESET`), après 0 échec
