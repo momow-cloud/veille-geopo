@@ -1,5 +1,15 @@
 # HANDOFF — archive du journal
 
+> **18 novembre 2026 — briefing du jour relu, repli de modèle journalisé.** Horloge du Worker
+> vérifiée : briefing lancé à 5 h 20 UTC, collectes de 6 h 17 à 14 h 17 UTC réussies (0 source en échec).
+> Briefing du 18/11 relu : mieux que celui du 17/11 (rien de recopié, pas de doublon, liens justes, vrais
+> désaccords), mais rédigé par **gemini-3.5-flash-lite** (3.8-flash et 3.6-flash écartés sans trace), court
+> (1 139 tokens), avec des défauts : contresens sur le Sénat (« parti au pouvoir » pour les démocrates), titre
+> absurde (Awá), rougeole et Nvidia dans l'essentiel, Iran/Yémen/Soudan absents, tour de la nuit peu visible.
+> Fait : `appelerGemini` rend `echecs` (modèles abandonnés et cause) ; le briefing et les apports de sujets
+> l'écrivent dans le journal (« Modèle écarté : … »). Puis, avec l'accord de MOH (« fais ce qu'il y a de mieux »),
+> second tour des modèles forts avant le léger pour le briefing (`appelerGeminiExigeant`). 189 tests verts. Rien à déployer.
+
 > **17 novembre 2026 (soir) — collecte de 18 h tombée sur ECONNRESET.** Reprise : la collecte de
 > 18 h 17 UTC a échoué à l'envoi vers le Worker (`fetch failed`, `read ECONNRESET`), après 0 échec
 > sur les sources ; celles de 16 h et 20 h ont réussi. Fait : nouvel essai dans `appeler`

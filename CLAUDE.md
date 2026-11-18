@@ -43,7 +43,7 @@ d'écriture d'IA. Elle est écrite pour l'anglais : en français, garder les gui
 et le tiret d'incise quand il est correct (son §8 vaut pour l'abus, pas pour l'usage).
 
 **Contraintes non négociables** : 0 €, aucun service qui exige une carte bancaire ; interface en
-français ; RSS seulement, pas de scraping (les recherches RSS de Google News comptent comme du RSS ; **exception décidée par MOH le 16/11/2026** : import des fiches risque pays PDF de Bpifrance, `bpifrance.fr` / `lelab.bpifrance.fr`, à sa demande, jamais en tâche automatique) ; jamais le texte intégral d'un article (titre, extrait
+français ; RSS seulement, pas de scraping (les recherches RSS de Google News comptent comme du RSS ; **exception décidée par MOH le 16/11/2026** : import des fiches risque pays PDF de Bpifrance, `bpifrance.fr` / `lelab.bpifrance.fr`, à sa demande, jamais en tâche automatique) ; pour lire un article en entier, MOH passe par un MCP de scraping **local et hors de l'outil** (Firecrawl Local à côté du MCP de la veille, décidé le 18/11/2026) : ni le collecteur ni le Worker ne scrapent, rien du texte n'entre dans D1 ; jamais le texte intégral d'un article (titre, extrait
 ≤ 600 caractères, ≤ 300 si payant, lien) ; aucun secret committé.
 
 ## Stack

@@ -293,6 +293,11 @@ Hors du dossier `worker`, les commandes wrangler demandent `--name veille-geopo`
 
 ## Journal
 
+> **18 novembre 2026 (nuit) — scraping : décision.** MOH a demandé pourquoi pas de scraping, puis
+> s'il fallait Firecrawl Local (open source, gratuit, MCP). Décidé (« fais ce qui est mieux pour le site ») :
+> rien dans l'outil ; lecture du texte complet à la demande via le MCP de Firecrawl Local dans Claude, à côté
+> du MCP de la veille. Noté dans `CLAUDE.md` et « Décisions ». Firecrawl pas installé, aucun code touché.
+
 > **18 novembre 2026 (nuit) — skill humanizer.** Ajoutée dans `.claude/skills/humanizer/` (blader, MIT,
 > v4.0.0) pour relire les textes rédigés (analyses, notes, briefings) et chasser les tics d'IA. Adaptée au
 > français dans `CLAUDE.md` : guillemets « » gardés, tiret d'incise permis quand il est correct. Branche
@@ -302,16 +307,6 @@ Hors du dossier `worker`, les commandes wrangler demandent `--name veille-geopo`
 > panneau d'un sujet, en plus de « Monde entier » ; vérifiée grand écran (sombre) et mobile (clair).
 > Semaine : les visiteurs ne voient plus « Angles à écrire » (la lecture prend toute la largeur).
 > Non vérifié en compte visiteur dans le navigateur. 189 tests verts. Pas encore déployé.
-
-> **18 novembre 2026 — briefing du jour relu, repli de modèle journalisé.** Horloge du Worker
-> vérifiée : briefing lancé à 5 h 20 UTC, collectes de 6 h 17 à 14 h 17 UTC réussies (0 source en échec).
-> Briefing du 18/11 relu : mieux que celui du 17/11 (rien de recopié, pas de doublon, liens justes, vrais
-> désaccords), mais rédigé par **gemini-3.5-flash-lite** (3.8-flash et 3.6-flash écartés sans trace), court
-> (1 139 tokens), avec des défauts : contresens sur le Sénat (« parti au pouvoir » pour les démocrates), titre
-> absurde (Awá), rougeole et Nvidia dans l'essentiel, Iran/Yémen/Soudan absents, tour de la nuit peu visible.
-> Fait : `appelerGemini` rend `echecs` (modèles abandonnés et cause) ; le briefing et les apports de sujets
-> l'écrivent dans le journal (« Modèle écarté : … »). Puis, avec l'accord de MOH (« fais ce qu'il y a de mieux »),
-> second tour des modèles forts avant le léger pour le briefing (`appelerGeminiExigeant`). 189 tests verts. Rien à déployer.
 
 ## Décisions (et pourquoi)
 
@@ -347,6 +342,10 @@ Hors du dossier `worker`, les commandes wrangler demandent `--name veille-geopo`
 - **Comptes sans nom d'utilisateur, phrase → compte** (17/11) : demandé par MOH (« diffère selon le mot de
   passe écrit »). Empreinte HMAC déterministe plutôt que PBKDF2 : il faut retrouver le compte sans nom, et
   le Worker gratuit n'a que 10 ms de CPU ; la force brute reste bornée à 10 essais/h/IP.
+- **Pas de scraping dans l'outil, même à la demande** (18/11) : l'outil a des membres et des visiteurs, donc
+  du texte scrapé affiché ou résumé chez eux serait de la redistribution ; GitHub Actions et le Worker sont
+  souvent bloqués ; un sélecteur par site casse sans prévenir. Pour lire un article en entier, MOH utilise
+  Firecrawl Local (Docker sur son Mac) en MCP dans Claude, à côté du MCP de la veille : texte lu puis jeté.
 
 ## Faits vérifiés (14/11/2026)
 
