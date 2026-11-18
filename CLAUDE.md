@@ -38,6 +38,10 @@ définitions ni de contexte de base. Le delta par rapport à ce qu'il sait (ses 
 signaux faibles, les désaccords entre sources, les angles. Les consignes sont dans
 `shared/src/prompts.ts`.
 
+Pour relire un texte rédigé (analyse, note, briefing), la skill `humanizer` (blader, MIT, v4.0.0) chasse les tics
+d'écriture d'IA. Elle est écrite pour l'anglais : en français, garder les guillemets « » (pas son §21)
+et le tiret d'incise quand il est correct (son §8 vaut pour l'abus, pas pour l'usage).
+
 **Contraintes non négociables** : 0 €, aucun service qui exige une carte bancaire ; interface en
 français ; RSS seulement, pas de scraping (les recherches RSS de Google News comptent comme du RSS ; **exception décidée par MOH le 16/11/2026** : import des fiches risque pays PDF de Bpifrance, `bpifrance.fr` / `lelab.bpifrance.fr`, à sa demande, jamais en tâche automatique) ; jamais le texte intégral d'un article (titre, extrait
 ≤ 600 caractères, ≤ 300 si payant, lien) ; aucun secret committé.
