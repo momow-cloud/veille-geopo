@@ -293,6 +293,11 @@ Hors du dossier `worker`, les commandes wrangler demandent `--name veille-geopo`
 
 ## Journal
 
+> **18 novembre 2026 (nuit) — skill humanizer.** Ajoutée dans `.claude/skills/humanizer/` (blader, MIT,
+> v4.0.0) pour relire les textes rédigés (analyses, notes, briefings) et chasser les tics d'IA. Adaptée au
+> français dans `CLAUDE.md` : guillemets « » gardés, tiret d'incise permis quand il est correct. Branche
+> `skill-humanizer` fusionnée dans `main`. Aucun code touché.
+
 > **18 novembre 2026 (soir) — carte et semaine.** Carte : une croix (en haut à droite) ferme le
 > panneau d'un sujet, en plus de « Monde entier » ; vérifiée grand écran (sombre) et mobile (clair).
 > Semaine : les visiteurs ne voient plus « Angles à écrire » (la lecture prend toute la largeur).
@@ -307,12 +312,6 @@ Hors du dossier `worker`, les commandes wrangler demandent `--name veille-geopo`
 > Fait : `appelerGemini` rend `echecs` (modèles abandonnés et cause) ; le briefing et les apports de sujets
 > l'écrivent dans le journal (« Modèle écarté : … »). Puis, avec l'accord de MOH (« fais ce qu'il y a de mieux »),
 > second tour des modèles forts avant le léger pour le briefing (`appelerGeminiExigeant`). 189 tests verts. Rien à déployer.
-
-> **17 novembre 2026 (soir) — collecte de 18 h tombée sur ECONNRESET.** Reprise : la collecte de
-> 18 h 17 UTC a échoué à l'envoi vers le Worker (`fetch failed`, `read ECONNRESET`), après 0 échec
-> sur les sources ; celles de 16 h et 20 h ont réussi. Fait : nouvel essai dans `appeler`
-> (`collector/src/api.ts`), seulement pour les appels rejouables (lectures, `/api/ingest`). 3 tests
-> (`collector/test/api.test.ts`), 186 tests en tout, typecheck propre. Rien à déployer.
 
 ## Décisions (et pourquoi)
 

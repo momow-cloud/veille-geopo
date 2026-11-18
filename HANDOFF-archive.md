@@ -1,5 +1,11 @@
 # HANDOFF — archive du journal
 
+> **17 novembre 2026 (soir) — collecte de 18 h tombée sur ECONNRESET.** Reprise : la collecte de
+> 18 h 17 UTC a échoué à l'envoi vers le Worker (`fetch failed`, `read ECONNRESET`), après 0 échec
+> sur les sources ; celles de 16 h et 20 h ont réussi. Fait : nouvel essai dans `appeler`
+> (`collector/src/api.ts`), seulement pour les appels rejouables (lectures, `/api/ingest`). 3 tests
+> (`collector/test/api.test.ts`), 186 tests en tout, typecheck propre. Rien à déployer.
+
 > **17 novembre 2026 (après-midi) — lieux stratégiques sur la carte.** MOH : mettre aussi les
 > endroits importants en géopolitique, pas seulement les guerres et tensions. Fait :
 > `LIEUX_STRATEGIQUES` (`shared/src/geo.ts`), 18 lieux en trois genres : passages (Ormuz, Bab
