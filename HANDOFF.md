@@ -6,15 +6,46 @@
 
 ## Prochaine étape
 
-**Briefing du 18/11 relu (18/11) : rédigé par le modèle léger. Deux parades poussées.**
-1. Les raisons du repli sont dans le journal du workflow Briefing (« Modèle écarté : … »).
-2. Le briefing passe par `appelerGeminiExigeant` (`shared/src/gemini.ts`) : 3.8-flash et 3.6-flash ont droit
-   à un second tour après 60 s avant qu'on accepte flash-lite ou Mistral. Raison : sur 24 h de collectes,
-   3.8-flash répond à certaines heures (22 h, 0 h, 6 h, 8 h UTC) et pas à d'autres (2 h, 4 h, 10 h), ce qui ressemble
-   à des refus passagers plutôt qu'à un quota du jour épuisé. Coût : jusqu'à ~2 min de plus par briefing.
-**Demain** : dans le run de 5 h 20 UTC, lire les lignes « Modèle écarté » et le modèle retenu. Si c'est des 429
-« quota » chaque matin, la pause ne sert à rien : mettre `gemini-3.6-flash` en tête ou alléger les appels
-de la nuit. Puis rejuger le contenu (contresens, sujets hors champ, tour de la nuit).
+**Le vrai blocage, inchangé : 0 dossier.** `lister_dossiers` rend une liste vide au 22/11. Le briefing ne
+peut pas faire son travail — le delta par rapport à ce que MOH sait — et sort un digest d'actualité
+générale. **Rien d'autre à construire avant d'écrire les premiers dossiers**, l'Ukraine d'abord (point 1
+de « Pour la reprise de MOH », plus bas).
+
+**Repli de modèle : question tranchée (22/11). Ne rien changer.** Deux matins de suite, `gemini-3.8-flash`
+est écarté au run de 5 h 20 UTC et le briefing est écrit par `gemini-3.6-flash` — plus par flash-lite comme
+le 18/11 : la parade `appelerGeminiExigeant` fait ce qu'on lui demandait. Les causes ne sont **pas** des 429
+de quota : « HTTP 503 … experiencing high demand » le 22/11 (dans « sujets » **et** dans le briefing),
+« réseau (fetch failed) » le 21/11. Donc **ne pas** mettre 3.6-flash en tête. Coût du repli : 45 s en tout
+le 22/11, la pause de 60 s ne se déclenchant que si *tous* les modèles forts échouent au premier tour
+(c'est la logique de `appelerGeminiExigeant`). Seul coût réel vu : **5 min 32 s le 21/11**, mangées par un
+`fetch failed` qui traîne. Si ça se répète, borner le délai de l'appel Gemini — pas toucher à l'ordre des
+modèles.
+
+**Fenêtre du briefing : c'est `MAX_ARTICLES` qui serre, pas les tokens.** 22/11 : 422 articles dans la
+fenêtre de 24 h, 72 écartés, 39 260 tokens en entrée. 21/11 : « 600 ou plus », **250 écartés (42 %)**,
+36 569 tokens. Le plafond de 350 (`collector/src/briefing.ts:15`) et le `LIMIT 600` du Worker coupent très
+au-dessous du budget de tokens : les relever ne menace aucun quota. Décision de MOH.
+
+**Briefing du 22/11 relu : correct, quatre défauts à régler dans `shared/src/prompts.ts`.**
+Ce qui marche : toutes les citations sont sur le sujet (le seuil de ≥ 2 mots communs tient, plus de
+DW-Guinée) ; Courrier international cité deux fois à bon droit (cargo en Baltique, COP31) ; le croisement
+Bpifrance joue son rôle (fiche Éthiopie de 2024-12 déclarée obsolète par les 700 000 déplacés). À corriger :
+1. « Désaccords entre sources » : la seule puce cite **deux fois le même article du Guardian** (Trump contre
+   Vance). C'est un désaccord entre deux responsables rapporté par une source, pas entre sources. Exiger
+   ≥ 2 sources distinctes qui racontent le même fait autrement, sinon supprimer la rubrique du jour.
+2. Surenchère : « blocus de fait dans le Golfe » pour deux pétroliers touchés.
+3. Glissement factuel : « milices des régions Somali et Oromia » là où Le Monde écrit « forces armées des
+   régions » — ce ne sont pas des milices, et ça change la nature du conflit.
+4. Hors champ : l'occlusion intestinale de Bolsonaro en signal faible.
+Noté sans remède : 3 citations Reuters sont des liens `news.google.com/rss/articles/CBMi…` illisibles,
+conséquence connue du RSS Google News.
+
+**Le Monde Afrique à surveiller (22/11).** `etat_des_sources` : `dernierNb` 20, `articles7j` **1**, état
+« ok », aucun échec. Le dernier article entré date du 19/11 (Éthiopie), le précédent du 15/11 ; le flux
+`lemonde.fr/afrique/rss_full.xml` rend donc 20 entrées déjà connues à chaque passage. Ce n'est pas la
+collecte qui casse, c'est la source qui ne publie plus (ou un flux figé). À comparer : Le Monde –
+International, même type de flux, 308 articles sur 7 jours. Si ça dure, remplacer par une recherche RSS
+Google News `site:lemonde.fr/afrique` (autorisé, c'est du RSS).
 
 **Lieux stratégiques sur la carte (17/11, demande de MOH) : déployés** (Worker `658e7ccc`, accord de MOH ; JS et CSS servis contiennent les losanges). **Ajout ensuite : détroit de Taïwan et canal de Kiel** (20 lieux) : déployé (Worker `d80fd551`, accord de MOH ; JS servi contient `l-kiel`). **Puis détroit de Béring** (21 lieux ; mots « bering », « diomede ») : déployé (Worker `bc137465`, accord de MOH ; l'index servi a mis ~30 s à changer). **Puis 20 lieux de plus (41 en tout), tirés des synthèses mensuelles d'Axelle Degans (Diploweb, 27 lues, sept. 2022 – oct. 2026)** : mer Noire, Baltique, Lampedusa, Bonne-Espérance, golfe de Guinée, Gwadar ; Chypre, Kosovo, Transnistrie, Irlande du Nord, Essequibo, Kouriles, Hong Kong, Tibet, Xinjiang, Mayotte ; Katanga, Simandou, Ferghana, grands fonds ; Zanguezour élargi au Haut-Karabakh. Déployé (Worker `5286c474`, accord de MOH). À juger par MOH : la liste des 18 lieux (choix de Claude) et le bruit des mots larges (« panama », « mer rouge », « arctique »).
 
@@ -270,8 +301,12 @@ jalons, des propositions de Gemini (mémoire, jusqu'à fin 2024) et des titres G
 valeur y est en clair. Vérifier avec `wrangler secret list` / `gh secret list` (noms seulement).
 Hors du dossier `worker`, les commandes wrangler demandent `--name veille-geopo`.
 
-## État (17/11/2026)
+## État (22/11/2026)
 
+- **Machine de MOH : un PC Windows** depuis le 22/11 (dépôt cloné, 4 secrets dans `worker/.dev.vars`,
+  `gh` sur le compte momow-cloud, connecteur MCP `veille` branché). **Firecrawl Local n'y est pas**
+  (`firecrawl.env` dans `transfert-veille`, ni Docker ni le MCP) : à refaire avec Docker Desktop si MOH
+  veut relire des articles en entier. La connexion sur `localhost:8787` n'a jamais été essayée.
 - **En ligne : https://veille-geopo.moh-geopo.workers.dev** (sous-domaine `moh-geopo` du compte
   Cloudflare). D1 `veille` (WEUR, id dans `worker/wrangler.jsonc`), migrations 0001 à 0006
   appliquées. Worker `f075afb7` (17/11, page d'un grand dossier en onglets), migrations jusqu’à 0015 en prod, Worker `6a8c1fb7` (17/11, comptes), Worker `bf3dd06e` (17/11, collecte Google News / état « limitée »), Worker `240014ce` (17/11, secours maxSortie), Worker `29855d02` (17/11, cron du Worker), `main` poussée. **0 dossier, 0 note** au 15/11 au soir.
@@ -282,7 +317,7 @@ Hors du dossier `worker`, les commandes wrangler demandent `--name veille-geopo`
 - **MCP branché** dans Claude Desktop (connecteur `veille`, URL `/mcp/<jeton>`), appel réel OK.
   `MCP_TOKEN` régénéré par Claude sans affichage, copié dans le presse-papiers de MOH.
 - Prod : 1re collecte 854 articles (40 sources, 0 échec), 1er briefing réel OK
-  (`gemini-3.6-flash`, 350 articles, 0 dossier ; celui du 15/11 est passé en `gemini-3.8-flash`). 173 tests verts au 17/11 (après-midi, cron du Worker), typecheck propre.
+  (`gemini-3.6-flash`, 350 articles, 0 dossier ; celui du 15/11 est passé en `gemini-3.8-flash`). 189 tests verts au 22/11, typecheck propre.
 - **Sujets en production** (migration 0002 appliquée, Worker redéployé) : 84 sujets à plusieurs
   articles au 14/11 au soir, 60 premiers apports écrits par Gemini (18 « rien de neuf »,
   4 fusions FR/EN). Correctifs du 14/11 (nuit, suite) en prod via la collecte. 85 tests
@@ -292,6 +327,17 @@ Hors du dossier `worker`, les commandes wrangler demandent `--name veille-geopo`
   et l'API GitHub en `curl --resolve api.github.com:443:<ip>` avec `gh auth token` (gh seul échoue).
 
 ## Journal
+
+> **22 novembre 2026 — PC Windows et briefing du jour relu.** MOH travaille désormais depuis un **PC
+> Windows** (le Mac et son Firecrawl ne sont plus la machine de référence) ; installation vérifiée par lui,
+> les huit points au vert. Restent ouverts : la connexion en local jamais essayée (il doit taper sa phrase
+> sur `localhost:8787`, jamais Claude) ; **Firecrawl Local absent de ce PC** (`firecrawl.env` est dans
+> `transfert-veille`, ni Docker ni le MCP en place — ça ne bloque que la lecture d'un article en entier).
+> Briefing du 22/11 relu : écrit par **gemini-3.6-flash**, repli tranché (voir « Prochaine étape »),
+> correct avec quatre défauts de prompt listés. **Le Monde Afrique** : le flux répond et rend 20 entrées
+> à chaque lecture, mais 1 seul article en 7 jours — rien de neuf depuis le 19/11 côté source, pas une
+> panne de collecte. Depuis le conteneur cloud : `npm install`, build, typecheck et **189 tests verts**
+> (sous Node 22, hors norme du projet). Rien déployé, rien touché au code.
 
 > **18 novembre 2026 (nuit) — scraping : décision.** MOH a demandé pourquoi pas de scraping, puis
 > s'il fallait Firecrawl Local (open source, gratuit, MCP). Décidé (« fais ce qui est mieux pour le site ») :
@@ -306,11 +352,6 @@ Hors du dossier `worker`, les commandes wrangler demandent `--name veille-geopo`
 > v4.0.0) pour relire les textes rédigés (analyses, notes, briefings) et chasser les tics d'IA. Adaptée au
 > français dans `CLAUDE.md` : guillemets « » gardés, tiret d'incise permis quand il est correct. Branche
 > `skill-humanizer` fusionnée dans `main`. Aucun code touché.
-
-> **18 novembre 2026 (soir) — carte et semaine.** Carte : une croix (en haut à droite) ferme le
-> panneau d'un sujet, en plus de « Monde entier » ; vérifiée grand écran (sombre) et mobile (clair).
-> Semaine : les visiteurs ne voient plus « Angles à écrire » (la lecture prend toute la largeur).
-> Non vérifié en compte visiteur dans le navigateur. 189 tests verts. Pas encore déployé.
 
 ## Décisions (et pourquoi)
 

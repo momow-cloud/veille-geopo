@@ -1,5 +1,10 @@
 # HANDOFF — archive du journal
 
+> **18 novembre 2026 (soir) — carte et semaine.** Carte : une croix (en haut à droite) ferme le
+> panneau d'un sujet, en plus de « Monde entier » ; vérifiée grand écran (sombre) et mobile (clair).
+> Semaine : les visiteurs ne voient plus « Angles à écrire » (la lecture prend toute la largeur).
+> Non vérifié en compte visiteur dans le navigateur. 189 tests verts. Pas encore déployé.
+
 > **18 novembre 2026 — briefing du jour relu, repli de modèle journalisé.** Horloge du Worker
 > vérifiée : briefing lancé à 5 h 20 UTC, collectes de 6 h 17 à 14 h 17 UTC réussies (0 source en échec).
 > Briefing du 18/11 relu : mieux que celui du 17/11 (rien de recopié, pas de doublon, liens justes, vrais
