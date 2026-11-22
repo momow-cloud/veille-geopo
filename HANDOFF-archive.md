@@ -1,5 +1,14 @@
 # HANDOFF — archive du journal
 
+> **18 novembre 2026 (nuit) — scraping : décision.** MOH a demandé pourquoi pas de scraping, puis
+> s'il fallait Firecrawl Local (open source, gratuit, MCP). Décidé (« fais ce qui est mieux pour le site ») :
+> rien dans l'outil ; lecture du texte complet à la demande via le MCP de Firecrawl Local dans Claude, à côté
+> du MCP de la veille. Noté dans `CLAUDE.md` et « Décisions ». Puis, à sa demande, **installé** : `~/firecrawl`
+> (v2.11.162, images ghcr arm64 via `docker-compose.override.yaml`, 2 workers, `.env` local) sur Colima
+> (4 CPU, 5 Go) ; API `localhost:3002`, scrape vérifié (Guardian). MCP `firecrawl-mcp@3.40.0` ajouté à
+> `~/.claude.json` et à Claude Desktop (sauvegardes `.avant-firecrawl`). Démarrer : `colima start` puis
+> `docker compose up -d` dans `~/firecrawl`. Images ≈ 10 Go. Aucun code de l'outil touché.
+
 > **18 novembre 2026 (nuit) — skill humanizer.** Ajoutée dans `.claude/skills/humanizer/` (blader, MIT,
 > v4.0.0) pour relire les textes rédigés (analyses, notes, briefings) et chasser les tics d'IA. Adaptée au
 > français dans `CLAUDE.md` : guillemets « » gardés, tiret d'incise permis quand il est correct. Branche

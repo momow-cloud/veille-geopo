@@ -13,7 +13,7 @@ de « Pour la reprise de MOH », plus bas).
 
 **Décisions en attente de MOH (22/11)** : corriger les quatre défauts du briefing (`shared/src/prompts.ts`),
 relever le plafond de 350 articles, écrire le dossier Ukraine. Ne toucher ni au code, ni à la prod, ni
-aux prompts avant. Firecrawl est installé sur le PC : vérifier qu'il répond en MCP à la prochaine session.
+aux prompts avant. Firecrawl Local répond en MCP sur le PC (vérifié le 22/11 au soir).
 
 **Repli de modèle : question tranchée (22/11). Ne rien changer.** Deux matins de suite, `gemini-3.8-flash`
 est écarté au run de 5 h 20 UTC et le briefing est écrit par `gemini-3.6-flash` — plus par flash-lite comme
@@ -335,6 +335,17 @@ Hors du dossier `worker`, les commandes wrangler demandent `--name veille-geopo`
 
 ## Journal
 
+> **22 novembre 2026 (soir) — PC Windows : installation vérifiée, Firecrawl répond en MCP.** Bilan point
+> par point à la demande de MOH : Node 24.16, npm 11.13, git 2.55, `gh` sur momow-cloud ; `main` = `origin/main`
+> (`2d1fec9`), seul `fiches-bpifrance.html` non suivi (prévu) ; `worker/.dev.vars` avec ses 4 clés ;
+> `npm install`, build, typecheck et **189 tests verts** ; écran de connexion sur `localhost:8787` ; prod en
+> HTTP 200 ; MCP `veille` répond (`etat_des_sources`, `lister_dossiers` vide) ; mémoire du projet,
+> `~/.claude/CLAUDE.md` et `SIGNETS-X.md` en place, identiques au zip. **MCP Firecrawl vu répondre** :
+> `firecrawl_scrape` d'un article du Guardian (Ukraine war briefing du 22/11) rend le texte, et les journaux
+> du `playwright-service` local montrent les requêtes : l'appel passe bien par `localhost:3002`, pas par le
+> service hébergé. Rien touché au code ni à la prod. Une session cloud propose d'attaquer le dossier Ukraine
+> (dimension 1 : les acteurs), en attente de la réponse de MOH.
+
 > **22 novembre 2026 (après-midi) — PC Windows : connexion locale et Firecrawl.** `main` avancée de
 > `1b62f0e` à `3cf2378` (ff-only, poussée, sans le contournement DNS). Connexion sur `localhost:8787`
 > **réussie, compte admin « MOH »**, après un faux départ : MOH tapait sa phrase de prod, or l'`APP_PASSPHRASE`
@@ -362,14 +373,6 @@ Hors du dossier `worker`, les commandes wrangler demandent `--name veille-geopo`
 > panne de collecte. Depuis le conteneur cloud : `npm install`, build, typecheck et **189 tests verts**
 > (sous Node 22, hors norme du projet). Rien déployé, rien touché au code.
 
-> **18 novembre 2026 (nuit) — scraping : décision.** MOH a demandé pourquoi pas de scraping, puis
-> s'il fallait Firecrawl Local (open source, gratuit, MCP). Décidé (« fais ce qui est mieux pour le site ») :
-> rien dans l'outil ; lecture du texte complet à la demande via le MCP de Firecrawl Local dans Claude, à côté
-> du MCP de la veille. Noté dans `CLAUDE.md` et « Décisions ». Puis, à sa demande, **installé** : `~/firecrawl`
-> (v2.11.162, images ghcr arm64 via `docker-compose.override.yaml`, 2 workers, `.env` local) sur Colima
-> (4 CPU, 5 Go) ; API `localhost:3002`, scrape vérifié (Guardian). MCP `firecrawl-mcp@3.40.0` ajouté à
-> `~/.claude.json` et à Claude Desktop (sauvegardes `.avant-firecrawl`). Démarrer : `colima start` puis
-> `docker compose up -d` dans `~/firecrawl`. Images ≈ 10 Go. Aucun code de l'outil touché.
 ## Décisions (et pourquoi)
 
 - **Collecte et briefing dans GitHub Actions (dépôt privé), le reste dans un Worker Cloudflare.**
