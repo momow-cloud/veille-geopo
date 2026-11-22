@@ -12,8 +12,8 @@ générale. **Rien d'autre à construire avant d'écrire les premiers dossiers**
 de « Pour la reprise de MOH », plus bas).
 
 **Décisions en attente de MOH (22/11)** : corriger les quatre défauts du briefing (`shared/src/prompts.ts`),
-relever le plafond de 350 articles, écrire le dossier Ukraine, installer ou non Firecrawl sur le PC (ce
-qu'il faudrait : Journal du 22/11 après-midi). Ne toucher ni au code, ni à la prod, ni aux prompts avant.
+relever le plafond de 350 articles, écrire le dossier Ukraine. Ne toucher ni au code, ni à la prod, ni
+aux prompts avant. Firecrawl est installé sur le PC : vérifier qu'il répond en MCP à la prochaine session.
 
 **Repli de modèle : question tranchée (22/11). Ne rien changer.** Deux matins de suite, `gemini-3.8-flash`
 est écarté au run de 5 h 20 UTC et le briefing est écrit par `gemini-3.6-flash` — plus par flash-lite comme
@@ -308,9 +308,11 @@ Hors du dossier `worker`, les commandes wrangler demandent `--name veille-geopo`
 ## État (22/11/2026)
 
 - **Machine de MOH : un PC Windows** depuis le 22/11 (dépôt cloné, 4 secrets dans `worker/.dev.vars`,
-  `gh` sur le compte momow-cloud, connecteur MCP `veille` branché). **Firecrawl Local n'y est pas**
-  (`firecrawl.env` dans `transfert-veille`, ni Docker ni le MCP ; ce qu'il faudrait : Journal du 22/11
-  après-midi ; décision de MOH). Connexion sur `localhost:8787` vérifiée le 22/11 (admin « MOH ») : la
+  `gh` sur le compte momow-cloud, connecteur MCP `veille` branché, wrangler connecté au bon compte
+  Cloudflare). **Firecrawl Local installé** (22/11, `~/firecrawl`, Docker Desktop + WSL2 ; détail : Journal
+  du 22/11 après-midi). Démarrer : Docker Desktop, puis `docker compose up -d` dans `~/firecrawl`.
+  `fiches-bpifrance.html` copié à la racine (non suivi). Contournement DNS : `dig` absent sous Windows,
+  `Resolve-DnsName github.com -Server 1.1.1.1`. Connexion sur `localhost:8787` vérifiée le 22/11 (admin « MOH ») : la
   phrase locale est celle de `worker/.dev.vars`, **différente** de celle de la prod.
 - **En ligne : https://veille-geopo.moh-geopo.workers.dev** (sous-domaine `moh-geopo` du compte
   Cloudflare). D1 `veille` (WEUR, id dans `worker/wrangler.jsonc`), migrations 0001 à 0006
@@ -338,13 +340,16 @@ Hors du dossier `worker`, les commandes wrangler demandent `--name veille-geopo`
 > **réussie, compte admin « MOH »**, après un faux départ : MOH tapait sa phrase de prod, or l'`APP_PASSPHRASE`
 > de `worker/.dev.vars` est **une autre phrase** (celle du dev local, venue du Mac) ; 10 refus puis 429.
 > Compteur vidé dans la D1 **locale** seulement (`DELETE FROM tentatives_connexion`, accord de MOH). En
-> local, seul l'admin existe (Simon et User sont en D1 distante). **Firecrawl sous Windows, pas installé**
-> (décision de MOH en attente) : virtualisation **désactivée dans le BIOS** (SVM du Ryzen 9 3900X, aucun
-> hyperviseur), WSL2 et Docker absents ; 32 Go de RAM, 415 Go libres sur C:. Il faudrait : SVM dans le BIOS,
-> `wsl --install`, Docker Desktop (moteur WSL2, Windows 11 Famille suffit, gratuit en usage perso, sans
-> carte), images ghcr standard (pas le correctif arm64 du Mac) avec `firecrawl.env`, ~15–20 Go, 4–5 Go de
-> RAM en marche, MCP `firecrawl-mcp` sur `localhost:3002`. 0 € ; ~1 h–1 h 30 et deux redémarrages.
-> Rien touché au code, à la prod ni aux prompts.
+> local, seul l'admin existe (Simon et User sont en D1 distante). **Firecrawl installé sur le PC** (demande
+> de MOH) : MOH a activé SVM dans le BIOS, installé WSL2 et Docker Desktop (29.9.3, sans compte). Claude :
+> `~/firecrawl` cloné en v2.11.162, `.env` = `firecrawl.env`, `docker-compose.override.yaml` (images ghcr
+> `latest` amd64 — pas de tag v2.11.162 sur ghcr —, `pull_policy: missing`, FoundationDB dans un profil
+> `fdb` donc éteint). Images ≈ 6 Go ; ≈ 3 Go de RAM en marche. Scrape vérifié (Guardian /world, 200,
+> 28 572 car. de markdown). MCP `firecrawl-mcp@3.40.0` (`cmd /c npx`, `FIRECRAWL_API_URL=http://localhost:3002`)
+> ajouté à `~/.claude.json` (portée user) et à `claude_desktop_config.json` ; sauvegardes `.avant-firecrawl`.
+> **Pas vu répondre en MCP** : Claude Desktop à redémarrer, nouvelle session Claude Code. Les conteneurs
+> n'ont pas de politique de redémarrage : après un reboot, Docker Desktop puis `docker compose up -d` dans
+> `~/firecrawl`. Rien touché au code, à la prod ni aux prompts.
 
 > **22 novembre 2026 — PC Windows et briefing du jour relu.** MOH travaille désormais depuis un **PC
 > Windows** (le Mac et son Firecrawl ne sont plus la machine de référence) ; installation vérifiée par lui,
@@ -402,7 +407,7 @@ Hors du dossier `worker`, les commandes wrangler demandent `--name veille-geopo`
 - **Pas de scraping dans l'outil, même à la demande** (18/11) : l'outil a des membres et des visiteurs, donc
   du texte scrapé affiché ou résumé chez eux serait de la redistribution ; GitHub Actions et le Worker sont
   souvent bloqués ; un sélecteur par site casse sans prévenir. Pour lire un article en entier, MOH utilise
-  Firecrawl Local (Docker sur son Mac) en MCP dans Claude, à côté du MCP de la veille : texte lu puis jeté.
+  Firecrawl Local (Docker sur son PC Windows depuis le 22/11) en MCP dans Claude, à côté du MCP de la veille : texte lu puis jeté.
 
 ## Faits vérifiés (14/11/2026)
 
