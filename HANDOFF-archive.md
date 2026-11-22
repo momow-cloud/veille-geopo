@@ -1,5 +1,10 @@
 # HANDOFF — archive du journal
 
+> **18 novembre 2026 (nuit) — skill humanizer.** Ajoutée dans `.claude/skills/humanizer/` (blader, MIT,
+> v4.0.0) pour relire les textes rédigés (analyses, notes, briefings) et chasser les tics d'IA. Adaptée au
+> français dans `CLAUDE.md` : guillemets « » gardés, tiret d'incise permis quand il est correct. Branche
+> `skill-humanizer` fusionnée dans `main`. Aucun code touché.
+
 > **18 novembre 2026 (soir) — carte et semaine.** Carte : une croix (en haut à droite) ferme le
 > panneau d'un sujet, en plus de « Monde entier » ; vérifiée grand écran (sombre) et mobile (clair).
 > Semaine : les visiteurs ne voient plus « Angles à écrire » (la lecture prend toute la largeur).

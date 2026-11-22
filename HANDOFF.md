@@ -11,6 +11,10 @@ peut pas faire son travail — le delta par rapport à ce que MOH sait — et so
 générale. **Rien d'autre à construire avant d'écrire les premiers dossiers**, l'Ukraine d'abord (point 1
 de « Pour la reprise de MOH », plus bas).
 
+**Décisions en attente de MOH (22/11)** : corriger les quatre défauts du briefing (`shared/src/prompts.ts`),
+relever le plafond de 350 articles, écrire le dossier Ukraine, installer ou non Firecrawl sur le PC (ce
+qu'il faudrait : Journal du 22/11 après-midi). Ne toucher ni au code, ni à la prod, ni aux prompts avant.
+
 **Repli de modèle : question tranchée (22/11). Ne rien changer.** Deux matins de suite, `gemini-3.8-flash`
 est écarté au run de 5 h 20 UTC et le briefing est écrit par `gemini-3.6-flash` — plus par flash-lite comme
 le 18/11 : la parade `appelerGeminiExigeant` fait ce qu'on lui demandait. Les causes ne sont **pas** des 429
@@ -305,8 +309,9 @@ Hors du dossier `worker`, les commandes wrangler demandent `--name veille-geopo`
 
 - **Machine de MOH : un PC Windows** depuis le 22/11 (dépôt cloné, 4 secrets dans `worker/.dev.vars`,
   `gh` sur le compte momow-cloud, connecteur MCP `veille` branché). **Firecrawl Local n'y est pas**
-  (`firecrawl.env` dans `transfert-veille`, ni Docker ni le MCP) : à refaire avec Docker Desktop si MOH
-  veut relire des articles en entier. La connexion sur `localhost:8787` n'a jamais été essayée.
+  (`firecrawl.env` dans `transfert-veille`, ni Docker ni le MCP ; ce qu'il faudrait : Journal du 22/11
+  après-midi ; décision de MOH). Connexion sur `localhost:8787` vérifiée le 22/11 (admin « MOH ») : la
+  phrase locale est celle de `worker/.dev.vars`, **différente** de celle de la prod.
 - **En ligne : https://veille-geopo.moh-geopo.workers.dev** (sous-domaine `moh-geopo` du compte
   Cloudflare). D1 `veille` (WEUR, id dans `worker/wrangler.jsonc`), migrations 0001 à 0006
   appliquées. Worker `f075afb7` (17/11, page d'un grand dossier en onglets), migrations jusqu’à 0015 en prod, Worker `6a8c1fb7` (17/11, comptes), Worker `bf3dd06e` (17/11, collecte Google News / état « limitée »), Worker `240014ce` (17/11, secours maxSortie), Worker `29855d02` (17/11, cron du Worker), `main` poussée. **0 dossier, 0 note** au 15/11 au soir.
@@ -328,6 +333,19 @@ Hors du dossier `worker`, les commandes wrangler demandent `--name veille-geopo`
 
 ## Journal
 
+> **22 novembre 2026 (après-midi) — PC Windows : connexion locale et Firecrawl.** `main` avancée de
+> `1b62f0e` à `3cf2378` (ff-only, poussée, sans le contournement DNS). Connexion sur `localhost:8787`
+> **réussie, compte admin « MOH »**, après un faux départ : MOH tapait sa phrase de prod, or l'`APP_PASSPHRASE`
+> de `worker/.dev.vars` est **une autre phrase** (celle du dev local, venue du Mac) ; 10 refus puis 429.
+> Compteur vidé dans la D1 **locale** seulement (`DELETE FROM tentatives_connexion`, accord de MOH). En
+> local, seul l'admin existe (Simon et User sont en D1 distante). **Firecrawl sous Windows, pas installé**
+> (décision de MOH en attente) : virtualisation **désactivée dans le BIOS** (SVM du Ryzen 9 3900X, aucun
+> hyperviseur), WSL2 et Docker absents ; 32 Go de RAM, 415 Go libres sur C:. Il faudrait : SVM dans le BIOS,
+> `wsl --install`, Docker Desktop (moteur WSL2, Windows 11 Famille suffit, gratuit en usage perso, sans
+> carte), images ghcr standard (pas le correctif arm64 du Mac) avec `firecrawl.env`, ~15–20 Go, 4–5 Go de
+> RAM en marche, MCP `firecrawl-mcp` sur `localhost:3002`. 0 € ; ~1 h–1 h 30 et deux redémarrages.
+> Rien touché au code, à la prod ni aux prompts.
+
 > **22 novembre 2026 — PC Windows et briefing du jour relu.** MOH travaille désormais depuis un **PC
 > Windows** (le Mac et son Firecrawl ne sont plus la machine de référence) ; installation vérifiée par lui,
 > les huit points au vert. Restent ouverts : la connexion en local jamais essayée (il doit taper sa phrase
@@ -347,12 +365,6 @@ Hors du dossier `worker`, les commandes wrangler demandent `--name veille-geopo`
 > (4 CPU, 5 Go) ; API `localhost:3002`, scrape vérifié (Guardian). MCP `firecrawl-mcp@3.40.0` ajouté à
 > `~/.claude.json` et à Claude Desktop (sauvegardes `.avant-firecrawl`). Démarrer : `colima start` puis
 > `docker compose up -d` dans `~/firecrawl`. Images ≈ 10 Go. Aucun code de l'outil touché.
-
-> **18 novembre 2026 (nuit) — skill humanizer.** Ajoutée dans `.claude/skills/humanizer/` (blader, MIT,
-> v4.0.0) pour relire les textes rédigés (analyses, notes, briefings) et chasser les tics d'IA. Adaptée au
-> français dans `CLAUDE.md` : guillemets « » gardés, tiret d'incise permis quand il est correct. Branche
-> `skill-humanizer` fusionnée dans `main`. Aucun code touché.
-
 ## Décisions (et pourquoi)
 
 - **Collecte et briefing dans GitHub Actions (dépôt privé), le reste dans un Worker Cloudflare.**
