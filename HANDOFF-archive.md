@@ -1,5 +1,16 @@
 # HANDOFF — archive du journal
 
+> **22 novembre 2026 — PC Windows et briefing du jour relu.** MOH travaille désormais depuis un **PC
+> Windows** (le Mac et son Firecrawl ne sont plus la machine de référence) ; installation vérifiée par lui,
+> les huit points au vert. Restent ouverts : la connexion en local jamais essayée (il doit taper sa phrase
+> sur `localhost:8787`, jamais Claude) ; **Firecrawl Local absent de ce PC** (`firecrawl.env` est dans
+> `transfert-veille`, ni Docker ni le MCP en place — ça ne bloque que la lecture d'un article en entier).
+> Briefing du 22/11 relu : écrit par **gemini-3.6-flash**, repli tranché (voir « Prochaine étape »),
+> correct avec quatre défauts de prompt listés. **Le Monde Afrique** : le flux répond et rend 20 entrées
+> à chaque lecture, mais 1 seul article en 7 jours — rien de neuf depuis le 19/11 côté source, pas une
+> panne de collecte. Depuis le conteneur cloud : `npm install`, build, typecheck et **189 tests verts**
+> (sous Node 22, hors norme du projet). Rien déployé, rien touché au code.
+
 > **18 novembre 2026 (nuit) — scraping : décision.** MOH a demandé pourquoi pas de scraping, puis
 > s'il fallait Firecrawl Local (open source, gratuit, MCP). Décidé (« fais ce qui est mieux pour le site ») :
 > rien dans l'outil ; lecture du texte complet à la demande via le MCP de Firecrawl Local dans Claude, à côté
