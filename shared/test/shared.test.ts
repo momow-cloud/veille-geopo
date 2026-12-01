@@ -14,6 +14,8 @@ import {
   normaliserUrl,
   promptBriefing,
   estTourDeLaNuit,
+  choisirArticlesBriefing,
+  racinesDeLaNuit,
   promptAtelier,
   promptEssentiel,
   promptFond,
@@ -129,6 +131,25 @@ describe('tour de la nuit de Courrier international', () => {
     const sans = promptBriefing({ date: '2026-11-16', articles: [autre], dossiers: [] });
     expect(sans.message).not.toContain('tour de la nuit');
     expect(sans.systeme).not.toContain('liste de contrôle');
+    expect(p.systeme).toContain('Tour de la nuit, non retenu');
+  });
+  it('tire les racines de ses sujets', () => {
+    expect(racinesDeLaNuit('Emmanuel Macron, houthistes, Philippines, condamnation d’Émilie König : les informations de la nuit')).toEqual([
+      ['macron'],
+      ['houthi'],
+      ['philip'],
+      ['emilie', 'konig'],
+    ]);
+    expect(racinesDeLaNuit('Note de la France, Nvidia en Chine et procès au Kenya : les informations de la nuit')).toEqual([['france'], ['chine'], ['kenya']]);
+  });
+  it('garde sous le plafond les articles plus anciens qui couvrent un sujet de la nuit', () => {
+    const art = (id: string, titre: string, h: number) => ({ id, source: 'S', url: `https://x/${id}`, titre, resume: '', publieLe: `2026-12-01T${String(h).padStart(2, '0')}:00:00Z` });
+    const tour = { ...nuit, titre: 'Houthistes, Philippines : les informations de la nuit', publieLe: '2026-12-01T04:00:00Z' };
+    // Du plus récent au plus ancien, comme le Worker les renvoie.
+    const liste = [art('r1', 'Récent 1', 6), tour, art('r2', 'Récent 2', 3), art('r3', 'Récent 3', 2), art('d', 'Duterte : the Philippines ex-president on trial', 1), art('v', 'Vieux sans rapport', 0)];
+    const choix = choisirArticlesBriefing(liste, 3);
+    expect(choix.map((a) => a.id)).toEqual(['r1', 'n', 'd']);
+    expect(choisirArticlesBriefing([art('a', 'A', 2), art('b', 'B', 1)], 3).map((a) => a.id)).toEqual(['a', 'b']);
   });
 });
 

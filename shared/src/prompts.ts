@@ -60,6 +60,57 @@ function sujetsDeLaNuit(titre: string): string {
   return titre.replace(/\s*:\s*les informations de la nuit\s*$/i, '').trim();
 }
 
+const sansAccents = (s: string) => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
+
+/**
+ * Racines (6 lettres au plus) des mots qui désignent chaque sujet du tour de la nuit :
+ * « Emmanuel Macron, houthistes, Philippines » → [[emmanu, macron], [houthi], [philip]].
+ * Les noms propres d'abord ; un sujet sans majuscule hors tête garde ses mots de 5 lettres et plus.
+ */
+export function racinesDeLaNuit(titre: string): string[][] {
+  return sujetsDeLaNuit(titre)
+    .split(/\s*,\s*|\s+et\s+/)
+    .map((sujet) => {
+      const mots = sujet.split(/[^\p{L}]+/u).filter(Boolean);
+      const propres = mots.filter((m, i) => i > 0 && /^\p{Lu}/u.test(m) && m.length >= 4);
+      const tete = mots[0] && /^\p{Lu}/u.test(mots[0]) && mots[0].length >= 4 ? [mots[0]] : [];
+      const retenus = propres.length ? propres : tete.length ? tete : mots.filter((m) => m.length >= 5);
+      return retenus.map((m) => sansAccents(m).slice(0, 6));
+    })
+    .filter((r) => r.length > 0);
+}
+
+/** Articles par sujet du tour de la nuit qu'on garde même sous le plafond (les plus récents). */
+const LIES_PAR_SUJET = 6;
+
+/**
+ * Choisit les articles du briefing sous le plafond : le tour de la nuit, puis, pour chacun de
+ * ses sujets, les articles qui en parlent (le 01/12, le procès Duterte, sujet « Philippines »,
+ * tombait sous la coupure des 350 plus récents), puis les plus récents. Ordre d'origine conservé.
+ */
+export function choisirArticlesBriefing<T extends ArticleContexte>(articles: T[], max: number): T[] {
+  const nuits = articles.filter(estTourDeLaNuit);
+  const gardes = new Set<T>(nuits);
+  const sujets = nuits.flatMap((n) => racinesDeLaNuit(n.titre));
+  for (const racines of sujets) {
+    let n = 0;
+    for (const a of articles) {
+      if (n >= LIES_PAR_SUJET) break;
+      if (gardes.has(a)) continue;
+      const mots = sansAccents(`${a.titre} ${a.resume}`).split(/[^\p{L}]+/u);
+      if (racines.some((r) => mots.some((m) => m.startsWith(r)))) {
+        gardes.add(a);
+        n++;
+      }
+    }
+  }
+  for (const a of articles) {
+    if (gardes.size >= max) break;
+    gardes.add(a);
+  }
+  return articles.filter((a) => gardes.has(a));
+}
+
 function blocDossiers(dossiers: DossierContexte[]): string {
   return dossiers
     .map((d) => {
@@ -129,7 +180,7 @@ Quand des sources divergent sur un fait, un chiffre ou une lecture : qui dit quo
 
 Ignore les faits divers, le sport, la culture et la politique intérieure sans portée internationale.${
     nuit.length
-      ? `\n\nLe « tour de la nuit » de Courrier international liste les sujets que la presse étrangère a traités pendant la nuit (titre seul, sans contenu). Sers-t'en comme liste de contrôle : pour chaque sujet à portée internationale, cherche les articles qui en parlent et traite-le s'il compte. Ne l'écarte pas sans raison, et ne cite ce tour comme source que si aucun autre article ne couvre le sujet ; dans ce cas, dis que le fait reste à recouper.`
+      ? `\n\nLe « tour de la nuit » de Courrier international liste les sujets que la presse étrangère a traités pendant la nuit (titre seul, sans contenu). Sers-t'en comme liste de contrôle : pour chaque sujet à portée internationale, cherche les articles qui en parlent et traite-le dans « L'essentiel » ou « Signaux faibles ». Ne cite ce tour comme source que si aucun autre article ne couvre le sujet ; dans ce cas, dis que le fait reste à recouper. Tout sujet du tour que tu ne traites pas figure sur une dernière ligne, après les autres sections : « Tour de la nuit, non retenu : X (raison en trois mots), Y (…). » Aucun sujet du tour ne disparaît sans être nommé.`
       : ''
   }${
     options.risques ? `\n\n${CONSIGNE_RISQUES} Place ces remarques dans « L'essentiel » ou « Signaux faibles », jamais dans une section à part.` : ''

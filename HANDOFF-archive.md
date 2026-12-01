@@ -1,5 +1,21 @@
 # HANDOFF — archive du journal
 
+> **22 novembre 2026 (après-midi) — PC Windows : connexion locale et Firecrawl.** `main` avancée de
+> `1b62f0e` à `3cf2378` (ff-only, poussée, sans le contournement DNS). Connexion sur `localhost:8787`
+> **réussie, compte admin « MOH »**, après un faux départ : MOH tapait sa phrase de prod, or l'`APP_PASSPHRASE`
+> de `worker/.dev.vars` est **une autre phrase** (celle du dev local, venue du Mac) ; 10 refus puis 429.
+> Compteur vidé dans la D1 **locale** seulement (`DELETE FROM tentatives_connexion`, accord de MOH). En
+> local, seul l'admin existe (Simon et User sont en D1 distante). **Firecrawl installé sur le PC** (demande
+> de MOH) : MOH a activé SVM dans le BIOS, installé WSL2 et Docker Desktop (29.9.3, sans compte). Claude :
+> `~/firecrawl` cloné en v2.11.162, `.env` = `firecrawl.env`, `docker-compose.override.yaml` (images ghcr
+> `latest` amd64 — pas de tag v2.11.162 sur ghcr —, `pull_policy: missing`, FoundationDB dans un profil
+> `fdb` donc éteint). Images ≈ 6 Go ; ≈ 3 Go de RAM en marche. Scrape vérifié (Guardian /world, 200,
+> 28 572 car. de markdown). MCP `firecrawl-mcp@3.40.0` (`cmd /c npx`, `FIRECRAWL_API_URL=http://localhost:3002`)
+> ajouté à `~/.claude.json` (portée user) et à `claude_desktop_config.json` ; sauvegardes `.avant-firecrawl`.
+> **Pas vu répondre en MCP** : Claude Desktop à redémarrer, nouvelle session Claude Code. Les conteneurs
+> n'ont pas de politique de redémarrage : après un reboot, Docker Desktop puis `docker compose up -d` dans
+> `~/firecrawl`. Rien touché au code, à la prod ni aux prompts.
+
 > **22 novembre 2026 — PC Windows et briefing du jour relu.** MOH travaille désormais depuis un **PC
 > Windows** (le Mac et son Firecrawl ne sont plus la machine de référence) ; installation vérifiée par lui,
 > les huit points au vert. Restent ouverts : la connexion en local jamais essayée (il doit taper sa phrase
