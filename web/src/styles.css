@@ -203,6 +203,22 @@
   .prose-veille a:hover {
     text-decoration: underline;
   }
+  /* « +N » d'une suite de citations compactée : même gabarit qu'une étiquette, en plus discret. */
+  .prose-veille .cites-plus {
+    font-family: var(--font-ui);
+    font-size: 0.72em;
+    font-weight: 600;
+    color: var(--encre-3);
+    background: var(--surface-2);
+    padding: 0.08em 0.45em;
+    border-radius: 4px;
+    vertical-align: 0.12em;
+    margin: 0 0.1em;
+    cursor: pointer;
+  }
+  .prose-veille .cites-plus:hover {
+    color: var(--accent);
+  }
   /* Sources regroupées en fin de paragraphe ou de puce (option sourcesEnFin). */
   .prose-veille .sources {
     display: inline-flex;
@@ -222,7 +238,8 @@
   /* Au doigt, les étiquettes de source font ~18 px de haut : on les grossit pour qu'elles se touchent. */
   @media (pointer: coarse) {
     .prose-veille a,
-    .prose-veille .sources a {
+    .prose-veille .sources a,
+    .prose-veille .cites-plus {
       display: inline-block;
       font-size: 0.72rem;
       padding: 0.6rem 0.6rem;

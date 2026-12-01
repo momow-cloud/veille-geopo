@@ -1,6 +1,6 @@
 /** Composants génériques de l'interface. */
 import { X } from 'lucide-react';
-import { useEffect, useId, useRef, type ReactNode } from 'react';
+import { useEffect, useId, useRef, type MouseEvent, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { Link } from 'wouter';
 import { rendreMarkdown } from '@/lib/markdown';
@@ -36,7 +36,21 @@ export function EnTete({ titre, sousTitre, retour, actions, onglets }: { titre: 
 }
 
 export function Markdown({ source, className = '', sourcesEnFin = false }: { source: string; className?: string; sourcesEnFin?: boolean }) {
-  return <div className={`prose-veille ${className}`} dangerouslySetInnerHTML={{ __html: rendreMarkdown(source, { sourcesEnFin }) }} />;
+  // « +N » d'une suite de citations (compacterCitations) : ouvre les sources cachées, à la place du bouton.
+  const ouvrirCitations = (e: MouseEvent<HTMLDivElement>) => {
+    const bouton = (e.target as HTMLElement).closest<HTMLButtonElement>('button.cites-plus');
+    const suite = bouton?.nextElementSibling as HTMLElement | null;
+    if (!bouton || !suite) return;
+    suite.hidden = false;
+    bouton.remove();
+  };
+  return (
+    <div
+      className={`prose-veille ${className}`}
+      onClick={ouvrirCitations}
+      dangerouslySetInnerHTML={{ __html: rendreMarkdown(source, { sourcesEnFin }) }}
+    />
+  );
 }
 
 export function EtatVide({ icone, titre, children }: { icone?: ReactNode; titre: string; children?: ReactNode }) {

@@ -6,6 +6,28 @@ import { accrocheBriefing, rendreMarkdown } from '../src/lib/markdown';
 import { parametres } from '../src/services/api';
 import type { Article, Jalon, Piece } from '../src/services/types';
 
+describe('citations compactées', () => {
+  const l = (nom: string, n: number) => `[${nom}](https://s${n}.com/a)`;
+  it('garde à leur place jusqu’à trois sources', () => {
+    const html = rendreMarkdown(`- Fait ${l('A', 1)}${l('B', 2)}${l('C', 3)}. Suite.`);
+    expect(html).not.toContain('cites-plus');
+    expect(html.match(/<a /g)).toHaveLength(3);
+    expect(html).toContain('</a>. Suite.');
+  });
+  it('montre deux sources et cache le reste derrière « +N », sans doublon visible', () => {
+    const html = rendreMarkdown(`- Fait ${l('Libération', 1)}${l('Al Jazeera', 2)}${l('Al Jazeera', 3)}${l('NYT', 4)}${l('FT', 5)}. Suite.`);
+    const [visible, cache] = html.split('<span class="cites-suite" hidden>');
+    expect(visible!.match(/<a /g)).toHaveLength(2);
+    expect(visible).toContain('>+3</button>');
+    // L'autre article d'Al Jazeera passe à la fin de la suite, numéroté.
+    expect(cache).toMatch(/>NYT<\/a> <a [^>]*>FT<\/a> <a href="https:\/\/s3\.com\/a"[^>]*>Al Jazeera 2<\/a><\/span>\. Suite\./);
+  });
+  it('ne touche pas les sources regroupées en fin de puce', () => {
+    const html = rendreMarkdown(`- Fait ${l('A', 1)}${l('B', 2)}${l('C', 3)}${l('D', 4)}.`, { sourcesEnFin: true });
+    expect(html).not.toContain('cites-plus');
+  });
+});
+
 describe('rendreMarkdown', () => {
   it('sépare les liens accolés pour qu’ils passent à la ligne', () => {
     expect(rendreMarkdown('Fait [A](https://a.fr)[B](https://b.fr).')).toContain('</a> <a ');

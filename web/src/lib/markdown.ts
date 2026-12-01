@@ -97,7 +97,42 @@ export function rendreMarkdown(source: string, options: OptionsMarkdown = {}): s
   fermerListe();
   // Deux liens accolés ([A](…)[B](…)) n'offrent aucun point de coupure : sur téléphone, les
   // étiquettes de source débordaient de l'écran. Une espace entre elles permet le retour à la ligne.
-  return html.join('\n').replace(/<\/a><a /g, '</a> <a ');
+  const sortie = html.join('\n');
+  return (options.sourcesEnFin ? sortie : compacterCitations(sortie)).replace(/<\/a><a /g, '</a> <a ');
+}
+
+/** Au-delà, une suite de citations est coupée : les premières restent, le reste derrière « +N ». */
+const CITATIONS_VISIBLES = 2;
+const SUITE_DE_LIENS = /(?:<a href="[^"]*" target="_blank" rel="noopener noreferrer">[^<]*<\/a>\s*){2,}/g;
+const UN_LIEN = /<a href="([^"]*)" target="_blank" rel="noopener noreferrer">([^<]*)<\/a>/g;
+
+/**
+ * Une suite de citations accolées ([Libération][Al Jazeera][…], jusqu'à 6 dans un briefing) coupait
+ * la phrase par un mur d'étiquettes, avec parfois deux fois la même source (deux articles d'Al
+ * Jazeera). Chaque source n'apparaît qu'une fois ; ses autres articles passent dans la suite, numérotés
+ * (« Al Jazeera 2 »). Au-delà de trois étiquettes, les deux premières restent visibles et le reste
+ * s'ouvre par un bouton « +N » (géré par le composant Markdown). Les sources restent à leur place.
+ */
+export function compacterCitations(html: string): string {
+  return html.replace(SUITE_DE_LIENS, (suite) => {
+    const fin = /\s$/.test(suite) ? ' ' : '';
+    const vues = new Map<string, number>();
+    const premiers: string[] = [];
+    const autres: string[] = [];
+    for (const [, url, texte] of suite.matchAll(UN_LIEN)) {
+      const n = (vues.get(texte!) ?? 0) + 1;
+      vues.set(texte!, n);
+      (n === 1 ? premiers : autres).push(lien(n === 1 ? texte! : `${texte} ${n}`, url!));
+    }
+    const tous = [...premiers, ...autres];
+    if (tous.length <= CITATIONS_VISIBLES + 1) return `${tous.join('')}${fin}`;
+    const reste = tous.slice(CITATIONS_VISIBLES);
+    return (
+      `${tous.slice(0, CITATIONS_VISIBLES).join('')}` +
+      `<button type="button" class="cites-plus" aria-expanded="false" aria-label="${reste.length} autres sources">+${reste.length}</button>` +
+      `<span class="cites-suite" hidden>${reste.join('')}</span>${fin}`
+    );
+  });
 }
 
 /** Première phrase utile d'un briefing en Markdown (sans titres ni balises). */
