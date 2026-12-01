@@ -13,9 +13,11 @@ import { raisonDeSauter } from './creneau.ts';
 
 /**
  * Au-delà, on garde les plus récents. 350 jusqu'au 01/12 : 250 articles écartés certains jours (procès
- * Duterte perdu le 01/12) pour ~40 000 tokens en entrée, loin du quota. 600 = ce que le Worker renvoie.
+ * Duterte perdu le 01/12) pour ~40 000 tokens en entrée, loin du quota. 800 (~430 caractères par article
+ * le 22/11, soit ~355 000) garde le prompt sous les 400 000 caractères qu'accepte le secours
+ * (/api/ingest/ia) ; au-delà, seul le secours échoue. Le Worker en renvoie 1 000 au plus.
  */
-const MAX_ARTICLES = 600;
+const MAX_ARTICLES = 800;
 
 const config = configDepuisEnv();
 const cle = process.env.GEMINI_API_KEY;
@@ -54,10 +56,10 @@ const date = dateParis();
 // Fiches de risque pays : notes et dates seulement (les points pèseraient sur un prompt déjà long).
 const risques = (contexte.risques ?? []).map((r) => ({ ...r, points: [] }));
 console.log(`Briefing du ${date} : ${articles.length} articles, ${contexte.dossiers.length} dossiers, ${risques.length} fiches risque pays.`);
-// Mesure : combien d'articles le plafond écarte, et la taille du prompt (le Worker en renvoie 600 au plus).
+// Mesure : combien d'articles le plafond écarte, et la taille du prompt (le Worker en renvoie 1 000 au plus).
 const ecartes = contexte.articles.length - articles.length;
 if (ecartes > 0) {
-  const total = contexte.articles.length >= 600 ? '600 ou plus' : String(contexte.articles.length);
+  const total = contexte.articles.length >= 1000 ? '1 000 ou plus' : String(contexte.articles.length);
   const coupure = articles.at(-1)?.publieLe ?? '?';
   console.log(`Fenêtre de 24 h : ${total} articles, ${ecartes} écartés (gardés : publiés après ${coupure}).`);
 }

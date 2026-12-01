@@ -17,8 +17,8 @@ de « Pour la reprise de MOH », plus bas).
 
 **Juger aussi, sur le briefing du 02/12 (premier après le commit du 01/12 au soir)** : plus de « Désaccords
 entre sources » à une seule source (garde-fou `filtrerDesaccords`), plus de surenchère ni de « milices »
-pour des forces armées, plus de santé de personnalités ; 600 articles au plus (le journal dit combien
-sont écartés) ; The Guardian revenu par Google News (`etat_des_sources` : `guardian-world` en « ok »
+pour des forces armées, plus de santé de personnalités ; 800 articles au plus, sur 1 000 renvoyés par le Worker (le journal
+dit combien sont écartés) ; The Guardian revenu par Google News (`etat_des_sources` : `guardian-world` en « ok »
 après la première collecte). Reste en attente de MOH : **écrire le dossier Ukraine**. Firecrawl Local
 répond en MCP sur le PC (vérifié le 22/11 au soir).
 
@@ -327,7 +327,7 @@ Hors du dossier `worker`, les commandes wrangler demandent `--name veille-geopo`
   phrase locale est celle de `worker/.dev.vars`, **différente** de celle de la prod.
 - **En ligne : https://veille-geopo.moh-geopo.workers.dev** (sous-domaine `moh-geopo` du compte
   Cloudflare). D1 `veille` (WEUR, id dans `worker/wrangler.jsonc`), migrations 0001 à 0006
-  appliquées. Worker `f075afb7` (17/11, page d'un grand dossier en onglets), migrations jusqu’à 0015 en prod, Worker `6a8c1fb7` (17/11, comptes), Worker `bf3dd06e` (17/11, collecte Google News / état « limitée »), Worker `240014ce` (17/11, secours maxSortie), Worker `29855d02` (17/11, cron du Worker), `main` poussée. **0 dossier, 0 note** au 15/11 au soir.
+  appliquées. Worker `c023540c` (01/12, contexte du briefing à 1 000 articles), Worker `f075afb7` (17/11, page d'un grand dossier en onglets), migrations jusqu’à 0015 en prod, Worker `6a8c1fb7` (17/11, comptes), Worker `bf3dd06e` (17/11, collecte Google News / état « limitée »), Worker `240014ce` (17/11, secours maxSortie), Worker `29855d02` (17/11, cron du Worker), `main` poussée. **0 dossier, 0 note** au 15/11 au soir.
 - Dépôt privé **momow-cloud/veille-geopo** (compte `gh` : momow-cloud), `main` poussée.
 - Secrets Worker : `APP_PASSPHRASE`, `SESSION_SECRET`, `INGEST_TOKEN`, `MCP_TOKEN`. `GEMINI_API_KEY`. Secrets
   GitHub : `VEILLE_API_URL`, `VEILLE_INGEST_TOKEN`, `GEMINI_API_KEY`. `SESSION_SECRET` et `INGEST_TOKEN` générés par Claude sans affichage :
@@ -359,7 +359,11 @@ Hors du dossier `worker`, les commandes wrangler demandent `--name veille-geopo`
 > Actions ; passé en recherche RSS Google News `site:theguardian.com/world` (60 articles/24 h, mais
 > plus de chapô). Le Monde Afrique : fausse alerte (voir « Prochaine étape »). 195 tests verts, typecheck
 > propre. Rien à déployer (collecteur et `sources.yaml` lus depuis le dépôt) : actif au prochain passage.
-> Non fait : relever le `LIMIT 600` du Worker (demande un déploiement).
+> **Puis, sur accord de MOH (« Oui, déploie »)** : `LIMIT` du contexte du briefing 600 → 1 000 dans le
+> Worker et `MAX_ARTICLES` 600 → 800 (~355 000 caractères de prompt à 430 par article : sous les 400 000
+> du secours ; au-delà, seul le secours échoue). **Déployé** (Worker `c023540c`, crons intacts ; accueil
+> 200, contexte du briefing 401 sans jeton). Limite non vérifiable sans le jeton d'ingestion : lire
+> « Fenêtre de 24 h : N articles » dans le journal du briefing du 02/12.
 
 > **1er décembre 2026 — le tour de la nuit de Courrier international mal pris en compte (signalé par MOH).**
 > Diagnostic sur le briefing du 01/12 (run 46582178175) : l'article « Pendant que vous dormiez » (04 h 00 UTC)

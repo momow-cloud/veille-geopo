@@ -106,7 +106,7 @@ export async function contexteBriefing(db: D1Database, heures: number) {
         `SELECT a.id, s.nom AS source, a.url, a.titre, a.resume, a.publie_le AS publieLe
          FROM articles a LEFT JOIN sources s ON s.id = a.source_id
          WHERE a.collecte_le >= ? AND a.publie_le >= ? AND COALESCE(a.hors_champ, 0) = 0
-         ORDER BY a.publie_le DESC LIMIT 600`,
+         ORDER BY a.publie_le DESC LIMIT 1000`,
       )
       .bind(depuis, publieDepuis),
     // Le briefing commun part des dossiers de MOH ; les visiteurs ont leur version, sans dossiers.
