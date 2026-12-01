@@ -327,7 +327,7 @@ Hors du dossier `worker`, les commandes wrangler demandent `--name veille-geopo`
   phrase locale est celle de `worker/.dev.vars`, **différente** de celle de la prod.
 - **En ligne : https://veille-geopo.moh-geopo.workers.dev** (sous-domaine `moh-geopo` du compte
   Cloudflare). D1 `veille` (WEUR, id dans `worker/wrangler.jsonc`), migrations 0001 à 0006
-  appliquées. Worker `c023540c` (01/12, contexte du briefing à 1 000 articles), Worker `f075afb7` (17/11, page d'un grand dossier en onglets), migrations jusqu’à 0015 en prod, Worker `6a8c1fb7` (17/11, comptes), Worker `bf3dd06e` (17/11, collecte Google News / état « limitée »), Worker `240014ce` (17/11, secours maxSortie), Worker `29855d02` (17/11, cron du Worker), `main` poussée. **0 dossier, 0 note** au 15/11 au soir.
+  appliquées. Worker `7c4b77ae` (01/12, citations compactées), Worker `c023540c` (01/12, contexte du briefing à 1 000 articles), Worker `f075afb7` (17/11, page d'un grand dossier en onglets), migrations jusqu’à 0015 en prod, Worker `6a8c1fb7` (17/11, comptes), Worker `bf3dd06e` (17/11, collecte Google News / état « limitée »), Worker `240014ce` (17/11, secours maxSortie), Worker `29855d02` (17/11, cron du Worker), `main` poussée. **0 dossier, 0 note** au 15/11 au soir.
 - Dépôt privé **momow-cloud/veille-geopo** (compte `gh` : momow-cloud), `main` poussée.
 - Secrets Worker : `APP_PASSPHRASE`, `SESSION_SECRET`, `INGEST_TOKEN`, `MCP_TOKEN`. `GEMINI_API_KEY`. Secrets
   GitHub : `VEILLE_API_URL`, `VEILLE_INGEST_TOKEN`, `GEMINI_API_KEY`. `SESSION_SECRET` et `INGEST_TOKEN` générés par Claude sans affichage :
@@ -364,6 +364,17 @@ Hors du dossier `worker`, les commandes wrangler demandent `--name veille-geopo`
 > du secours ; au-delà, seul le secours échoue). **Déployé** (Worker `c023540c`, crons intacts ; accueil
 > 200, contexte du briefing 401 sans jeton). Limite non vérifiable sans le jeton d'ingestion : lire
 > « Fenêtre de 24 h : N articles » dans le journal du briefing du 02/12.
+> **Puis, revue de l'app en prod avec MOH connecté en admin (« améliore l'app là »)** : défaut le plus
+> visible, les murs d'étiquettes de source dans le briefing (6 d'affilée en milieu de phrase, doublons
+> « Al Jazeera » « Al Jazeera »). `compacterCitations` (`web/src/lib/markdown.ts`) : chaque source une
+> fois (ses autres articles numérotés, « Al Jazeera 2 »), au-delà de trois étiquettes les deux premières +
+> bouton « +N » qui ouvre le reste ; sources gardées à leur place ; pas en mode `sourcesEnFin` (grands
+> dossiers). Vaut pour briefing, semaine, atelier, anciens briefings. **Déployé** (Worker `7c4b77ae`, accord
+> de MOH ; vu en prod sur le briefing du 01/12 en 375 px, « +4 » ouvert ; l'index servi a mis ~30 s à
+> changer). 198 tests verts. **Vu, pas touché** : le fil « Du jour » s'ouvre sur du Nikkei économique
+> (Toyota, NTT) que le tri « hors champ » laisse passer ; texte d'aide de la recherche coupé en 375 px ;
+> le briefing du 01/12 a été **regénéré à 22 h 25 UTC** (350 articles, `gemini-3.6-flash`, sans ligne
+> « Tour de la nuit, non retenu ») : origine non élucidée.
 
 > **1er décembre 2026 — le tour de la nuit de Courrier international mal pris en compte (signalé par MOH).**
 > Diagnostic sur le briefing du 01/12 (run 46582178175) : l'article « Pendant que vous dormiez » (04 h 00 UTC)
