@@ -327,7 +327,7 @@ Hors du dossier `worker`, les commandes wrangler demandent `--name veille-geopo`
   phrase locale est celle de `worker/.dev.vars`, **différente** de celle de la prod.
 - **En ligne : https://veille-geopo.moh-geopo.workers.dev** (sous-domaine `moh-geopo` du compte
   Cloudflare). D1 `veille` (WEUR, id dans `worker/wrangler.jsonc`), migrations 0001 à 0006
-  appliquées. Worker `7c4b77ae` (01/12, citations compactées), Worker `c023540c` (01/12, contexte du briefing à 1 000 articles), Worker `f075afb7` (17/11, page d'un grand dossier en onglets), migrations jusqu’à 0015 en prod, Worker `6a8c1fb7` (17/11, comptes), Worker `bf3dd06e` (17/11, collecte Google News / état « limitée »), Worker `240014ce` (17/11, secours maxSortie), Worker `29855d02` (17/11, cron du Worker), `main` poussée. **0 dossier, 0 note** au 15/11 au soir.
+  appliquées. Worker `39b870ab` (01/12, aide de recherche), Worker `7c4b77ae` (01/12, citations compactées), Worker `c023540c` (01/12, contexte du briefing à 1 000 articles), Worker `f075afb7` (17/11, page d'un grand dossier en onglets), migrations jusqu’à 0015 en prod, Worker `6a8c1fb7` (17/11, comptes), Worker `bf3dd06e` (17/11, collecte Google News / état « limitée »), Worker `240014ce` (17/11, secours maxSortie), Worker `29855d02` (17/11, cron du Worker), `main` poussée. **0 dossier, 0 note** au 15/11 au soir.
 - Dépôt privé **momow-cloud/veille-geopo** (compte `gh` : momow-cloud), `main` poussée.
 - Secrets Worker : `APP_PASSPHRASE`, `SESSION_SECRET`, `INGEST_TOKEN`, `MCP_TOKEN`. `GEMINI_API_KEY`. Secrets
   GitHub : `VEILLE_API_URL`, `VEILLE_INGEST_TOKEN`, `GEMINI_API_KEY`. `SESSION_SECRET` et `INGEST_TOKEN` générés par Claude sans affichage :
@@ -376,7 +376,9 @@ Hors du dossier `worker`, les commandes wrangler demandent `--name veille-geopo`
 > garde la vie d'entreprise (NTT East en Indonésie, Komatsu, IPO de Tata), écarte Jensen Huang et les liens
 > de sa compagne avec la Chine, l'alliance japonaise sur la fusion. `promptTri` resserré sur ces deux cas
 > (poussé, actif à la collecte suivante, verdicts passés inchangés). Aide de la recherche raccourcie
-> (« Rechercher… « exact » -exclure », 229 px pour ~287 disponibles en 375 px) : à déployer.
+> (« Rechercher… « exact » -exclure ») : **déployée** (Worker `39b870ab`, accord de MOH), vue entière en prod
+> en 375 et 360 px. Encore coupée en 320 px : le champ est `type="search"` et Chrome y réserve ~15 px pour
+> sa croix d'effacement (232 px de contenu, 227 de texte). Laissé tel quel (écrans de 320 px rares).
 > le briefing du 01/12 a été **regénéré à 22 h 25 UTC** (350 articles, `gemini-3.6-flash`, sans ligne
 > « Tour de la nuit, non retenu ») : origine non élucidée.
 
