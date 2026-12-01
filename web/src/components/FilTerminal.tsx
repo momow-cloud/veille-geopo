@@ -96,7 +96,7 @@ export function FilTerminal() {
               type="search"
               value={filtres.q}
               onChange={(e) => filtres.modifier({ q: e.target.value })}
-              placeholder="Rechercher   « expression »   -exclure"
+              placeholder="Rechercher   « exact »   -exclure"
               aria-label="Rechercher dans les articles"
               className="h-9 w-full rounded-lg border border-trait bg-surface pr-3 pl-8 text-sm outline-none focus:border-accent"
             />

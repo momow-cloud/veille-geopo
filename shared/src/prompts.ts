@@ -631,7 +631,7 @@ export function promptTri(articles: ArticleATrier[]): PromptTri {
 - consommation, tourisme, gastronomie, art de vivre, insolite, science grand public (astronomie…) ;
 - météo ordinaire et alertes sanitaires locales ;
 - pannes et incidents techniques sans enjeu de souveraineté ni d'attaque ;
-- vie courante d'une entreprise sans dimension étatique ni stratégique (résultats, introduction en Bourse, rachat de distributeur, ouverture de magasins, stratégie marketing).
+- vie courante d'une entreprise sans dimension étatique ni stratégique (résultats, introduction en Bourse, rachat de distributeur, ouverture de magasins, stratégie marketing), même grande et même étrangère : contrat ou nouveaux clients à l'étranger, nouveau produit ou nouvelle technologie, nomination, restructuration, vente d'un site, tant qu'aucun État n'y est partie et qu'aucun secteur de la liste ci-dessous n'est en jeu.
 
 GARDE toujours, même si le titre parle d'entreprise, de marché ou de politique intérieure :
 - conflits, défense, diplomatie, sanctions, commerce international, droits de douane ;
@@ -639,6 +639,7 @@ GARDE toujours, même si le titre parle d'entreprise, de marché ou de politique
 - économie politique : banques centrales, interventions de change, dette souveraine, politique industrielle, pression d'un gouvernement sur une entreprise ;
 - politique intérieure de tout pays : élections, partis, gouvernements, Brexit, grandes manifestations et mouvements sociaux, répression, minorités, justice politique ;
 - régulation des grandes plateformes par les États (amendes, enquêtes), cyberattaques d'ampleur ;
+- un dirigeant d'entreprise visé par une enquête, une audition ou des soupçons liés à un État étranger ; une alliance industrielle sur une technologie de souveraineté (nucléaire, fusion, spatial) ; la concurrence chinoise contre l'industrie d'un autre pays ;
 - migrations, climat comme enjeu politique, santé publique internationale (épidémies), droit international, terrorisme ;
 - analyses, tribunes et entretiens de fond.
 Un fait divers, un événement sportif ou culturel qui devient une affaire entre États (otage, journaliste détenu, boycott, attribution d'un Mondial disputée entre pays, sanctions) se garde.

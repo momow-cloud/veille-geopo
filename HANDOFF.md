@@ -371,8 +371,12 @@ Hors du dossier `worker`, les commandes wrangler demandent `--name veille-geopo`
 > bouton « +N » qui ouvre le reste ; sources gardées à leur place ; pas en mode `sourcesEnFin` (grands
 > dossiers). Vaut pour briefing, semaine, atelier, anciens briefings. **Déployé** (Worker `7c4b77ae`, accord
 > de MOH ; vu en prod sur le briefing du 01/12 en 375 px, « +4 » ouvert ; l'index servi a mis ~30 s à
-> changer). 198 tests verts. **Vu, pas touché** : le fil « Du jour » s'ouvre sur du Nikkei économique
-> (Toyota, NTT) que le tri « hors champ » laisse passer ; texte d'aide de la recherche coupé en 375 px ;
+> changer). 198 tests verts. **Puis « corrige aussi le fil et la recherche »** : le tri « hors champ » marche
+> (0 article non trié sur 24 h ; Nikkei Asia 70 articles, 15 écartés) mais se trompe dans les deux sens :
+> garde la vie d'entreprise (NTT East en Indonésie, Komatsu, IPO de Tata), écarte Jensen Huang et les liens
+> de sa compagne avec la Chine, l'alliance japonaise sur la fusion. `promptTri` resserré sur ces deux cas
+> (poussé, actif à la collecte suivante, verdicts passés inchangés). Aide de la recherche raccourcie
+> (« Rechercher… « exact » -exclure », 229 px pour ~287 disponibles en 375 px) : à déployer.
 > le briefing du 01/12 a été **regénéré à 22 h 25 UTC** (350 articles, `gemini-3.6-flash`, sans ligne
 > « Tour de la nuit, non retenu ») : origine non élucidée.
 

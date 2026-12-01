@@ -44,7 +44,7 @@ function FilMobile() {
         <input
           type="search"
           className="champ pl-10"
-          placeholder="Rechercher…  « expression »  -exclure"
+          placeholder="Rechercher… « exact » -exclure"
           ref={champ}
           value={filtres.q}
           onChange={(e) => filtres.modifier({ q: e.target.value })}
