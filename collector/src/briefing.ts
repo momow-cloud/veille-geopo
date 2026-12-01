@@ -7,12 +7,15 @@
  *   npm run briefing -- --si-absent  → ne fait rien si le briefing du jour existe ou avant 6 h
  *                                      (rattrapage lancé après chaque collecte, voir creneau.ts)
  */
-import { appelerGeminiExigeant, blocRisques, choisirArticlesBriefing, SECOND_TOUR_COLLECTEUR_MS, dateParis, estTourDeLaNuit, lireModeles, promptBriefing, resoudreReferences, retirerSection } from '@veille/shared';
+import { appelerGeminiExigeant, blocRisques, choisirArticlesBriefing, SECOND_TOUR_COLLECTEUR_MS, DELAI_GEMINI_BRIEFING_MS, dateParis, estTourDeLaNuit, filtrerDesaccords, lireModeles, promptBriefing, resoudreReferences, retirerSection } from '@veille/shared';
 import { configDepuisEnv, envoyerBriefing, lireContexte, secoursParWorker, type ContexteBriefing } from './api.ts';
 import { raisonDeSauter } from './creneau.ts';
 
-/** Au-delà, on garde les plus récents : le palier gratuit n'aime pas les très longs prompts. */
-const MAX_ARTICLES = 350;
+/**
+ * Au-delà, on garde les plus récents. 350 jusqu'au 01/12 : 250 articles écartés certains jours (procès
+ * Duterte perdu le 01/12) pour ~40 000 tokens en entrée, loin du quota. 600 = ce que le Worker renvoie.
+ */
+const MAX_ARTICLES = 600;
 
 const config = configDepuisEnv();
 const cle = process.env.GEMINI_API_KEY;
@@ -76,10 +79,11 @@ async function generer(dossiers: ContexteBriefing['dossiers'], briefingPrecedent
     systeme: prompt.systeme,
     message: prompt.message,
     temperature: 0.3,
+    delaiMs: DELAI_GEMINI_BRIEFING_MS,
   });
   for (const e of echecs ?? []) console.warn(`Modèle écarté : ${e}`);
   if (jetons) console.log(`Tokens Gemini : ${jetons.entree} en entrée, ${jetons.sortie} en sortie.`);
-  const brut = resoudreReferences(texte, prompt.refs);
+  const brut = filtrerDesaccords(resoudreReferences(texte, prompt.refs));
   // Garde-fou : sans dossier, le modèle a déjà inventé une section « Dossiers suivis ».
   return {
     contenu: dossiers.length > 0 ? brut : retirerSection(brut, 'Dossiers suivis'),

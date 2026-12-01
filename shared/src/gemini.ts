@@ -46,6 +46,11 @@ export interface OptionsGemini {
    * Ignoré s'il y a des fichiers joints.
    */
   secours?: Secours | undefined;
+  /**
+   * Délai maximal d'un appel à un modèle (ms), réponse lue comprise. Au-delà, le modèle est écarté
+   * comme sur une erreur passagère. Le 21/11, un « fetch failed » a traîné 5 min 32 s.
+   */
+  delaiMs?: number;
   /** Injection de fetch pour les tests. */
   fetch?: typeof fetch;
   /** Injection de l'attente pour les tests. */
@@ -125,9 +130,12 @@ async function unTour(
   const faireFetch = options.fetch ?? fetch;
   for (const modele of options.modeles) {
     const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(modele)}:generateContent`;
+    const signal = options.delaiMs != null ? AbortSignal.timeout(options.delaiMs) : undefined;
+    const depasse = () => `${prefixe}${modele} : délai dépassé (${Math.round(options.delaiMs! / 1000)} s)`;
     let reponse: Response;
     try {
       reponse = await faireFetch(url, {
+        ...(signal ? { signal } : {}),
         method: 'POST',
         headers: { 'content-type': 'application/json', 'x-goog-api-key': options.cle },
         body: JSON.stringify({
@@ -149,10 +157,14 @@ async function unTour(
         }),
       });
     } catch (e) {
-      tentatives.push(`${prefixe}${modele} : réseau (${(e as Error).message})`);
+      tentatives.push(signal?.aborted ? depasse() : `${prefixe}${modele} : réseau (${(e as Error).message})`);
       continue;
     }
     const corps = (await reponse.json().catch(() => ({}))) as CorpsReponse;
+    if (signal?.aborted) {
+      tentatives.push(depasse());
+      continue;
+    }
     if (!reponse.ok) {
       tentatives.push(`${prefixe}${modele} : HTTP ${reponse.status} ${corps.error?.message ?? ''}`.trim());
       // Clé invalide ou requête mal formée : inutile d'essayer d'autres modèles.
@@ -219,3 +231,9 @@ export async function appelerGeminiExigeant(options: OptionsGemini): Promise<Rep
 
 /** Pause avant le second tour dans le collecteur : les 503 « high demand » durent souvent moins d'une minute. */
 export const SECOND_TOUR_COLLECTEUR_MS = 60_000;
+
+/**
+ * Délai d'un appel pour le briefing : une réponse normale prend moins d'une minute (45 s de repli
+ * en tout le 22/11) ; 3 minutes laissent la marge d'un long prompt sans attendre 5 minutes un appel mort.
+ */
+export const DELAI_GEMINI_BRIEFING_MS = 180_000;

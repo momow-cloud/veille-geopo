@@ -15,9 +15,12 @@ peut pas faire son travail — le delta par rapport à ce que MOH sait — et so
 générale. **Rien d'autre à construire avant d'écrire les premiers dossiers**, l'Ukraine d'abord (point 1
 de « Pour la reprise de MOH », plus bas).
 
-**Décisions en attente de MOH (22/11)** : corriger les quatre défauts du briefing (`shared/src/prompts.ts`),
-relever le plafond de 350 articles, écrire le dossier Ukraine. Ne toucher ni au code, ni à la prod, ni
-aux prompts avant. Firecrawl Local répond en MCP sur le PC (vérifié le 22/11 au soir).
+**Juger aussi, sur le briefing du 02/12 (premier après le commit du 01/12 au soir)** : plus de « Désaccords
+entre sources » à une seule source (garde-fou `filtrerDesaccords`), plus de surenchère ni de « milices »
+pour des forces armées, plus de santé de personnalités ; 600 articles au plus (le journal dit combien
+sont écartés) ; The Guardian revenu par Google News (`etat_des_sources` : `guardian-world` en « ok »
+après la première collecte). Reste en attente de MOH : **écrire le dossier Ukraine**. Firecrawl Local
+répond en MCP sur le PC (vérifié le 22/11 au soir).
 
 **Repli de modèle : question tranchée (22/11). Ne rien changer.** Deux matins de suite, `gemini-3.8-flash`
 est écarté au run de 5 h 20 UTC et le briefing est écrit par `gemini-3.6-flash` — plus par flash-lite comme
@@ -48,7 +51,10 @@ Bpifrance joue son rôle (fiche Éthiopie de 2024-12 déclarée obsolète par le
 Noté sans remède : 3 citations Reuters sont des liens `news.google.com/rss/articles/CBMi…` illisibles,
 conséquence connue du RSS Google News.
 
-**Le Monde Afrique à surveiller (22/11).** `etat_des_sources` : `dernierNb` 20, `articles7j` **1**, état
+**Le Monde Afrique : fausse alerte, élucidée le 01/12.** Le flux publie normalement (articles du jour), mais
+ses articles entrent sous « Le Monde – International », collecté avant lui, dont le flux reprend les mêmes
+liens (même identifiant d'article). Rien n'est perdu ; ne pas le remplacer par Google News (doublons à liens
+illisibles). Ancienne note, pour mémoire : **Le Monde Afrique à surveiller (22/11).** `etat_des_sources` : `dernierNb` 20, `articles7j` **1**, état
 « ok », aucun échec. Le dernier article entré date du 19/11 (Éthiopie), le précédent du 15/11 ; le flux
 `lemonde.fr/afrique/rss_full.xml` rend donc 20 entrées déjà connues à chaque passage. Ce n'est pas la
 collecte qui casse, c'est la source qui ne publie plus (ou un flux figé). À comparer : Le Monde –
@@ -340,6 +346,21 @@ Hors du dossier `worker`, les commandes wrangler demandent `--name veille-geopo`
 
 ## Journal
 
+> **1er décembre 2026 (soir) — « améliore l'app » : les quatre défauts du briefing, le plafond, le Guardian,
+> le délai Gemini (accord de MOH : « améliore tout ce qu'il y a d'améliorable »).** `shared/src/prompts.ts` :
+> le profil du lecteur exige de garder les mots des sources (pas de « milices » pour des forces armées, pas
+> de « blocus » pour deux navires) ; « Désaccords entre sources » exige deux médias distincts dans la même
+> puce ; santé et vie privée des personnalités hors champ (les procès restent : CPI). Garde-fou en code,
+> `filtrerDesaccords` : une puce de cette section qui cite moins de deux sources distinctes saute, la
+> section aussi si elle reste vide. `MAX_ARTICLES` 350 → 600 (= le `LIMIT 600` du Worker ; le secours
+> accepte 400 000 caractères). Appels Gemini du briefing bornés à 180 s (`delaiMs`, réponse lue comprise),
+> le modèle est écarté comme sur un 503. **The Guardian – World était en panne depuis le 23/11** (HTTP 403,
+> 107 échecs) : le flux répond 200 depuis le PC, même agent utilisateur, donc blocage des IP de GitHub
+> Actions ; passé en recherche RSS Google News `site:theguardian.com/world` (60 articles/24 h, mais
+> plus de chapô). Le Monde Afrique : fausse alerte (voir « Prochaine étape »). 195 tests verts, typecheck
+> propre. Rien à déployer (collecteur et `sources.yaml` lus depuis le dépôt) : actif au prochain passage.
+> Non fait : relever le `LIMIT 600` du Worker (demande un déploiement).
+
 > **1er décembre 2026 — le tour de la nuit de Courrier international mal pris en compte (signalé par MOH).**
 > Diagnostic sur le briefing du 01/12 (run 46582178175) : l'article « Pendant que vous dormiez » (04 h 00 UTC)
 > était bien dans le prompt, mais **titre seul** (le flux RSS ne donne qu'un chapô générique, parfois vide).
@@ -368,17 +389,6 @@ Hors du dossier `worker`, les commandes wrangler demandent `--name veille-geopo`
 > confondre** : `Desktop\veille éco` = `momow-cloud/veille-ecofi`, avec 1 commit non poussé et une fonction
 > « séries / indicateurs » non commitée (13 fichiers modifiés, 5 nouveaux) qui n'existe que sur ce PC : à
 > commiter et pousser dans une session de ce projet-là. Rien touché au code ni à la prod.
-
-> **22 novembre 2026 (soir) — PC Windows : installation vérifiée, Firecrawl répond en MCP.** Bilan point
-> par point à la demande de MOH : Node 24.16, npm 11.13, git 2.55, `gh` sur momow-cloud ; `main` = `origin/main`
-> (`2d1fec9`), seul `fiches-bpifrance.html` non suivi (prévu) ; `worker/.dev.vars` avec ses 4 clés ;
-> `npm install`, build, typecheck et **189 tests verts** ; écran de connexion sur `localhost:8787` ; prod en
-> HTTP 200 ; MCP `veille` répond (`etat_des_sources`, `lister_dossiers` vide) ; mémoire du projet,
-> `~/.claude/CLAUDE.md` et `SIGNETS-X.md` en place, identiques au zip. **MCP Firecrawl vu répondre** :
-> `firecrawl_scrape` d'un article du Guardian (Ukraine war briefing du 22/11) rend le texte, et les journaux
-> du `playwright-service` local montrent les requêtes : l'appel passe bien par `localhost:3002`, pas par le
-> service hébergé. Rien touché au code ni à la prod. Une session cloud propose d'attaquer le dossier Ukraine
-> (dimension 1 : les acteurs), en attente de la réponse de MOH.
 
 ## Décisions (et pourquoi)
 

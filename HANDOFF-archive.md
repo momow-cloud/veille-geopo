@@ -1,5 +1,16 @@
 # HANDOFF — archive du journal
 
+> **22 novembre 2026 (soir) — PC Windows : installation vérifiée, Firecrawl répond en MCP.** Bilan point
+> par point à la demande de MOH : Node 24.16, npm 11.13, git 2.55, `gh` sur momow-cloud ; `main` = `origin/main`
+> (`2d1fec9`), seul `fiches-bpifrance.html` non suivi (prévu) ; `worker/.dev.vars` avec ses 4 clés ;
+> `npm install`, build, typecheck et **189 tests verts** ; écran de connexion sur `localhost:8787` ; prod en
+> HTTP 200 ; MCP `veille` répond (`etat_des_sources`, `lister_dossiers` vide) ; mémoire du projet,
+> `~/.claude/CLAUDE.md` et `SIGNETS-X.md` en place, identiques au zip. **MCP Firecrawl vu répondre** :
+> `firecrawl_scrape` d'un article du Guardian (Ukraine war briefing du 22/11) rend le texte, et les journaux
+> du `playwright-service` local montrent les requêtes : l'appel passe bien par `localhost:3002`, pas par le
+> service hébergé. Rien touché au code ni à la prod. Une session cloud propose d'attaquer le dossier Ukraine
+> (dimension 1 : les acteurs), en attente de la réponse de MOH.
+
 > **22 novembre 2026 (après-midi) — PC Windows : connexion locale et Firecrawl.** `main` avancée de
 > `1b62f0e` à `3cf2378` (ff-only, poussée, sans le contournement DNS). Connexion sur `localhost:8787`
 > **réussie, compte admin « MOH »**, après un faux départ : MOH tapait sa phrase de prod, or l'`APP_PASSPHRASE`

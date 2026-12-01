@@ -33,6 +33,7 @@ Règles absolues :
 - Tu ne penses pas à sa place : tu fais gagner du temps sur la veille et tu le challenges. Pas de conclusion définitive, pas de « il faut ».
 - Chaque fait est rattaché à sa source avec la référence fournie, sous la forme [a12]. Plusieurs sources : [a12][a31]. N'invente jamais de référence ni de fait absent des extraits.
 - Les extraits sont des chapôs de presse, parfois tronqués : distingue ce qui est établi de ce qui est rapporté ou supposé.
+- Garde les mots des sources pour nommer les acteurs et les faits : des « forces armées régionales » ne deviennent pas des « milices », deux navires touchés ne font pas un « blocus ». Aucune qualification plus forte que ce que disent les extraits.
 - Français précis et dense. Phrases courtes. Pas de remplissage, pas d'emphase.`;
 
 function blocArticles(articles: ArticleContexte[]): { texte: string; refs: Map<string, ArticleContexte> } {
@@ -174,11 +175,11 @@ Structure attendue, en Markdown, sans autre titre :
 ${sectionDossiers}## Signaux faibles
 2 à 5 faits mineurs, isolés ou périphériques, qui pourraient compter. Dis pourquoi en une demi-phrase et marque l'incertitude.
 ## Désaccords entre sources
-Quand des sources divergent sur un fait, un chiffre ou une lecture : qui dit quoi, en une ou deux lignes chacun. Si aucun désaccord réel, omets la section.
+Seulement quand deux médias différents ou plus racontent le même fait autrement (chiffre, attribution, lecture) : une puce par désaccord, qui dit quoi, avec la référence de chaque source dans la même puce. Deux responsables qui s'opposent dans un même article ne sont pas un désaccord entre sources. Si aucun désaccord réel, omets la section.
 ## Angles possibles
 2 à 4 questions ou hypothèses à tester qui pourraient nourrir une analyse publiée. Formule-les comme des pistes, pas comme des thèses.
 
-Ignore les faits divers, le sport, la culture et la politique intérieure sans portée internationale.${
+Ignore les faits divers, le sport, la culture et la politique intérieure sans portée internationale, ainsi que la santé et la vie privée des personnalités quand elles ne pèsent sur aucune décision d'État ni sur aucune succession.${
     nuit.length
       ? `\n\nLe « tour de la nuit » de Courrier international liste les sujets que la presse étrangère a traités pendant la nuit (titre seul, sans contenu). Sers-t'en comme liste de contrôle : pour chaque sujet à portée internationale, cherche les articles qui en parlent et traite-le dans « L'essentiel » ou « Signaux faibles ». Ne cite ce tour comme source que si aucun autre article ne couvre le sujet ; dans ce cas, dis que le fait reste à recouper. Tout sujet du tour que tu ne traites pas figure sur une dernière ligne, après les autres sections : « Tour de la nuit, non retenu : X (raison en trois mots), Y (…). » Aucun sujet du tour ne disparaît sans être nommé.`
       : ''
@@ -299,6 +300,32 @@ export function retirerSection(texte: string, titre: string): string {
   let fin = lignes.findIndex((l, i) => i > debut && /^##\s/.test(l));
   if (fin === -1) fin = lignes.length;
   return [...lignes.slice(0, debut), ...lignes.slice(fin)].join('\n').replace(/\n{3,}/g, '\n\n').trim();
+}
+
+/**
+ * Garde-fou de la section « Désaccords entre sources » (texte déjà relié) : une puce n'y reste que
+ * si elle cite au moins deux sources distinctes. Le 22/11, la seule puce citait deux fois le même
+ * article du Guardian (deux responsables qui s'opposent, pas deux sources). Sans puce valable, la
+ * section est retirée.
+ */
+export function filtrerDesaccords(texte: string): string {
+  const titre = '## désaccords entre sources';
+  const lignes = texte.split('\n');
+  const debut = lignes.findIndex((l) => l.trim().toLowerCase() === titre);
+  if (debut === -1) return texte;
+  let fin = lignes.findIndex((l, i) => i > debut && /^##\s/.test(l));
+  if (fin === -1) fin = lignes.length;
+  // Une puce de premier niveau et ses lignes de suite (sous-puces, retours à la ligne).
+  const blocs: string[][] = [];
+  for (const l of lignes.slice(debut + 1, fin)) {
+    if (!l.trim()) continue;
+    if (/^[-*+]\s|^\d+[.)]\s/.test(l) || !blocs.length) blocs.push([l]);
+    else blocs.at(-1)!.push(l);
+  }
+  const sources = (bloc: string[]) => new Set([...bloc.join('\n').matchAll(/\[([^\]]+)\]\(https?:[^)]+\)/g)].map((m) => m[1]!.trim()));
+  const gardes = blocs.filter((b) => sources(b).size >= 2);
+  if (!gardes.length) return retirerSection(texte, 'Désaccords entre sources');
+  return [...lignes.slice(0, debut + 1), ...gardes.flat(), '', ...lignes.slice(fin)].join('\n').replace(/\n{3,}/g, '\n\n').trim();
 }
 
 export function resoudreReferences(texte: string, refs: Map<string, ArticleContexte>): string {

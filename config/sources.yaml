@@ -33,7 +33,7 @@ sources:
 
   # ── Presse internationale ──────────────────────────────────────────
   - { id: bbc-world, nom: BBC World, url: "https://feeds.bbci.co.uk/news/world/rss.xml", langue: en }
-  - { id: guardian-world, nom: The Guardian – World, url: "https://www.theguardian.com/world/rss", langue: en }
+  - { id: guardian-world, nom: The Guardian – World, url: "https://news.google.com/rss/search?q=site:theguardian.com/world+when:1d&hl=en-GB&gl=GB&ceid=GB:en", site: "https://www.theguardian.com/world", langue: en } # flux direct en HTTP 403 depuis GitHub Actions (23/11/2026)
   - { id: al-jazeera, nom: Al Jazeera, url: "https://www.aljazeera.com/xml/rss/all.xml", langue: en }
   - { id: dw-world, nom: DW – World, url: "https://rss.dw.com/rdf/rss-en-world", langue: en }
   - { id: nyt-world, nom: New York Times – World, url: "https://rss.nytimes.com/services/xml/rss/nyt/World.xml", langue: en, payant: true }
