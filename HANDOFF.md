@@ -351,6 +351,9 @@ Hors du dossier `worker`, les commandes wrangler demandent `--name veille-geopo`
 > anciens que la coupure ; le prompt exige que chaque sujet soit traité ou nommé sur une dernière ligne « Tour
 > de la nuit, non retenu : X (raison) ». Le collecteur journalise le titre du tour. 191 tests verts. Rien à
 > déployer (le collecteur lit `shared/` depuis le dépôt) : **actif au premier briefing après le push**.
+> Poussé (`3b809d6`). Relance à 23 h 23 (heure de Paris, demande de MOH, run 46759133047) : **test nul** — à cette heure, les
+> 600 articles que rend le Worker s'arrêtent à 15 h 27, le tour de 5 h n'y est plus (« Tour de la nuit : absent de la
+> fenêtre »). Le briefing du 01/12 a été remplacé par cette version du soir. Le vrai test est le run de 6 h 20.
 
 > **23 novembre 2026 — migration terminée, Mac nettoyé.** Vérifié par MOH sur le Mac : `~/firecrawl`
 > supprimé, plus aucun conteneur, volume ni image Firecrawl, plus de jeton `veille-geopo.moh-geopo` dans
