@@ -6,7 +6,7 @@
 
 ## Prochaine étape
 
-**Déployer l'allègement D1 du 02/12 (`npm run deployer`) s'il ne l'est pas encore**, puis le lendemain
+**Allègement D1 du 02/12 déployé (Worker `f7bcf3ce`).** Le lendemain,
 vérifier `npx wrangler d1 info veille` (rows_read_24h, ~1,1 M avant) et `wrangler d1 insights veille
 --sort-by reads` : la vue « du moment » doit avoir quitté le haut du classement.
 
@@ -359,7 +359,7 @@ Hors du dossier `worker`, les commandes wrangler demandent `--name veille-geopo`
 > dans la vue du moment (36 000 lignes mesurées) **et** cache dans `meta` (clé `moment:<sha1 des filtres>`,
 > 10 min, vidé par la collecte et par l’enregistrement des sujets) ; purge des sujets orphelins seulement
 > quand des articles sont purgés, ou au passage de 3 h UTC. Tests (198) et typecheck verts. Le 02/12 à 21 h UTC :
-> 1,1 M lignes lues sur 24 h. **Pas encore déployé** (déploiement soumis à l’accord de MOH).
+> 1,1 M lignes lues sur 24 h. Déployé sur accord de MOH (« Oui, déploie ») : Worker `f7bcf3ce`.
 
 
 > **1er décembre 2026 (soir) — « améliore l'app » : les quatre défauts du briefing, le plafond, le Guardian,
