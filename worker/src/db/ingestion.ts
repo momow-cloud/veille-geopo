@@ -2,6 +2,7 @@
 import { dateParis, type BriefingEntrant, type Ingestion, type SujetsEntrant } from '@veille/shared';
 import { depuisListe, jsonListe, maintenantIso } from './outils.ts';
 import { lireNotesRisque } from './risques.ts';
+import { CLE_MOMENT, CLE_MOMENT_FIN } from './articles.ts';
 
 export async function ingerer(db: D1Database, donnees: Ingestion, retentionJours: number): Promise<{ inseres: number }> {
   const maintenant = maintenantIso();
@@ -60,9 +61,11 @@ export async function ingerer(db: D1Database, donnees: Ingestion, retentionJours
     );
   }
 
+  let indicePurge = -1;
   if (donnees.sources.length) {
     // Purge des vieux articles, sauf favoris et articles cités dans une note ou une pièce.
     const limite = new Date(Date.now() - retentionJours * 86_400_000).toISOString();
+    indicePurge = instructions.length;
     instructions.push(
       db
         .prepare(
@@ -72,11 +75,17 @@ export async function ingerer(db: D1Database, donnees: Ingestion, retentionJours
         )
         .bind(limite),
     );
-    instructions.push(db.prepare('DELETE FROM sujets WHERE id NOT IN (SELECT DISTINCT sujet_id FROM articles WHERE sujet_id IS NOT NULL)'));
+    // Vues « du moment » en cache périmées : la collecte vient de changer le fil.
+    instructions.push(db.prepare(`DELETE FROM meta WHERE cle >= '${CLE_MOMENT}' AND cle < '${CLE_MOMENT_FIN}'`));
   }
 
   if (instructions.length === 0) return { inseres: 0 };
   const resultats = await db.batch(instructions);
+  // Sujets orphelins : quand la purge a retiré des articles, sinon une fois par jour (parcourir
+  // tous les sujets à chaque collecte coûtait ~15 000 lignes lues).
+  if (indicePurge >= 0 && ((resultats[indicePurge]?.meta.changes ?? 0) > 0 || new Date().getUTCHours() === 3)) {
+    await db.prepare('DELETE FROM sujets WHERE NOT EXISTS (SELECT 1 FROM articles a WHERE a.sujet_id = sujets.id)').run();
+  }
   const inseres = resultats
     .slice(debutArticles, debutArticles + donnees.articles.length)
     // meta.changes compte aussi les lignes écrites par les déclencheurs FTS : on compte les RETURNING.
@@ -173,7 +182,7 @@ export async function contexteBriefing(db: D1Database, heures: number) {
 /** Articles récents avec leur sujet, pour le regroupement fait par le collecteur. */
 export async function contexteSujets(db: D1Database, heures: number) {
   const depuis = new Date(Date.now() - heures * 3_600_000).toISOString();
-  const [articles, sujets] = await db.batch([
+  const [articles] = await db.batch([
     db
       .prepare(
         `SELECT a.id, a.source_id AS sourceId, COALESCE(s.nom, a.source_id) AS source, COALESCE(s.type, 'media') AS sourceType,
@@ -183,8 +192,13 @@ export async function contexteSujets(db: D1Database, heures: number) {
          WHERE a.publie_le >= ? ORDER BY a.publie_le`,
       )
       .bind(depuis),
-    db.prepare('SELECT id, titre FROM sujets WHERE id IN (SELECT DISTINCT sujet_id FROM articles WHERE publie_le >= ? AND sujet_id IS NOT NULL)').bind(depuis),
   ]);
+  // Les titres des sujets se cherchent par leurs identifiants : la sous-requête sur articles
+  // parcourait tout l'index des sujets (~15 000 lignes lues par appel).
+  const ids = [...new Set((articles?.results ?? []).map((a) => (a as { sujetId: string | null }).sujetId).filter(Boolean))];
+  const sujets = ids.length
+    ? await db.prepare('SELECT id, titre FROM sujets WHERE id IN (SELECT value FROM json_each(?))').bind(JSON.stringify(ids)).all()
+    : { results: [] };
   return {
     articles: (articles?.results ?? []) as {
       id: string;
@@ -236,6 +250,9 @@ export async function enregistrerSujets(db: D1Database, d: SujetsEntrant): Promi
   for (const a of d.apports) {
     instructions.push(db.prepare('UPDATE articles SET apport = ?, apport_le = ? WHERE id = ?').bind(a.apport, maintenant, a.articleId));
   }
-  if (instructions.length) await db.batch(instructions);
-  return { ecritures: instructions.length };
+  if (instructions.length) {
+    instructions.push(db.prepare(`DELETE FROM meta WHERE cle >= '${CLE_MOMENT}' AND cle < '${CLE_MOMENT_FIN}'`));
+    await db.batch(instructions);
+  }
+  return { ecritures: instructions.length - (instructions.length ? 1 : 0) };
 }

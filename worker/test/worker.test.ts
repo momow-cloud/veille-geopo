@@ -754,6 +754,12 @@ describe('sujets', () => {
     // Les filtres s'appliquent aux articles récents du sujet.
     expect((await api('/articles?vue=moment&regions=afrique')).corps.articles).toHaveLength(1);
     expect((await api('/articles?vue=moment&regions=europe')).corps.articles).toHaveLength(0);
+    // Chaque combinaison de filtres est mise en cache ; la collecte suivante vide ce cache.
+    const enCache = () => env.DB.prepare("SELECT COUNT(*) AS n FROM meta WHERE cle LIKE 'moment:%'").first('n');
+    expect(await enCache()).toBe(3);
+    expect((await api('/articles?vue=moment')).corps).toEqual(moment);
+    await ingerer({ sources: (await jeuDeDonnees()).sources, sante: [], articles: [] });
+    expect(await enCache()).toBe(0);
 
     // Sujets liés : les disparus et soi-même sont écartés.
     const detail = (await api(`/sujets/${ancien.id}`)).corps;

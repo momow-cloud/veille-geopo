@@ -6,6 +6,10 @@
 
 ## Prochaine étape
 
+**Déployer l'allègement D1 du 02/12 (`npm run deployer`) s'il ne l'est pas encore**, puis le lendemain
+vérifier `npx wrangler d1 info veille` (rows_read_24h, ~1,1 M avant) et `wrangler d1 insights veille
+--sort-by reads` : la vue « du moment » doit avoir quitté le haut du classement.
+
 **Juger le premier briefing après le correctif du tour de la nuit (01/12)** : chaque sujet de « Pendant que vous
 dormiez » est-il traité ou nommé sur la ligne « Tour de la nuit, non retenu » ? Les articles repêchés sont-ils
 bien sur le sujet (racines larges : « France », « Chine ») ? Le journal du run donne le titre du tour.
@@ -346,6 +350,18 @@ Hors du dossier `worker`, les commandes wrangler demandent `--name veille-geopo`
 
 ## Journal
 
+> **2 décembre 2026 — alerte Cloudflare : D1 à 76 % du quota de lignes lues (5 M/jour), atteinte le 01/12
+> au soir (journée de relances et d’essais).** `wrangler d1 insights veille --sort-by reads` donne les coupables
+> (à refaire au prochain avertissement). Sur 7 jours : titres des sujets du regroupement 1,8 M (14 000 lignes par
+> appel : la sous-requête sur `articles` parcourait tout l’index `articles_par_sujet`), vue « du moment »
+> 43 000 lignes **par affichage** (même cause, plus les stats de chaque sujet), purge des sujets orphelins
+> 15 500 par collecte. Corrigé : titres des sujets cherchés par leurs identifiants (`json_each`) ; `+a.sujet_id`
+> dans la vue du moment (36 000 lignes mesurées) **et** cache dans `meta` (clé `moment:<sha1 des filtres>`,
+> 10 min, vidé par la collecte et par l’enregistrement des sujets) ; purge des sujets orphelins seulement
+> quand des articles sont purgés, ou au passage de 3 h UTC. Tests (198) et typecheck verts. Le 02/12 à 21 h UTC :
+> 1,1 M lignes lues sur 24 h. **Pas encore déployé** (déploiement soumis à l’accord de MOH).
+
+
 > **1er décembre 2026 (soir) — « améliore l'app » : les quatre défauts du briefing, le plafond, le Guardian,
 > le délai Gemini (accord de MOH : « améliore tout ce qu'il y a d'améliorable »).** `shared/src/prompts.ts` :
 > le profil du lecteur exige de garder les mots des sources (pas de « milices » pour des forces armées, pas
@@ -396,20 +412,6 @@ Hors du dossier `worker`, les commandes wrangler demandent `--name veille-geopo`
 > Poussé (`3b809d6`). Relance à 23 h 23 (heure de Paris, demande de MOH, run 46759133047) : **test nul** — à cette heure, les
 > 600 articles que rend le Worker s'arrêtent à 15 h 27, le tour de 5 h n'y est plus (« Tour de la nuit : absent de la
 > fenêtre »). Le briefing du 01/12 a été remplacé par cette version du soir. Le vrai test est le run de 6 h 20.
-
-> **23 novembre 2026 — migration terminée, Mac nettoyé.** Vérifié par MOH sur le Mac : `~/firecrawl`
-> supprimé, plus aucun conteneur, volume ni image Firecrawl, plus de jeton `veille-geopo.moh-geopo` dans
-> `~/.claude.json` ni dans la config de Claude Desktop. **VM Colima `default` gardée** : elle sert à Vitrine
-> (images `node:26-slim`, `vitrine-service:essai`) ; `colima stop` pour libérer 5 Gio, rien d'autre.
-> Non vérifié : la disparition du dossier du dépôt sur le Mac et `wrangler logout`. Sur le PC : `wrangler
-> whoami` OK depuis `agent géopo\worker` (4.162.0, OAuth, Workers et D1 en écriture), le PC déploie seul.
-> **Piège rencontré** : `Desktop\transfert-veille\projet` est la copie du zip, **pas un dépôt git** et sans
-> `node_modules` (npx y propose de télécharger wrangler : répondre `n`). Le vrai clone est
-> `C:\Users\ouakl\agent géopo`. `transfert-veille` garde des secrets en clair (copie de `.dev.vars`,
-> `firecrawl.env`) : à supprimer ou ranger hors du Bureau, sur accord de MOH. **Autre projet à ne pas
-> confondre** : `Desktop\veille éco` = `momow-cloud/veille-ecofi`, avec 1 commit non poussé et une fonction
-> « séries / indicateurs » non commitée (13 fichiers modifiés, 5 nouveaux) qui n'existe que sur ce PC : à
-> commiter et pousser dans une session de ce projet-là. Rien touché au code ni à la prod.
 
 ## Décisions (et pourquoi)
 

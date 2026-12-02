@@ -380,12 +380,38 @@ async function sujetsLies(db: D1Database, ids: string[]): Promise<SujetLie[]> {
  * actives sur 72 h d'abord.
  */
 export async function listerMoment(db: D1Database, f: FiltresArticles, limite = 60): Promise<PageArticles> {
+  // Le calcul lit ~35 000 lignes : on le garde en cache (table meta) quelques minutes. La collecte
+  // et le regroupement en sujets vident ce cache. Le compte ne compte que pour un dossier.
+  const { compte, ...reste } = f;
+  const empreinte = JSON.stringify({ ...reste, compte: f.dossier ? compte : undefined, limite });
+  const hache = await crypto.subtle.digest('SHA-1', new TextEncoder().encode(empreinte));
+  const cle = CLE_MOMENT + [...new Uint8Array(hache)].map((o) => o.toString(16).padStart(2, '0')).join('');
+  const enCache = await db.prepare('SELECT valeur FROM meta WHERE cle = ?').bind(cle).first<string>('valeur');
+  if (enCache) {
+    const { le, page } = JSON.parse(enCache) as { le: number; page: PageArticles };
+    if (Date.now() - le < DUREE_CACHE_MOMENT) return page;
+  }
+  const page = await calculerMoment(db, f, limite);
+  await db
+    .prepare('INSERT INTO meta (cle, valeur) VALUES (?1, ?2) ON CONFLICT (cle) DO UPDATE SET valeur = ?2')
+    .bind(cle, JSON.stringify({ le: Date.now(), page }))
+    .run();
+  return page;
+}
+
+export const CLE_MOMENT = 'moment:';
+/** Borne haute des clés du cache (« ; » suit « : ») : la plage reste sur l'index de la clé primaire. */
+export const CLE_MOMENT_FIN = 'moment;';
+const DUREE_CACHE_MOMENT = 10 * 60_000;
+
+async function calculerMoment(db: D1Database, f: FiltresArticles, limite: number): Promise<PageArticles> {
   const filtres = await conditionsFiltres(db, {
     ...f,
     depuis: ilYa(JOURS_MOMENT * 24),
   });
   if (!filtres) return { articles: [], suivant: null };
-  const where = ['a.sujet_id IS NOT NULL', ...filtres.conditions].join(' AND ');
+  // « + » : l'index par sujet ferait parcourir tous les articles groupés ; la date suffit.
+  const where = ['+a.sujet_id IS NOT NULL', ...filtres.conditions].join(' AND ');
   const { results } = await db
     .prepare(
       `WITH candidats AS (SELECT DISTINCT a.sujet_id AS id FROM articles a WHERE ${where}),

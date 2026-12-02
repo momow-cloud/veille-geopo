@@ -1,5 +1,19 @@
 # HANDOFF — archive du journal
 
+> **23 novembre 2026 — migration terminée, Mac nettoyé.** Vérifié par MOH sur le Mac : `~/firecrawl`
+> supprimé, plus aucun conteneur, volume ni image Firecrawl, plus de jeton `veille-geopo.moh-geopo` dans
+> `~/.claude.json` ni dans la config de Claude Desktop. **VM Colima `default` gardée** : elle sert à Vitrine
+> (images `node:26-slim`, `vitrine-service:essai`) ; `colima stop` pour libérer 5 Gio, rien d'autre.
+> Non vérifié : la disparition du dossier du dépôt sur le Mac et `wrangler logout`. Sur le PC : `wrangler
+> whoami` OK depuis `agent géopo\worker` (4.162.0, OAuth, Workers et D1 en écriture), le PC déploie seul.
+> **Piège rencontré** : `Desktop\transfert-veille\projet` est la copie du zip, **pas un dépôt git** et sans
+> `node_modules` (npx y propose de télécharger wrangler : répondre `n`). Le vrai clone est
+> `C:\Users\ouakl\agent géopo`. `transfert-veille` garde des secrets en clair (copie de `.dev.vars`,
+> `firecrawl.env`) : à supprimer ou ranger hors du Bureau, sur accord de MOH. **Autre projet à ne pas
+> confondre** : `Desktop\veille éco` = `momow-cloud/veille-ecofi`, avec 1 commit non poussé et une fonction
+> « séries / indicateurs » non commitée (13 fichiers modifiés, 5 nouveaux) qui n'existe que sur ce PC : à
+> commiter et pousser dans une session de ce projet-là. Rien touché au code ni à la prod.
+
 > **22 novembre 2026 (soir) — PC Windows : installation vérifiée, Firecrawl répond en MCP.** Bilan point
 > par point à la demande de MOH : Node 24.16, npm 11.13, git 2.55, `gh` sur momow-cloud ; `main` = `origin/main`
 > (`2d1fec9`), seul `fiches-bpifrance.html` non suivi (prévu) ; `worker/.dev.vars` avec ses 4 clés ;
