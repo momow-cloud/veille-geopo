@@ -6,7 +6,7 @@
 
 ## Prochaine étape
 
-**Briefing par mail (05/12, nuit) : déployé (Worker `20e2e45b`, accord de MOH « fais tout seul »), inactif tant que les deux secrets Gmail manquent ; envoi par le Gmail de MOH** (Brevo abandonné :
+**Briefing par mail (05/12, nuit) : déployé (Worker `20e2e45b`, accord de MOH « fais tout seul »), secrets GMAIL_ADRESSE et GMAIL_MOT_DE_PASSE posés par MOH (vérifié par wrangler secret list) ; envoi par le Gmail de MOH** (Brevo abandonné :
 inscription trop lourde, décision de MOH). À MOH : validation en deux étapes Google, mot de passe d'application
 (myaccount.google.com/apppasswords), `npx wrangler secret put GMAIL_ADRESSE` et `GMAIL_MOT_DE_PASSE` depuis `worker/`
 (README §3.7) (pas besoin de redéployer : migration 0016 en prod, tables vérifiées ; `/api/abonnement` 401 sans session, lien de confirmation inconnu 404). Ensuite : s'abonner soi-même depuis la page Briefing, confirmer, et
