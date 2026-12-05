@@ -6,8 +6,8 @@
 
 ## Prochaine étape
 
-**« Le fond » d'office (05/12) : à déployer** (`npm run deployer`, accord de MOH) **et pousser** (collecteur). Ensuite, dans le
-journal d'une collecte : « Fond de f-… écrit (N dossier(s) encore à faire) » ; les 11 grands dossiers en un jour environ.
+**« Le fond » d'office (05/12) : déployé et poussé** (Worker `5696aade`, accord de MOH). À vérifier dès la collecte de 17 h 17 (Paris), dans le
+journal du pas « npm run jalons » : « Fond de f-… écrit (N dossier(s) encore à faire) » ; les 11 grands dossiers en un jour environ.
 
 **Allègement D1 du 02/12 vérifié le 05/12** : `veille` lit 0,3 M lignes sur 24 h (1,1 M avant). Le quota
 de 5 M/jour est **commun au compte Cloudflare** : la nouvelle alerte (77 %, journée du 03/12) vient de
@@ -363,7 +363,7 @@ Hors du dossier `worker`, les commandes wrangler demandent `--name veille-geopo`
 > sans fond, puis ceux au fond de plus de 30 jours (`fondsAFaire`, `db/jalons.ts`) ; dossier sans article sauté, Gemini
 > en panne arrête. Le collecteur l'appelle à chaque passage (étape 4 de `npm run jalons`, `--seulement=fond`) ; le
 > workflow manuel « Chronologies » en fait 12 d'un coup. Assertions ajoutées au test du grand dossier (198 tests verts),
-> typecheck OK. **Pas encore déployé ni poussé** : il faut le Worker (route) et le push (collecteur). La partie
+> typecheck OK. **Déployé (Worker `5696aade`, accord de MOH) et poussé** : `POST /api/ingest/fond` 401 sans jeton, bundle servi avec « s’écrit d’office ». La partie
 > « Risque pays » reste au dépôt manuel de PDF Bpifrance (règle de CLAUDE.md : jamais d'import automatique) ; à rediscuter
 > si MOH veut aussi l'automatiser.
 
