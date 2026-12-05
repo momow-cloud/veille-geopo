@@ -403,7 +403,7 @@ export function GrandDossier({ id, onglet }: { id: string; onglet?: string | und
             ) : page.chargement ? (
               <Squelettes nombre={1} />
             ) : !droits.ecrire ? (
-              <p className="text-[0.9rem] text-encre-3">Pas encore de fiche de fond sur ce dossier.</p>
+              <p className="text-[0.9rem] text-encre-3">Pas encore de fiche de fond : elle s’écrit d’office, un grand dossier à chaque collecte.</p>
             ) : (
               <button
                 onClick={faireLeFond}

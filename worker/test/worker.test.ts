@@ -967,6 +967,24 @@ describe('chronologie des grands dossiers et précédents', () => {
     expect((await api('/fronts/f-soudan/fond', json('POST', {}))).statut).toBe(409);
     expect((await api('/fronts/f-nimporte/fond', json('POST', {}))).statut).toBe(404);
 
+    // Fait d'office par le collecteur : un fond frais n'est pas refait, un fond de plus d'un mois l'est ;
+    // les dossiers sans article sont sautés.
+    const fondAuto = async () => {
+      const r = await requete('/api/ingest/fond', json('POST', {}, { authorization: `Bearer ${JETON_INGEST}` }));
+      return { statut: r.status, corps: (await r.json()) as any };
+    };
+    expect((await requete('/api/ingest/fond', json('POST', {}))).status).toBe(401);
+    const appelsAvant = espion.mock.calls.length;
+    let auto = await fondAuto();
+    expect(auto.corps).toMatchObject({ front: null, fait: false });
+    expect(auto.corps.sautes).toContain('f-soudan');
+    expect(auto.corps.sautes).not.toContain('f-ukraine');
+    expect(espion.mock.calls.length).toBe(appelsAvant);
+    await env.DB.prepare("UPDATE fonds SET cree_le = '2020-01-01T00:00:00.000Z' WHERE front = 'f-ukraine'").run();
+    auto = await fondAuto();
+    expect(auto).toMatchObject({ statut: 200, corps: { front: 'f-ukraine', fait: true } });
+    expect(await env.DB.prepare("SELECT cree_le FROM fonds WHERE front = 'f-ukraine'").first('cree_le')).not.toBe('2020-01-01T00:00:00.000Z');
+
     const mcp = await requete('/mcp', json('POST', { jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'lire_grand_dossier', arguments: { id: 'f-ukraine' } } }, { authorization: `Bearer ${JETON_MCP}`, accept: 'application/json, text/event-stream' }));
     const lu = ((await mcp.json()) as any).result.structuredContent;
     expect(lu).toMatchObject({ libelle: 'Guerre en Ukraine', fond: { contenu: expect.stringContaining('Budapest') }, essentiel: { contenu: expect.stringContaining('Pourparlers') } });

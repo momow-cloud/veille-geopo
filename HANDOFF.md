@@ -354,6 +354,16 @@ Hors du dossier `worker`, les commandes wrangler demandent `--name veille-geopo`
 
 ## Journal
 
+> **5 décembre 2026 — « Le fond » des grands dossiers s'écrit d'office.** Demande de MOH (onglet « Fond & risque »
+> de Gaza vide, bouton « Construire le fond »). Génération sortie de la route dans `construireFond` (`worker/src/routes/app.ts`),
+> appelée par le bouton et par la nouvelle route `POST /api/ingest/fond` (jeton) : un dossier par appel, d'abord ceux
+> sans fond, puis ceux au fond de plus de 30 jours (`fondsAFaire`, `db/jalons.ts`) ; dossier sans article sauté, Gemini
+> en panne arrête. Le collecteur l'appelle à chaque passage (étape 4 de `npm run jalons`, `--seulement=fond`) ; le
+> workflow manuel « Chronologies » en fait 12 d'un coup. Assertions ajoutées au test du grand dossier (198 tests verts),
+> typecheck OK. **Pas encore déployé ni poussé** : il faut le Worker (route) et le push (collecteur). La partie
+> « Risque pays » reste au dépôt manuel de PDF Bpifrance (règle de CLAUDE.md : jamais d'import automatique) ; à rediscuter
+> si MOH veut aussi l'automatiser.
+
 > **2 décembre 2026 — alerte Cloudflare : D1 à 76 % du quota de lignes lues (5 M/jour), atteinte le 01/12
 > au soir (journée de relances et d’essais).** `wrangler d1 insights veille --sort-by reads` donne les coupables
 > (à refaire au prochain avertissement). Sur 7 jours : titres des sujets du regroupement 1,8 M (14 000 lignes par
@@ -401,21 +411,6 @@ Hors du dossier `worker`, les commandes wrangler demandent `--name veille-geopo`
 > sa croix d'effacement (232 px de contenu, 227 de texte). Laissé tel quel (écrans de 320 px rares).
 > le briefing du 01/12 a été **regénéré à 22 h 25 UTC** (350 articles, `gemini-3.6-flash`, sans ligne
 > « Tour de la nuit, non retenu ») : origine non élucidée.
-
-> **1er décembre 2026 — le tour de la nuit de Courrier international mal pris en compte (signalé par MOH).**
-> Diagnostic sur le briefing du 01/12 (run 46582178175) : l'article « Pendant que vous dormiez » (04 h 00 UTC)
-> était bien dans le prompt, mais **titre seul** (le flux RSS ne donne qu'un chapô générique, parfois vide).
-> Sur ses quatre sujets, un seul traité (houthistes). Macron (ingérence de Trump, Le Monde 00 h 14) était dans
-> la fenêtre et a été ignoré ; **Philippines (procès Duterte à la CPI) était tombé sous le plafond de 350**
-> (coupure à 18 h 06 la veille, 250 articles écartés) ; Émilie König : aucun article dans la base. Correctif
-> (`shared/src/prompts.ts`, `collector/src/briefing.ts`) : `choisirArticlesBriefing` garde, en plus du tour,
-> jusqu'à 6 articles par sujet du tour (racines des noms propres : « Philippines » → `philip`), même plus
-> anciens que la coupure ; le prompt exige que chaque sujet soit traité ou nommé sur une dernière ligne « Tour
-> de la nuit, non retenu : X (raison) ». Le collecteur journalise le titre du tour. 191 tests verts. Rien à
-> déployer (le collecteur lit `shared/` depuis le dépôt) : **actif au premier briefing après le push**.
-> Poussé (`3b809d6`). Relance à 23 h 23 (heure de Paris, demande de MOH, run 46759133047) : **test nul** — à cette heure, les
-> 600 articles que rend le Worker s'arrêtent à 15 h 27, le tour de 5 h n'y est plus (« Tour de la nuit : absent de la
-> fenêtre »). Le briefing du 01/12 a été remplacé par cette version du soir. Le vrai test est le run de 6 h 20.
 
 ## Décisions (et pourquoi)
 

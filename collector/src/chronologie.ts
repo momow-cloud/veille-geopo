@@ -4,14 +4,16 @@
  *  2. l'historique : pour les grands dossiers qui n'en ont pas encore, Gemini propose de mémoire
  *     les jalons antérieurs (marqués « à vérifier »), HISTOIRES_PAR_PASSAGE dossiers à chaque fois ;
  *  3. le rattrapage : entre la fin de la mémoire de Gemini et le début de la veille, les jalons
- *     tirés des titres de presse de chaque mois (`rattrapage.ts`), un dossier par passage.
- * Les étapes 2 et 3 ne démarrent pas après BUDGET_MS ; le script s'arrête net à ARRET_MS
+ *     tirés des titres de presse de chaque mois (`rattrapage.ts`), un dossier par passage ;
+ *  4. « Le fond » (acteurs, enjeux, N.B. historiques) : le Worker l'écrit pour un dossier qui n'en a
+ *     pas, ou dont le fond a plus d'un mois, un par passage.
+ * Les étapes 2 à 4 ne démarrent pas après BUDGET_MS ; le script s'arrête net à ARRET_MS
  * (le job Actions est coupé à 10 min, collecte comprise).
  *
  *   npm run jalons                (VEILLE_API_URL, VEILLE_INGEST_TOKEN, GEMINI_API_KEY)
  *   npm run jalons -- --a-sec     → affiche les jalons proposés sans rien enregistrer
  *   npm run jalons -- --forcer    → passe même si le dernier passage date de moins de 11 h
- *   npm run jalons -- --seulement=rattrapage   (ou jour, histoire) → une seule étape
+ *   npm run jalons -- --seulement=rattrapage   (ou jour, histoire, fond) → une seule étape
  */
 import {
   appelerGemini,
@@ -27,7 +29,7 @@ import {
   type OptionsGemini,
 } from '@veille/shared';
 import { FRONTS } from '@veille/shared/catalogue';
-import { configDepuisEnv, secoursParWorker, envoyerHistoire, envoyerJalons, envoyerRattrapage, lireContexteJalons, lireContexteSujets } from './api.ts';
+import { configDepuisEnv, construireFondSuivant, secoursParWorker, envoyerHistoire, envoyerJalons, envoyerRattrapage, lireContexteJalons, lireContexteSujets } from './api.ts';
 import { releverTitres } from './rattrapage.ts';
 import { debutFenetre, HEURES_MAX, HISTOIRES_PAR_PASSAGE, planifierJalons, raisonDeSauterJalons } from './jalons.ts';
 
@@ -160,7 +162,25 @@ async function rattrapage(): Promise<void> {
   }
 }
 
+// 4. « Le fond » d'un grand dossier (l'appel à Gemini se fait dans le Worker).
+async function fond(): Promise<void> {
+  if (aSec) return;
+  if (tempsEcoule()) {
+    console.log('Fond : temps écoulé, au passage suivant.');
+    return;
+  }
+  try {
+    const r = await construireFondSuivant(config!);
+    if (r.sautes.length) console.log(`Fond : sans article, sautés : ${r.sautes.join(', ')}.`);
+    if (r.fait) console.log(`Fond de ${r.front} écrit (${r.reste} dossier(s) encore à faire).`);
+    else if (r.front === null && !r.reste) console.log('Fond : tous les grands dossiers sont à jour.');
+  } catch (e) {
+    console.warn(`Fond reporté : ${(e as Error).message}`);
+  }
+}
+
 const etape = process.argv.find((a) => a.startsWith('--seulement='))?.slice('--seulement='.length);
 if (!etape || etape === 'jour') await passageDuJour();
 if (!etape || etape === 'histoire') await historiques();
 if (!etape || etape === 'rattrapage') await rattrapage();
+if (!etape || etape === 'fond') await fond();

@@ -59,7 +59,7 @@ import * as hebdo from '../db/hebdo.ts';
 import * as avis from '../db/avis.ts';
 import * as risques from '../db/risques.ts';
 import { enregistrerTraductions, preparerTraductions } from '../db/traductions.ts';
-import type { Compte, Contexte } from '../env.ts';
+import type { Compte, Contexte, Env } from '../env.ts';
 
 export const app = new Hono<Contexte>();
 
@@ -422,10 +422,22 @@ app.post('/fronts/:id/essentiel', async (c) => {
 // « Le fond » : acteurs, enjeux, N.B. historiques. Analyses de fond sur un an (revues et think
 // tanks d'abord), actualité du mois, chronologie ; l'histoire vient de la mémoire de Gemini, marquée.
 app.post('/fronts/:id/fond', async (c) => {
-  const front = frontParId(c.req.param('id'));
-  if (!front?.mots) return c.json({ erreur: 'grand dossier inconnu' }, 404);
-  if (!c.env.GEMINI_API_KEY) return c.json({ erreur: 'GEMINI_API_KEY n’est pas configurée sur le Worker.' }, 503);
-  const db = c.env.DB;
+  const r = await construireFond(c.env, c.req.param('id'));
+  return 'fond' in r ? c.json({ fond: r.fond }) : c.json({ erreur: r.erreur }, r.statut);
+});
+
+/**
+ * Écrit « Le fond » d'un grand dossier et l'enregistre. Appelé au clic (« Construire le fond ») et
+ * par le collecteur, qui fait d'office les dossiers sans fond ou au fond trop ancien.
+ */
+export async function construireFond(
+  env: Env,
+  id: string,
+): Promise<{ fond: jalons.Essentiel } | { erreur: string; statut: 404 | 409 | 502 | 503 }> {
+  const front = frontParId(id);
+  if (!front?.mots) return { erreur: 'grand dossier inconnu', statut: 404 };
+  if (!env.GEMINI_API_KEY) return { erreur: 'GEMINI_API_KEY n’est pas configurée sur le Worker.', statut: 503 };
+  const db = env.DB;
   const mots = [front.mots];
   const [analyses, recents, [chrono]] = await Promise.all([
     listerArticles(db, {
@@ -448,7 +460,7 @@ app.post('/fronts/:id/fond', async (c) => {
     .sort((a, b) => (b.sujet?.nbSources ?? 1) - (a.sujet?.nbSources ?? 1))
     .slice(0, 25)
     .map((a) => ({ ...versContexte(a), titre: a.sujet?.titre ?? a.titre }));
-  if (analyses.articles.length + affaires.length === 0) return c.json({ erreur: 'Aucun article sur ce dossier : rien sur quoi s’appuyer.' }, 409);
+  if (analyses.articles.length + affaires.length === 0) return { erreur: 'Aucun article sur ce dossier : rien sur quoi s’appuyer.', statut: 409 };
   const prompt = promptFond({
     front,
     analyses: analyses.articles.map(versContexte),
@@ -458,21 +470,20 @@ app.post('/fronts/:id/fond', async (c) => {
   });
   try {
     const { texte, modele } = await appelerGemini({
-      cle: c.env.GEMINI_API_KEY,
-      modeles: lireModeles(c.env.GEMINI_MODELS),
-      secours: secoursIa(c.env),
+      cle: env.GEMINI_API_KEY,
+      modeles: lireModeles(env.GEMINI_MODELS),
+      secours: secoursIa(env),
       systeme: prompt.systeme,
       message: prompt.message,
       temperature: 0.3,
       maxSortie: 8192,
     });
     const fond = await jalons.enregistrerFond(db, front.id, resoudreReferences(texte, prompt.refs), modele, analyses.articles.length + affaires.length);
-    return c.json({ fond });
+    return { fond };
   } catch (e) {
-    const message = e instanceof ErreurGemini ? e.message : 'Erreur inattendue pendant l’appel à Gemini.';
-    return c.json({ erreur: message }, 502);
+    return { erreur: e instanceof ErreurGemini ? e.message : 'Erreur inattendue pendant l’appel à Gemini.', statut: 502 };
   }
-});
+}
 
 // ── Lecture de la semaine ─────────────────────────────────────────────
 // Sept derniers jours glissants, rangés sous le lundi de la semaine en cours (heure de Paris).

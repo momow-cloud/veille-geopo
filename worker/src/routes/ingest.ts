@@ -4,7 +4,8 @@ import { briefingEntrantSchema, histoireEntranteSchema, ingestionSchema, jalonsE
 import { FRONTS } from '@veille/shared/catalogue';
 import { exigerJetonIngestion } from '../auth.ts';
 import { contexteBriefing, contexteSujets, enregistrerBriefing, enregistrerSujets, ingerer } from '../db/ingestion.ts';
-import { contexteJalons, enregistrerHistoire, enregistrerJalons, enregistrerRattrapage } from '../db/jalons.ts';
+import { contexteJalons, enregistrerHistoire, enregistrerJalons, enregistrerRattrapage, fondsAFaire } from '../db/jalons.ts';
+import { construireFond } from './app.ts';
 import type { Contexte } from '../env.ts';
 import { demanderSecours } from '../secours.ts';
 import { z } from 'zod';
@@ -66,6 +67,23 @@ ingest.post('/jalons/rattrapage', async (c) => {
   if (!r.success) return c.json({ erreur: 'données invalides', details: r.error.issues.slice(0, 10) }, 400);
   if (!FRONTS.some((f) => f.id === r.data.front)) return c.json({ erreur: 'grand dossier inconnu' }, 404);
   return c.json(await enregistrerRattrapage(c.env.DB, r.data.front, r.data.jalons));
+});
+
+// « Le fond » des grands dossiers, fait d'office : un dossier par appel (le collecteur appelle à
+// chaque passage), d'abord ceux qui n'en ont pas, puis ceux dont le fond a plus d'un mois. Un dossier
+// sans aucun article est sauté (le suivant est tenté) ; Gemini indisponible arrête le passage.
+const JOURS_FRAICHEUR_FOND = 30;
+
+ingest.post('/fond', async (c) => {
+  const aFaire = await fondsAFaire(c.env.DB, FRONTS.filter((f) => f.mots).map((f) => f.id), JOURS_FRAICHEUR_FOND);
+  const sautes: string[] = [];
+  for (const front of aFaire) {
+    const r = await construireFond(c.env, front);
+    if ('fond' in r) return c.json({ front, fait: true, reste: aFaire.length - 1 - sautes.length, sautes });
+    if (r.statut !== 409) return c.json({ front, fait: false, erreur: r.erreur, reste: aFaire.length, sautes }, r.statut);
+    sautes.push(front);
+  }
+  return c.json({ front: null, fait: false, reste: aFaire.length, sautes });
 });
 
 // Secours de Gemini pour le collecteur : Workers AI, par la liaison du Worker (aucun secret en plus).

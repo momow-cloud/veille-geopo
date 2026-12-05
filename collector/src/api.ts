@@ -176,6 +176,19 @@ export function envoyerRattrapage(config: ConfigApi, d: RattrapageEntrant): Prom
   });
 }
 
+/** « Le fond » d'un grand dossier, écrit par le Worker (Gemini) : celui qui en a le plus besoin. */
+export interface ResultatFond {
+  front: string | null;
+  fait: boolean;
+  reste: number;
+  sautes: string[];
+  erreur?: string;
+}
+
+export function construireFondSuivant(config: ConfigApi): Promise<ResultatFond> {
+  return appeler(config, '/api/ingest/fond', { method: 'POST' });
+}
+
 /** Secours de Gemini (Workers AI) par le Worker : le collecteur n'a pas besoin d'autre secret. */
 export function secoursParWorker(config: ConfigApi): Secours {
   return (d) =>

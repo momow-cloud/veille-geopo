@@ -1,5 +1,20 @@
 # HANDOFF — archive du journal
 
+> **1er décembre 2026 — le tour de la nuit de Courrier international mal pris en compte (signalé par MOH).**
+> Diagnostic sur le briefing du 01/12 (run 46582178175) : l'article « Pendant que vous dormiez » (04 h 00 UTC)
+> était bien dans le prompt, mais **titre seul** (le flux RSS ne donne qu'un chapô générique, parfois vide).
+> Sur ses quatre sujets, un seul traité (houthistes). Macron (ingérence de Trump, Le Monde 00 h 14) était dans
+> la fenêtre et a été ignoré ; **Philippines (procès Duterte à la CPI) était tombé sous le plafond de 350**
+> (coupure à 18 h 06 la veille, 250 articles écartés) ; Émilie König : aucun article dans la base. Correctif
+> (`shared/src/prompts.ts`, `collector/src/briefing.ts`) : `choisirArticlesBriefing` garde, en plus du tour,
+> jusqu'à 6 articles par sujet du tour (racines des noms propres : « Philippines » → `philip`), même plus
+> anciens que la coupure ; le prompt exige que chaque sujet soit traité ou nommé sur une dernière ligne « Tour
+> de la nuit, non retenu : X (raison) ». Le collecteur journalise le titre du tour. 191 tests verts. Rien à
+> déployer (le collecteur lit `shared/` depuis le dépôt) : **actif au premier briefing après le push**.
+> Poussé (`3b809d6`). Relance à 23 h 23 (heure de Paris, demande de MOH, run 46759133047) : **test nul** — à cette heure, les
+> 600 articles que rend le Worker s'arrêtent à 15 h 27, le tour de 5 h n'y est plus (« Tour de la nuit : absent de la
+> fenêtre »). Le briefing du 01/12 a été remplacé par cette version du soir. Le vrai test est le run de 6 h 20.
+
 > **23 novembre 2026 — migration terminée, Mac nettoyé.** Vérifié par MOH sur le Mac : `~/firecrawl`
 > supprimé, plus aucun conteneur, volume ni image Firecrawl, plus de jeton `veille-geopo.moh-geopo` dans
 > `~/.claude.json` ni dans la config de Claude Desktop. **VM Colima `default` gardée** : elle sert à Vitrine
