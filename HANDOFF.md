@@ -6,10 +6,10 @@
 
 ## Prochaine étape
 
-**Briefing par mail (05/12, nuit) : construit, testé, pas déployé ; envoi par le Gmail de MOH** (Brevo abandonné :
+**Briefing par mail (05/12, nuit) : déployé (Worker `20e2e45b`, accord de MOH « fais tout seul »), inactif tant que les deux secrets Gmail manquent ; envoi par le Gmail de MOH** (Brevo abandonné :
 inscription trop lourde, décision de MOH). À MOH : validation en deux étapes Google, mot de passe d'application
 (myaccount.google.com/apppasswords), `npx wrangler secret put GMAIL_ADRESSE` et `GMAIL_MOT_DE_PASSE` depuis `worker/`
-(README §3.7), puis `npm run deployer` (migration 0016). Ensuite : s'abonner soi-même depuis la page Briefing, confirmer, et
+(README §3.7) (pas besoin de redéployer : migration 0016 en prod, tables vérifiées ; `/api/abonnement` 401 sans session, lien de confirmation inconnu 404). Ensuite : s'abonner soi-même depuis la page Briefing, confirmer, et
 vérifier le lendemain vers 6 h 30 l'arrivée du mail. **Jamais testé contre le vrai smtp.gmail.com** : premier vrai essai = le mail
 de confirmation.
 
@@ -387,7 +387,8 @@ Hors du dossier `worker`, les commandes wrangler demandent `--name veille-geopo`
 > **Puis, Brevo jugé trop lourd par MOH à l'inscription : envoi par Gmail SMTP** (`smtp.gmail.com:465`, bibliothèque
 > `worker-mailer` 1.3.1, MIT, sockets TCP du Worker). Secrets `GMAIL_ADRESSE`, `GMAIL_MOT_DE_PASSE` (mot de passe d'application) ;
 > une connexion SMTP par briefing, rouverte après une erreur ; 100 envois au plus. `transport.ouvrir` remplacé dans le test
-> par une session factice. 202 tests, typecheck, `wrangler deploy --dry-run` OK.
+> par une session factice. 202 tests, typecheck, `wrangler deploy --dry-run` OK. Déployé (Worker `20e2e45b`). Claude ne crée pas
+> le mot de passe d'application ni ne pose les secrets (sécurité du compte Google de MOH) : à lui.
 
 > **5 décembre 2026 (nuit) — plus aucune mention de Gemini ni d'« IA » dans l'interface.** Demande de MOH :
 > en dehors des articles, titres et noms propres, rien ne doit nommer Gemini ou l'IA (exemple : « La semaine »). Retiré :
