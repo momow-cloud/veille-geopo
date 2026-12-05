@@ -6,7 +6,7 @@
  *  3. le rattrapage : entre la fin de la mémoire de Gemini et le début de la veille, les jalons
  *     tirés des titres de presse de chaque mois (`rattrapage.ts`), un dossier par passage ;
  *  4. « Le fond » (acteurs, enjeux, N.B. historiques) : le Worker l'écrit pour un dossier qui n'en a
- *     pas, ou dont le fond a dépassé 13 à 18 jours (`joursFraicheurFond`), un par passage.
+ *     pas, ou dont le fond a dépassé son délai, 13 à 18 jours en boucle (`joursFraicheurFond`), un par passage.
  * Les étapes 2 à 4 ne démarrent pas après BUDGET_MS ; le script s'arrête net à ARRET_MS
  * (le job Actions est coupé à 10 min, collecte comprise).
  *

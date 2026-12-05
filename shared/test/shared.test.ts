@@ -873,9 +873,17 @@ describe('pays des fiches risque par grand dossier', () => {
 });
 
 describe('joursFraicheurFond', () => {
-  it('étale le délai du fond : deux grands dossiers par jour, à partir de 13', () => {
+  it('étale le délai du fond : deux grands dossiers par jour, de 13 à 18, puis en boucle', () => {
     const delais = FRONTS.map((f) => joursFraicheurFond(f.id));
     expect(delais.slice(0, 4)).toEqual([13, 13, 14, 14]);
-    expect(delais.at(-1)).toBe(13 + Math.floor((FRONTS.length - 1) / 2));
+    expect(delais.every((d) => d >= 13 && d <= 18)).toBe(true);
+    // Rangs 12 et plus (grands dossiers ajoutés) : la boucle reprend à 13.
+    const ajout = { ...FRONTS[0]!, id: 'f-ajout-test' };
+    FRONTS.push(...Array.from({ length: 12 - FRONTS.length }, (_, i) => ({ ...ajout, id: `f-bourrage-${i}` })), ajout);
+    try {
+      expect(joursFraicheurFond('f-ajout-test')).toBe(13);
+    } finally {
+      FRONTS.splice(FRONTS.findIndex((f) => f.id.startsWith('f-bourrage-') || f.id === 'f-ajout-test'));
+    }
   });
 });

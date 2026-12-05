@@ -367,7 +367,7 @@ Hors du dossier `worker`, les commandes wrangler demandent `--name veille-geopo`
 > « Risque pays » reste au dépôt manuel de PDF Bpifrance (règle de CLAUDE.md : jamais d'import automatique) ; à rediscuter
 > si MOH veut aussi l'automatiser.
 > **Puis, à la demande de MOH, délai étalé** : plus 30 jours pour tous, mais 13 jours pour les deux premiers grands dossiers
-> (Ukraine, Gaza), 14 pour les deux suivants… 18 pour la Birmanie (`joursFraicheurFond`, `shared/src/catalogue.ts`) ; la page
+> (Ukraine, Gaza), 14 pour les deux suivants… 18 pour la Birmanie, puis en boucle : un nouveau grand dossier repart à 13 (`joursFraicheurFond`, `shared/src/catalogue.ts`) ; la page
 > dit « à refaire » au même délai. 199 tests verts. **Commité, pas encore déployé.**
 
 > **2 décembre 2026 — alerte Cloudflare : D1 à 76 % du quota de lignes lues (5 M/jour), atteinte le 01/12
