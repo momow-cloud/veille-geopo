@@ -183,7 +183,7 @@ function ContenuRisque({ fiche: f, supprimer }: { fiche: FicheRisque; supprimer:
             <ExternalLink size={11} /> Fiche source
           </a>
         )}
-        <span>Points reformulés par {f.modele || 'Gemini'} : à vérifier sur la fiche</span>
+        <span>Points reformulés : à vérifier sur la fiche</span>
         {ecrire && (
           <button className="ml-auto flex items-center gap-1 hover:text-panne" onClick={supprimer} aria-label={`Supprimer la fiche ${f.nom}`}>
             <Trash2 size={11} /> Supprimer
@@ -236,7 +236,7 @@ function FeuilleDepot({ fermer, ajouter }: { fermer: () => void; ajouter: (f: Fi
         (a) =>
           a && {
             ...a,
-            attente: 'Quota Gemini atteint : nouvel essai dans une minute…',
+            attente: 'Service saturé : nouvel essai dans une minute…',
           },
       );
       await attendre(PAUSE_QUOTA_MS);
@@ -324,7 +324,7 @@ function FeuilleDepot({ fermer, ajouter }: { fermer: () => void; ajouter: (f: Fi
                   <div className="h-full bg-accent transition-[width]" style={{ width: `${(100 * avancement.fait) / total}%` }} />
                 </div>
                 <p className="mt-2 text-xs text-encre-3">
-                  {avancement.attente ?? 'Gemini lit chaque fiche (10 à 30 s), avec une pause entre deux. Garde cette page ouverte.'}
+                  {avancement.attente ?? 'Lecture de chaque fiche (10 à 30 s), avec une pause entre deux. Garde cette page ouverte.'}
                 </p>
               </>
             )}
@@ -349,7 +349,7 @@ function FeuilleDepot({ fermer, ajouter }: { fermer: () => void; ajouter: (f: Fi
         ) : (
           <>
             <p className="text-[0.88rem] leading-relaxed text-encre-2">
-              Les PDF que tu as téléchargés (Bpifrance Assurance Export ou autre), un ou plusieurs à la fois. Pour chacun, Gemini garde les notes
+              Les PDF que tu as téléchargés (Bpifrance Assurance Export ou autre), un ou plusieurs à la fois. Pour chacun, la veille garde les notes
               telles que publiées, la date et 3 à 5 points reformulés (600 caractères au plus). <strong className="font-semibold">Les PDF ne sont pas conservés.</strong>{' '}
               Une nouvelle fiche remplace celle du même pays.
             </p>
@@ -375,7 +375,7 @@ function FeuilleDepot({ fermer, ajouter }: { fermer: () => void; ajouter: (f: Fi
                 </span>
               )}
               {total > 1 && (
-                <span className="mt-1 block text-xs text-encre-3">Compte environ {Math.ceil((total * 25) / 60)} minutes : une fiche après l’autre, pour ménager le quota Gemini.</span>
+                <span className="mt-1 block text-xs text-encre-3">Compte environ {Math.ceil((total * 25) / 60)} minutes : une fiche après l’autre, pour ménager le quota.</span>
               )}
             </div>
             {unSeul && (

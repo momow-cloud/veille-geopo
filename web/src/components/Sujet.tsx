@@ -266,12 +266,12 @@ function CaRappelle({ id }: { id: string }) {
         <History size={12} aria-hidden /> Ça rappelle…
       </h3>
       {generation ? (
-        <p className="mt-2 animate-pulse text-[0.86rem] text-encre-3">Gemini cherche des précédents (jusqu’à une minute)…</p>
+        <p className="mt-2 animate-pulse text-[0.86rem] text-encre-3">Recherche de précédents (jusqu’à une minute)…</p>
       ) : pret ? (
         <>
           <Markdown source={precedents.contenu} className="mt-2 text-[0.9rem]" />
           <p className="mt-3 flex flex-wrap items-center gap-x-2 text-[0.72rem] text-encre-3">
-            <span>De mémoire, sans accès au web : à vérifier · {precedents.modele} · {depuis(precedents.creeLe)}</span>
+            <span>De mémoire, sans accès au web : à vérifier · {depuis(precedents.creeLe)}</span>
             {ecrire && (
               <button className="flex items-center gap-1 hover:text-encre" onClick={generer}>
                 <RotateCw size={11} /> Refaire

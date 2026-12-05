@@ -206,13 +206,13 @@ export function GrandDossier({ id, onglet }: { id: string; onglet?: string | und
         <div className="mt-6 space-y-9 lg:grid lg:grid-cols-[minmax(0,1.55fr)_minmax(0,1fr)] lg:items-start lg:gap-x-10 lg:space-y-0">
           <Rubrique icone={<Compass size={13} />} titre="L’essentiel">
             {redaction ? (
-              <p className="animate-pulse text-[0.9rem] text-encre-3">Gemini fait le point sur les trois dernières semaines (jusqu’à une minute)…</p>
+              <p className="animate-pulse text-[0.9rem] text-encre-3">Point sur les trois dernières semaines (jusqu’à une minute)…</p>
             ) : fiche ? (
               <>
                 <FicheEnParties contenu={fiche.contenu} />
                 <p className="mt-3 flex flex-wrap items-center gap-x-2 gap-y-1 text-[0.72rem] text-encre-3">
                   <span>
-                    D’après {fiche.nbArticles} articles · {fiche.modele} · {depuis(fiche.creeLe)}
+                    D’après {fiche.nbArticles} articles · {depuis(fiche.creeLe)}
                   </span>
                   {joursDepuis(fiche.creeLe) >= JOURS_FRAICHEUR && <span className="font-semibold text-attention">à refaire</span>}
                   {droits.ecrire && (
@@ -289,7 +289,7 @@ export function GrandDossier({ id, onglet }: { id: string; onglet?: string | und
                   <Plus size={16} /> Ajouter un jalon
                 </button>
                 <button className="bouton bouton-discret h-9 px-3 text-sm" onClick={proposer} disabled={proposition}>
-                  <Sparkles size={16} /> {proposition ? 'Gemini cherche… (jusqu’à une minute)' : 'Proposer les jalons antérieurs'}
+                  <Sparkles size={16} /> {proposition ? 'Recherche… (jusqu’à une minute)' : 'Proposer les jalons antérieurs'}
                 </button>
               </>
             )}
@@ -301,7 +301,7 @@ export function GrandDossier({ id, onglet }: { id: string; onglet?: string | und
             <Erreur message={erreur} reessayer={recharger} />
           ) : !liste?.length ? (
             <EtatVide icone={<History size={36} strokeWidth={1.5} />} titre="Pas encore de jalon">
-              Chaque jour, la veille repère les tournants du dossier et les ajoute ici. Pour l’avant, ajoute tes propres repères ou demande à Gemini de
+              Chaque jour, la veille repère les tournants du dossier et les ajoute ici. Pour l’avant, ajoute tes propres repères ou demande à la veille de
               proposer les jalons antérieurs : de mémoire, sans accès au web, ils restent « à vérifier » jusqu’à ce que tu les valides.
             </EtatVide>
           ) : (
@@ -381,13 +381,13 @@ export function GrandDossier({ id, onglet }: { id: string; onglet?: string | und
         <div className="mt-6 space-y-9 lg:grid lg:grid-cols-[minmax(0,1.55fr)_minmax(0,1fr)] lg:items-start lg:gap-x-10 lg:space-y-0">
           <Rubrique icone={<Landmark size={13} />} titre="Le fond : acteurs, enjeux, histoire">
             {redactionFond ? (
-              <p className="animate-pulse text-[0.9rem] text-encre-3">Gemini lit les analyses de fond et rassemble l’histoire du dossier (jusqu’à une minute)…</p>
+              <p className="animate-pulse text-[0.9rem] text-encre-3">Lecture des analyses de fond et de l’histoire du dossier (jusqu’à une minute)…</p>
             ) : fond ? (
               <>
                 <FicheEnParties contenu={fond.contenu} toutOuvert />
                 <p className="mt-3 flex flex-wrap items-center gap-x-2 gap-y-1 text-[0.72rem] text-encre-3">
                   <span>
-                    D’après {fond.nbArticles} articles et la mémoire de Gemini (« mémoire » : à vérifier) · {fond.modele} · {depuis(fond.creeLe)}
+                    D’après {fond.nbArticles} articles et des repères de mémoire (« mémoire » : à vérifier) · {depuis(fond.creeLe)}
                   </span>
                   {joursDepuis(fond.creeLe) >= joursFraicheurFond(id) && <span className="font-semibold text-attention">à refaire</span>}
                   {droits.ecrire && (

@@ -93,7 +93,7 @@ function AvisIaAdmin({ type, cle, detail = '', modele = '', contenu }: Propriete
   if (avis === undefined) return <div className="mt-2 h-7" aria-hidden />;
   return (
     <div className="mt-2 text-[0.72rem] text-encre-3">
-      <div className="flex items-center gap-1" role="group" aria-label="Cette sortie de l’IA t’a-t-elle servi ?">
+      <div className="flex items-center gap-1" role="group" aria-label="Ce texte t’a-t-il servi ?">
         <span className="mr-1">Utile ?</span>
         <button
           className={`grid h-7 w-7 place-items-center rounded-md transition-colors hover:bg-surface-2 hover:text-encre ${avis?.verdict === 1 ? 'bg-accent-doux text-accent' : ''}`}

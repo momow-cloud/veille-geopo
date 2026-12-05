@@ -124,12 +124,12 @@ function BilanIa() {
   return (
     <section className="mt-10 border-t border-trait pt-6" aria-labelledby="titre-bilan-ia">
       <h2 id="titre-bilan-ia" className="etiquette">
-        Sorties de l’IA : tes avis
+        Textes rédigés : tes avis
       </h2>
       {donnees.types.length === 0 ? (
         <p className="mt-2 text-sm leading-relaxed text-encre-3">
           Aucun avis encore. Sous chaque briefing, fiche, lecture de la semaine ou réponse de l’atelier, « Utile ? » 👍 / 👎 et un motif : c’est
-          ce qui permettra de régler les consignes données à Gemini sur des preuves.
+          ce qui permettra de régler les consignes de rédaction sur des preuves.
         </p>
       ) : (
         <>
@@ -183,7 +183,7 @@ function BilanIa() {
             </>
           )}
           <p className="mt-3 text-xs leading-relaxed text-encre-3">
-            Chaque avis garde une copie de la sortie jugée (dans l’export JSON) : de quoi relire avec Claude ce qui ne va pas et corriger{' '}
+            Chaque avis garde une copie de la sortie jugée (dans l’export JSON) : de quoi relire ce qui ne va pas et corriger{' '}
             <code>shared/src/prompts.ts</code>.
           </p>
         </>

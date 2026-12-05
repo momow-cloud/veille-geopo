@@ -63,6 +63,20 @@ import * as risques from '../db/risques.ts';
 import { enregistrerTraductions, preparerTraductions } from '../db/traductions.ts';
 import type { Compte, Contexte, Env } from '../env.ts';
 
+/**
+ * Message montré à l'écran quand la rédaction échoue : rien n'y nomme le modèle ni le fournisseur
+ * (décidé par MOH le 05/12/2026). Le détail part dans les journaux du Worker. « quota » reste dans
+ * le message passager : le dépôt des fiches pays s'en sert pour réessayer.
+ */
+function messageRedaction(e: unknown): string {
+  const detail = e instanceof Error ? e.message : String(e);
+  console.error(`Rédaction en échec : ${detail}`);
+  if (e instanceof ErreurGemini && /\b(429|503)\b|quota|high demand|RESOURCE_EXHAUSTED/i.test(detail)) {
+    return 'Service de rédaction saturé (quota) : réessaie dans une minute.';
+  }
+  return 'La rédaction n’a pas abouti : réessaie dans un moment.';
+}
+
 export const app = new Hono<Contexte>();
 
 app.post('/auth/connexion', connexion);
@@ -247,7 +261,7 @@ app.post('/sujets/:id/precedents', async (c) => {
       precedents: await jalons.enregistrerPrecedents(db, id, resoudreReferences(texte, prompt.refs), modele),
     });
   } catch (e) {
-    const message = e instanceof ErreurGemini ? e.message : 'Erreur inattendue pendant l’appel à Gemini.';
+    const message = messageRedaction(e);
     return c.json({ erreur: message }, 502);
   }
 });
@@ -290,11 +304,11 @@ app.post('/fronts/:id/jalons/proposer', async (c) => {
       json: true,
     });
     const propositions = lireReponsePropositions(texte);
-    if (!propositions) return c.json({ erreur: 'Réponse de Gemini illisible : réessaie.' }, 502);
+    if (!propositions) return c.json({ erreur: 'Réponse illisible : réessaie.' }, 502);
     const ajoutes = await jalons.ajouterPropositions(db, front.id, propositions);
     return c.json({ ajoutes, jalons: await jalons.listerJalons(db, front.id) });
   } catch (e) {
-    const message = e instanceof ErreurGemini ? e.message : 'Erreur inattendue pendant l’appel à Gemini.';
+    const message = messageRedaction(e);
     return c.json({ erreur: message }, 502);
   }
 });
@@ -416,7 +430,7 @@ app.post('/fronts/:id/essentiel', async (c) => {
     const essentiel = await jalons.enregistrerEssentiel(db, front.id, resoudreReferences(texte, prompt.refs), modele, affaires.length + fond.length);
     return c.json({ essentiel: pourLecteur(c, essentiel) });
   } catch (e) {
-    const message = e instanceof ErreurGemini ? e.message : 'Erreur inattendue pendant l’appel à Gemini.';
+    const message = messageRedaction(e);
     return c.json({ erreur: message }, 502);
   }
 });
@@ -483,7 +497,7 @@ export async function construireFond(
     const fond = await jalons.enregistrerFond(db, front.id, resoudreReferences(texte, prompt.refs), modele, analyses.articles.length + affaires.length);
     return { fond };
   } catch (e) {
-    return { erreur: e instanceof ErreurGemini ? e.message : 'Erreur inattendue pendant l’appel à Gemini.', statut: 502 };
+    return { erreur: messageRedaction(e), statut: 502 };
   }
 }
 
@@ -571,7 +585,7 @@ app.post('/hebdo', async (c) => {
     });
     return c.json({ lecture });
   } catch (e) {
-    const message = e instanceof ErreurGemini ? e.message : 'Erreur inattendue pendant l’appel à Gemini.';
+    const message = messageRedaction(e);
     return c.json({ erreur: message }, 502);
   }
 });
@@ -615,7 +629,7 @@ async function ecrireSynthese(
     });
     return c.json({ lecture });
   } catch (e) {
-    const message = e instanceof ErreurGemini ? e.message : 'Erreur inattendue pendant l’appel à Gemini.';
+    const message = messageRedaction(e);
     return c.json({ erreur: message }, 502);
   }
 }
@@ -700,7 +714,7 @@ app.post('/traductions', async (c) => {
       traductions: { ...connues, ...Object.fromEntries(nouvelles) },
     });
   } catch (e) {
-    const message = e instanceof ErreurGemini ? e.message : 'Erreur inattendue pendant l’appel à Gemini.';
+    const message = messageRedaction(e);
     return c.json({ erreur: message }, 502);
   }
 });
@@ -755,7 +769,7 @@ app.post('/risques', async (c) => {
       json: true,
     }));
   } catch (e) {
-    const message = e instanceof ErreurGemini ? e.message : 'Erreur inattendue pendant l’appel à Gemini.';
+    const message = messageRedaction(e);
     return c.json({ erreur: message }, 502);
   }
   const lu = lireReponseRisque(texte);
@@ -969,7 +983,7 @@ app.post('/pieces/:id/ia', async (c) => {
     const sortie = await atelier.enregistrerSortieIa(db, piece.id, action, modele, resoudreReferences(texte, prompt.refs));
     return c.json({ sortie });
   } catch (e) {
-    const message = e instanceof ErreurGemini ? e.message : 'Erreur inattendue pendant l’appel à Gemini.';
+    const message = messageRedaction(e);
     return c.json({ erreur: message }, 502);
   }
 });

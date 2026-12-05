@@ -63,7 +63,7 @@ export function Briefing({ date }: { date?: string | undefined }) {
             <AvisIa type="briefing" cle={cleAvis('briefing', briefing.date, briefing.creeLe)} detail={briefing.date} modele={briefing.modele} contenu={briefing.contenu} />
           </div>
           <p className="mt-10 border-t border-trait pt-4 text-xs text-encre-3">
-            Rédigé par {briefing.modele} à partir de titres et chapôs. Vérifie à la source avant de citer.
+            Rédigé à partir de titres et chapôs. Vérifie à la source avant de citer.
           </p>
         </article>
       )}

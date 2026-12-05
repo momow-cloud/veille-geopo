@@ -94,7 +94,7 @@ export function Semaine({ semaine }: { semaine?: string | undefined }) {
         }
         actions={
           courante && lecture && !visiteur ? (
-            <button className="bouton bouton-discret" onClick={() => void ecrire()} disabled={ecriture} title="Refaire la lecture (un appel Gemini)">
+            <button className="bouton bouton-discret" onClick={() => void ecrire()} disabled={ecriture} title="Refaire la lecture">
               {ecriture ? <Loader2 size={17} className="animate-spin" /> : <RefreshCw size={17} />}
               <span className="hidden sm:inline">Refaire</span>
             </button>
@@ -114,8 +114,8 @@ export function Semaine({ semaine }: { semaine?: string | undefined }) {
           {courante ? (
             <>
               {visiteur
-                ? 'Gemini relit les affaires les plus couvertes des sept derniers jours et les analyses de fond, puis écrit la synthèse de l’actualité internationale de la semaine, thème par thème, jusqu’aux bonnes nouvelles.'
-                : 'Gemini relit les affaires les plus couvertes des sept derniers jours et les analyses de fond, face à tes dossiers et à tes analyses en cours : ce qui relie la semaine, les signaux faibles, ce que les sources ne disent pas, puis trois angles à écrire.'}
+                ? 'Relecture des affaires les plus couvertes des sept derniers jours et des analyses de fond, puis la synthèse de l’actualité internationale de la semaine, thème par thème, jusqu’aux bonnes nouvelles.'
+                : 'Relecture des affaires les plus couvertes des sept derniers jours et des analyses de fond, face à tes dossiers et à tes analyses en cours : ce qui relie la semaine, les signaux faibles, ce que les sources ne disent pas, puis trois angles à écrire.'}
               <span className="mt-5 flex justify-center">
                 <button className="bouton bouton-plein" onClick={() => void ecrire()} disabled={ecriture}>
                   {ecriture ? <Loader2 size={17} className="animate-spin" /> : <CalendarRange size={17} />}
@@ -136,8 +136,8 @@ export function Semaine({ semaine }: { semaine?: string | undefined }) {
             <Markdown source={lecture.contenu} />
             <p className="mt-10 border-t border-trait pt-4 text-xs text-encre-3">
               {visiteur
-                ? `Écrite par ${lecture.modele} à partir des titres et chapôs de la semaine, à la manière des synthèses mensuelles de Diploweb. Vérifiez à la source avant de citer.`
-                : `Écrite par ${lecture.modele} à partir de titres et chapôs. Vérifie à la source avant de citer.`}
+                ? `Écrite à partir des titres et chapôs de la semaine, à la manière des synthèses mensuelles de Diploweb. Vérifiez à la source avant de citer.`
+                : `Écrite à partir de titres et chapôs. Vérifie à la source avant de citer.`}
             </p>
             <AvisIa
               type="hebdo"

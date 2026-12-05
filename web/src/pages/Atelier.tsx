@@ -61,7 +61,7 @@ export function Atelier() {
         <Erreur message={erreur} reessayer={recharger} />
       ) : pieces.length === 0 ? (
         <EtatVide icone={<PenLine size={36} strokeWidth={1.5} />} titre="Aucune analyse en cours">
-          Depuis le fil, ajoute un article à une analyse (icône ⊕), ou crée-en une ici. Tu y rassembles articles, notes, thèse et brouillon ; l’IA
+          Depuis le fil, ajoute un article à une analyse (icône ⊕), ou crée-en une ici. Tu y rassembles articles, notes, thèse et brouillon ; l’atelier
           t’aide à éprouver le raisonnement, pas à l’écrire.
         </EtatVide>
       ) : (
@@ -387,7 +387,7 @@ function EditeurPiece({ detail, recharger }: { detail: DetailPiece; recharger: (
               className="champ mt-1 min-h-24 font-texte leading-relaxed"
               value={valeur.these}
               onChange={(e) => modifier({ these: e.target.value })}
-              placeholder="Ce que tu veux démontrer, en une ou deux phrases. L’IA s’en sert pour te contredire."
+              placeholder="Ce que tu veux démontrer, en une ou deux phrases. L’atelier s’en sert pour te contredire."
             />
           </label>
           <label className="block">
@@ -428,7 +428,7 @@ function EditeurPiece({ detail, recharger }: { detail: DetailPiece; recharger: (
                 </button>
               ))}
             </div>
-            <p className="mt-2 text-xs leading-relaxed text-encre-3">Utilise ta thèse, tes notes, ton brouillon et les articles ci-dessous. Gemini, palier gratuit : quelques dizaines d’appels par jour.</p>
+            <p className="mt-2 text-xs leading-relaxed text-encre-3">Utilise ta thèse, tes notes, ton brouillon et les articles ci-dessous. Quelques dizaines d’appels par jour.</p>
             <div className="mt-3 space-y-3">
               {sorties.map((s, i) => (
                 <SortieCarte key={s.id} sortie={s} ouverte={i === 0} />
@@ -490,7 +490,6 @@ function SortieCarte({ sortie, ouverte }: { sortie: SortieIa; ouverte: boolean }
       </summary>
       <div className="border-t border-trait px-4 pt-3 pb-4">
         <Markdown source={sortie.contenu} className="text-[0.95rem]" />
-        <p className="mt-3 text-[0.7rem] text-encre-3">{sortie.modele}</p>
         <AvisIa type="atelier" cle={cleAvis('atelier', sortie.id)} detail={sortie.action} modele={sortie.modele} contenu={sortie.contenu} />
       </div>
     </details>

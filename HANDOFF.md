@@ -6,6 +6,8 @@
 
 ## Prochaine étape
 
+**Interface sans « Gemini » ni « IA » (05/12) : committé, pas déployé.** Déployer (`npm run deployer`) avec l'accord de MOH.
+
 **Synthèse de la semaine des visiteurs à la Diploweb (05/12) : déployée** (Worker `7cfd17d5`, accord de MOH ; bundle servi
 avec « Écrire la synthèse »). À faire : connecté en visiteur, « Écrire la synthèse » et juger le premier texte contre une synthèse d'Axelle Degans :
 intertitres éditoriaux, ouvertures par pays, longueur (1 200 à 1 800 mots), aucun fait hors des extraits. Une seule synthèse
@@ -364,6 +366,15 @@ Hors du dossier `worker`, les commandes wrangler demandent `--name veille-geopo`
 
 ## Journal
 
+> **5 décembre 2026 (nuit) — plus aucune mention de Gemini ni d'« IA » dans l'interface.** Demande de MOH :
+> en dehors des articles, titres et noms propres, rien ne doit nommer Gemini ou l'IA (exemple : « La semaine »). Retiré :
+> les « Gemini relit / cherche / lit… » des chargements (Semaine, grand dossier, « Ça rappelle… », fiches pays), les noms de
+> modèle affichés (« Rédigé par gemini-… », « · gemini-… · » sous L'essentiel, le fond, les précédents, l'atelier), « l'IA »
+> de l'atelier, le titre « Sorties de l'IA : tes avis » (→ « Textes rédigés : tes avis ») et la mention de Claude dans Sources.
+> Côté Worker, `messageRedaction` (`routes/app.ts`) remplace les erreurs qui citaient les modèles par un message neutre
+> (le détail part dans `console.error`) ; il garde « quota » pour que le dépôt des fiches pays réessaie. Typecheck,
+> 201 tests, bundle sans « Gemini ». **Pas encore déployé.**
+
 > **5 décembre 2026 (soir) — « La semaine » des visiteurs devient une synthèse à la Diploweb.** Demande de MOH :
 > pour les visiteurs, l'onglet Semaine doit être une synthèse de l'actualité internationale « écrite exactement de la même
 > façon » que les synthèses mensuelles d'Axelle Degans (Diploweb ; novembre 2026 relue pour la forme). Nouveau prompt
@@ -392,18 +403,6 @@ Hors du dossier `worker`, les commandes wrangler demandent `--name veille-geopo`
 > **Puis, à la demande de MOH, délai étalé** : plus 30 jours pour tous, mais 13 jours pour les deux premiers grands dossiers
 > (Ukraine, Gaza), 14 pour les deux suivants… 18 pour la Birmanie, puis en boucle : un nouveau grand dossier repart à 13 (`joursFraicheurFond`, `shared/src/catalogue.ts`) ; la page
 > dit « à refaire » au même délai. 199 tests verts. Déployé (Worker `272824db`, accord de MOH) ; bundle servi avec `%12/2`.
-
-> **2 décembre 2026 — alerte Cloudflare : D1 à 76 % du quota de lignes lues (5 M/jour), atteinte le 01/12
-> au soir (journée de relances et d’essais).** `wrangler d1 insights veille --sort-by reads` donne les coupables
-> (à refaire au prochain avertissement). Sur 7 jours : titres des sujets du regroupement 1,8 M (14 000 lignes par
-> appel : la sous-requête sur `articles` parcourait tout l’index `articles_par_sujet`), vue « du moment »
-> 43 000 lignes **par affichage** (même cause, plus les stats de chaque sujet), purge des sujets orphelins
-> 15 500 par collecte. Corrigé : titres des sujets cherchés par leurs identifiants (`json_each`) ; `+a.sujet_id`
-> dans la vue du moment (36 000 lignes mesurées) **et** cache dans `meta` (clé `moment:<sha1 des filtres>`,
-> 10 min, vidé par la collecte et par l’enregistrement des sujets) ; purge des sujets orphelins seulement
-> quand des articles sont purgés, ou au passage de 3 h UTC. Tests (198) et typecheck verts. Le 02/12 à 21 h UTC :
-> 1,1 M lignes lues sur 24 h. Déployé sur accord de MOH (« Oui, déploie ») : Worker `f7bcf3ce`.
-
 
 ## Décisions (et pourquoi)
 

@@ -1,5 +1,16 @@
 # HANDOFF — archive du journal
 
+> **2 décembre 2026 — alerte Cloudflare : D1 à 76 % du quota de lignes lues (5 M/jour), atteinte le 01/12
+> au soir (journée de relances et d’essais).** `wrangler d1 insights veille --sort-by reads` donne les coupables
+> (à refaire au prochain avertissement). Sur 7 jours : titres des sujets du regroupement 1,8 M (14 000 lignes par
+> appel : la sous-requête sur `articles` parcourait tout l’index `articles_par_sujet`), vue « du moment »
+> 43 000 lignes **par affichage** (même cause, plus les stats de chaque sujet), purge des sujets orphelins
+> 15 500 par collecte. Corrigé : titres des sujets cherchés par leurs identifiants (`json_each`) ; `+a.sujet_id`
+> dans la vue du moment (36 000 lignes mesurées) **et** cache dans `meta` (clé `moment:<sha1 des filtres>`,
+> 10 min, vidé par la collecte et par l’enregistrement des sujets) ; purge des sujets orphelins seulement
+> quand des articles sont purgés, ou au passage de 3 h UTC. Tests (198) et typecheck verts. Le 02/12 à 21 h UTC :
+> 1,1 M lignes lues sur 24 h. Déployé sur accord de MOH (« Oui, déploie ») : Worker `f7bcf3ce`.
+
 > **1er décembre 2026 (soir) — « améliore l'app » : les quatre défauts du briefing, le plafond, le Guardian,
 > le délai Gemini (accord de MOH : « améliore tout ce qu'il y a d'améliorable »).** `shared/src/prompts.ts` :
 > le profil du lecteur exige de garder les mots des sources (pas de « milices » pour des forces armées, pas
