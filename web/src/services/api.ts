@@ -180,6 +180,7 @@ export const api = {
   abonnement: () => appel<Abonnement>('/abonnement'),
   abonner: (email: string) => appel<Abonnement>('/abonnement', envoyer('PUT', { email })),
   desabonner: () => appel<Abonnement>('/abonnement', envoyer('DELETE')),
+  recevoirMaintenant: () => appel<{ ok: true; date: string }>('/abonnement/envoi', envoyer('POST')),
 
   dossiers: () => appel<{ dossiers: Dossier[] }>('/dossiers'),
   dossier: (id: string) => appel<{ dossier: Dossier }>(`/dossiers/${id}`),

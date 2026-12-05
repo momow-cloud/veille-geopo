@@ -42,9 +42,23 @@ export function AbonnementCourriel() {
           <p className="min-w-0 flex-1 text-sm text-encre-2">
             Le briefing arrive chaque matin à <strong className="break-all text-encre">{a.email}</strong>.
           </p>
-          <button className="bouton bouton-discret" disabled={envoi} onClick={() => void agir(api.desabonner, 'Désinscription faite.')}>
-            Ne plus recevoir
-          </button>
+          <div className="flex flex-wrap gap-2">
+            <button
+              className="bouton bouton-discret"
+              disabled={envoi}
+              onClick={() =>
+                void agir(async () => {
+                  await api.recevoirMaintenant();
+                  return a;
+                }, 'Briefing envoyé : regarde ta boîte.')
+              }
+            >
+              Recevoir celui d’aujourd’hui
+            </button>
+            <button className="bouton bouton-discret" disabled={envoi} onClick={() => void agir(api.desabonner, 'Désinscription faite.')}>
+              Ne plus recevoir
+            </button>
+          </div>
         </div>
       ) : a.email ? (
         <div className="flex flex-col items-start gap-3 sm:flex-row sm:items-center">

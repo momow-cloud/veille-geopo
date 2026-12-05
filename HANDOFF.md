@@ -389,6 +389,9 @@ Hors du dossier `worker`, les commandes wrangler demandent `--name veille-geopo`
 > une connexion SMTP par briefing, rouverte après une erreur ; 100 envois au plus. `transport.ouvrir` remplacé dans le test
 > par une session factice. 202 tests, typecheck, `wrangler deploy --dry-run` OK. Déployé (Worker `20e2e45b`). Claude ne crée pas
 > le mot de passe d'application ni ne pose les secrets (sécurité du compte Google de MOH) : à lui.
+> **Puis** : secrets posés par MOH, une adresse (compte visiteur) abonnée et confirmée le 05/12 à 17 h 18 UTC (le mail de
+> confirmation est donc parti par Gmail). Ajout « Recevoir celui d'aujourd'hui » (`POST /api/abonnement/envoi`, dernier briefing
+> dans la version du compte, une fois par jour, clé `maintenant:AAAA-MM-JJ` dans `envois_briefing`). Déployé (Worker `f84fa242`).
 
 > **5 décembre 2026 (nuit) — plus aucune mention de Gemini ni d'« IA » dans l'interface.** Demande de MOH :
 > en dehors des articles, titres et noms propres, rien ne doit nommer Gemini ou l'IA (exemple : « La semaine »). Retiré :

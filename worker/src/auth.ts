@@ -118,6 +118,7 @@ const PERMIS_VISITEUR: [string, RegExp][] = [
   ['GET', /^\/abonnement$/],
   ['PUT', /^\/abonnement$/],
   ['DELETE', /^\/abonnement$/],
+  ['POST', /^\/abonnement\/envoi$/],
 ];
 
 /** Réservé à MOH : gestion des comptes, avis sur les sorties IA (ils règlent ses prompts). */

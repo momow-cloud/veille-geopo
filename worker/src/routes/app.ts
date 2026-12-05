@@ -42,7 +42,7 @@ import { PAYS_RISQUE, zoneParId } from '@veille/shared/geo';
 import { connexion, deconnexion, etatSession, exigerDroits, exigerSession } from '../auth.ts';
 import * as comptes from '../db/comptes.ts';
 import * as abonnements from '../db/abonnements.ts';
-import { courrielConfirmation, courrielDisponible, envoyerCourriel } from '../courriel.ts';
+import { courrielBriefing, courrielConfirmation, courrielDisponible, envoyerCourriel } from '../courriel.ts';
 import {
   articlesParIds,
   avecFavoris,
@@ -1062,4 +1062,25 @@ app.put('/abonnement', async (c) => {
 app.delete('/abonnement', async (c) => {
   await abonnements.desinscrire(c.env.DB, moi(c).id);
   return c.json(vueAbonnement(c, null));
+});
+
+// « Recevoir celui d'aujourd'hui » : le dernier briefing (la version de ce compte), tout de suite, une fois par jour.
+app.post('/abonnement/envoi', async (c) => {
+  const a = await abonnements.lireAbonnement(c.env.DB, moi(c).id);
+  if (!a?.confirmeLe) return c.json({ erreur: 'Confirme d’abord ton adresse.' }, 409);
+  const briefing = await lireBriefing(c.env.DB, undefined, estVisiteur(c));
+  if (!briefing) return c.json({ erreur: 'Pas encore de briefing.' }, 404);
+  const cle = `maintenant:${dateParis()}`;
+  const pris = await c.env.DB.prepare('INSERT OR IGNORE INTO envois_briefing (compte_id, date, envoye_le) VALUES (?, ?, ?)')
+    .bind(moi(c).id, cle, new Date().toISOString())
+    .run();
+  if (!pris.meta.changes) return c.json({ erreur: 'Déjà envoyé aujourd’hui : regarde ta boîte (et les indésirables).' }, 429);
+  try {
+    await envoyerCourriel(c.env, courrielBriefing(new URL(c.req.url).origin, a.email, a.jeton, briefing.date, briefing.contenu));
+  } catch (e) {
+    console.error(`Envoi immédiat du briefing en échec : ${(e as Error).message}`);
+    await c.env.DB.prepare('DELETE FROM envois_briefing WHERE compte_id = ? AND date = ?').bind(moi(c).id, cle).run();
+    return c.json({ erreur: 'Le mail n’a pas pu partir : réessaie plus tard.' }, 502);
+  }
+  return c.json({ ok: true, date: briefing.date });
 });

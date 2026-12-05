@@ -188,6 +188,13 @@ describe('comptes', () => {
     await ingest(publique);
     expect(envoyes).toHaveLength(2);
 
+    // « Recevoir celui d'aujourd'hui » : la version du visiteur, une fois par jour.
+    expect((await en(visiteur, '/abonnement/envoi', { method: 'POST' })).corps).toEqual({ ok: true, date: aujourdhui });
+    expect(envoyes[2]!.html).toContain('Le Monde');
+    expect(envoyes[2]!.html).not.toContain('Dossiers suivis');
+    expect((await en(visiteur, '/abonnement/envoi', { method: 'POST' })).statut).toBe(429);
+    expect(envoyes).toHaveLength(3);
+
     // Le lien ouvert (GET) ne désinscrit pas ; le bouton (POST) si.
     expect((await requete(desinscription.replace('https://veille.test', ''))).status).toBe(200);
     expect((await en(visiteur, '/abonnement')).corps.confirme).toBe(true);
