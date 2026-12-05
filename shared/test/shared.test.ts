@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { acceleration, LIEUX_STRATEGIQUES, PAYS_RISQUE, POINTS_CHAUDS, ZONES } from '../src/geo.ts';
-import { FRONTS } from '../src/catalogue.ts';
+import { FRONTS, joursFraicheurFond } from '../src/catalogue.ts';
 import {
   lienArchive,
   nettoyerUrl,
@@ -869,5 +869,13 @@ describe('pays des fiches risque par grand dossier', () => {
       for (const p of pays) expect(p).toMatch(/^[A-Z]{3}$/);
       expect(pays.filter((p) => zone!.pays.includes(p)), id).toEqual([]);
     }
+  });
+});
+
+describe('joursFraicheurFond', () => {
+  it('étale le délai du fond : deux grands dossiers par jour, à partir de 13', () => {
+    const delais = FRONTS.map((f) => joursFraicheurFond(f.id));
+    expect(delais.slice(0, 4)).toEqual([13, 13, 14, 14]);
+    expect(delais.at(-1)).toBe(13 + Math.floor((FRONTS.length - 1) / 2));
   });
 });

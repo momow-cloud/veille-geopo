@@ -269,12 +269,12 @@ export const enregistrerFond = (db: D1Database, front: string, contenu: string, 
 
 /**
  * Grands dossiers dont « Le fond » est à écrire d'office : d'abord ceux qui n'en ont pas (dans l'ordre
- * donné), puis ceux dont le fond a plus de `jours` jours, du plus ancien au plus récent.
+ * donné), puis ceux dont le fond a plus de `jours(front)` jours, du plus ancien au plus récent.
  */
-export async function fondsAFaire(db: D1Database, fronts: string[], jours: number): Promise<string[]> {
+export async function fondsAFaire(db: D1Database, fronts: string[], jours: (front: string) => number): Promise<string[]> {
   const { results } = await db.prepare('SELECT front, cree_le FROM fonds').all<{ front: string; cree_le: string }>();
   const dates = new Map(results.map((l) => [l.front, l.cree_le]));
-  const limite = new Date(Date.now() - jours * 86_400_000).toISOString();
-  const vieux = fronts.filter((f) => dates.has(f) && dates.get(f)! < limite).sort((a, b) => dates.get(a)!.localeCompare(dates.get(b)!));
+  const limite = (f: string) => new Date(Date.now() - jours(f) * 86_400_000).toISOString();
+  const vieux = fronts.filter((f) => dates.has(f) && dates.get(f)! < limite(f)).sort((a, b) => dates.get(a)!.localeCompare(dates.get(b)!));
   return [...fronts.filter((f) => !dates.has(f)), ...vieux];
 }

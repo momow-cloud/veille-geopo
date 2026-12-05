@@ -1,7 +1,7 @@
 /** Routes du collecteur GitHub Actions (jeton INGEST_TOKEN). */
 import { Hono } from 'hono';
 import { briefingEntrantSchema, histoireEntranteSchema, ingestionSchema, jalonsEntrantSchema, rattrapageEntrantSchema, sujetsEntrantSchema } from '@veille/shared';
-import { FRONTS } from '@veille/shared/catalogue';
+import { FRONTS, joursFraicheurFond } from '@veille/shared/catalogue';
 import { exigerJetonIngestion } from '../auth.ts';
 import { contexteBriefing, contexteSujets, enregistrerBriefing, enregistrerSujets, ingerer } from '../db/ingestion.ts';
 import { contexteJalons, enregistrerHistoire, enregistrerJalons, enregistrerRattrapage, fondsAFaire } from '../db/jalons.ts';
@@ -70,12 +70,11 @@ ingest.post('/jalons/rattrapage', async (c) => {
 });
 
 // « Le fond » des grands dossiers, fait d'office : un dossier par appel (le collecteur appelle à
-// chaque passage), d'abord ceux qui n'en ont pas, puis ceux dont le fond a plus d'un mois. Un dossier
+// chaque passage), d'abord ceux qui n'en ont pas, puis ceux dont le fond a dépassé son délai
+// (`joursFraicheurFond` : 13 à 18 jours selon le dossier, étalés). Un dossier
 // sans aucun article est sauté (le suivant est tenté) ; Gemini indisponible arrête le passage.
-const JOURS_FRAICHEUR_FOND = 30;
-
 ingest.post('/fond', async (c) => {
-  const aFaire = await fondsAFaire(c.env.DB, FRONTS.filter((f) => f.mots).map((f) => f.id), JOURS_FRAICHEUR_FOND);
+  const aFaire = await fondsAFaire(c.env.DB, FRONTS.filter((f) => f.mots).map((f) => f.id), joursFraicheurFond);
   const sautes: string[] = [];
   for (const front of aFaire) {
     const r = await construireFond(c.env, front);

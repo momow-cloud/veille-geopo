@@ -12,7 +12,7 @@
  * Ces deux dernières origines restent « à vérifier » tant qu'il ne les a pas validées.
  */
 import type { JalonEntrant } from '@veille/shared';
-import { frontParId } from '@veille/shared/catalogue';
+import { frontParId, joursFraicheurFond } from '@veille/shared/catalogue';
 import { zoneParId } from '@veille/shared/geo';
 import { lienArchive } from '@veille/shared/constantes';
 import { Bookmark, Check, ChevronDown, Compass, Gauge, Crosshair, Flame, History, Landmark, Library, Lock, Pencil, Plus, RotateCw, Sparkles, Star, Trash2 } from 'lucide-react';
@@ -46,8 +46,6 @@ const versEntrant = (j: Jalon): JalonEntrant => ({
 });
 /** Au-delà, la fiche « L'essentiel » est signalée comme à refaire. */
 const JOURS_FRAICHEUR = 3;
-/** « Le fond » bouge lentement : à refaire au bout d'un mois. */
-const JOURS_FRAICHEUR_FOND = 30;
 
 const VUES = ['situation', 'chronologie', 'presse', 'fond'] as const;
 type Vue = (typeof VUES)[number];
@@ -391,7 +389,7 @@ export function GrandDossier({ id, onglet }: { id: string; onglet?: string | und
                   <span>
                     D’après {fond.nbArticles} articles et la mémoire de Gemini (« mémoire » : à vérifier) · {fond.modele} · {depuis(fond.creeLe)}
                   </span>
-                  {joursDepuis(fond.creeLe) >= JOURS_FRAICHEUR_FOND && <span className="font-semibold text-attention">à refaire</span>}
+                  {joursDepuis(fond.creeLe) >= joursFraicheurFond(id) && <span className="font-semibold text-attention">à refaire</span>}
                   {droits.ecrire && (
                     <button className="flex items-center gap-1 hover:text-encre" onClick={faireLeFond} title="Refaire la fiche de fond">
                       <RotateCw size={11} /> Refaire
