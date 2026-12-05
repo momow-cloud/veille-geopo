@@ -6,7 +6,7 @@
 
 ## Prochaine étape
 
-**Interface sans « Gemini » ni « IA » (05/12) : committé, pas déployé.** Déployer (`npm run deployer`) avec l'accord de MOH.
+**Interface sans « Gemini » ni « IA » (05/12) : déployée** (Worker `8542daa1`, accord de MOH ; bundle servi vérifié, zéro « Gemini »).
 
 **Synthèse de la semaine des visiteurs à la Diploweb (05/12) : déployée** (Worker `7cfd17d5`, accord de MOH ; bundle servi
 avec « Écrire la synthèse »). À faire : connecté en visiteur, « Écrire la synthèse » et juger le premier texte contre une synthèse d'Axelle Degans :
@@ -373,7 +373,7 @@ Hors du dossier `worker`, les commandes wrangler demandent `--name veille-geopo`
 > de l'atelier, le titre « Sorties de l'IA : tes avis » (→ « Textes rédigés : tes avis ») et la mention de Claude dans Sources.
 > Côté Worker, `messageRedaction` (`routes/app.ts`) remplace les erreurs qui citaient les modèles par un message neutre
 > (le détail part dans `console.error`) ; il garde « quota » pour que le dépôt des fiches pays réessaie. Typecheck,
-> 201 tests, bundle sans « Gemini ». **Pas encore déployé.**
+> 201 tests, bundle sans « Gemini ». Déployé (Worker `8542daa1`), bundle servi vérifié.
 
 > **5 décembre 2026 (soir) — « La semaine » des visiteurs devient une synthèse à la Diploweb.** Demande de MOH :
 > pour les visiteurs, l'onglet Semaine doit être une synthèse de l'actualité internationale « écrite exactement de la même
