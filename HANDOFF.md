@@ -6,6 +6,9 @@
 
 ## Prochaine étape
 
+**« Le fond » d'office (05/12) : à déployer** (`npm run deployer`, accord de MOH) **et pousser** (collecteur). Ensuite, dans le
+journal d'une collecte : « Fond de f-… écrit (N dossier(s) encore à faire) » ; les 11 grands dossiers en un jour environ.
+
 **Allègement D1 du 02/12 vérifié le 05/12** : `veille` lit 0,3 M lignes sur 24 h (1,1 M avant). Le quota
 de 5 M/jour est **commun au compte Cloudflare** : la nouvelle alerte (77 %, journée du 03/12) vient de
 `veille-ecofi` (2,75 M sur 24 h), surtout la purge `DELETE FROM series_observations … NOT IN (…)` de
