@@ -10,7 +10,8 @@
 de 5 M/jour est **commun au compte Cloudflare** : la nouvelle alerte (77 %, journée du 03/12) vient de
 `veille-ecofi` (2,75 M sur 24 h), surtout la purge `DELETE FROM series_observations … NOT IN (…)` de
 `worker/src/db/series.ts` (3,3 M en 3 jours, ~900 lignes par série et par collecte), plus l'ancienne requête
-des titres de sujets corrigée ici le 02/12. À corriger dans le dépôt `veille-ecofi` (`Desktop\veille éco`).
+des titres de sujets corrigée ici le 02/12. **Corrigé et déployé le 05/12** dans `veille-ecofi` (`Desktop\veille éco`,
+Worker `81e1542b`) ; le 06/12, vérifier `npx wrangler d1 info veille-ecofi` (2,75 M avant).
 Diagnostic : `npx wrangler d1 info <base>` puis `npx wrangler d1 insights <base> --sort-by reads`.
 
 **Juger le premier briefing après le correctif du tour de la nuit (01/12)** : chaque sujet de « Pendant que vous
