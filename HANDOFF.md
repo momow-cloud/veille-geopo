@@ -6,9 +6,12 @@
 
 ## Prochaine étape
 
-**Allègement D1 du 02/12 déployé (Worker `f7bcf3ce`).** Le lendemain,
-vérifier `npx wrangler d1 info veille` (rows_read_24h, ~1,1 M avant) et `wrangler d1 insights veille
---sort-by reads` : la vue « du moment » doit avoir quitté le haut du classement.
+**Allègement D1 du 02/12 vérifié le 05/12** : `veille` lit 0,3 M lignes sur 24 h (1,1 M avant). Le quota
+de 5 M/jour est **commun au compte Cloudflare** : la nouvelle alerte (77 %, journée du 03/12) vient de
+`veille-ecofi` (2,75 M sur 24 h), surtout la purge `DELETE FROM series_observations … NOT IN (…)` de
+`worker/src/db/series.ts` (3,3 M en 3 jours, ~900 lignes par série et par collecte), plus l'ancienne requête
+des titres de sujets corrigée ici le 02/12. À corriger dans le dépôt `veille-ecofi` (`Desktop\veille éco`).
+Diagnostic : `npx wrangler d1 info <base>` puis `npx wrangler d1 insights <base> --sort-by reads`.
 
 **Juger le premier briefing après le correctif du tour de la nuit (01/12)** : chaque sujet de « Pendant que vous
 dormiez » est-il traité ou nommé sur la ligne « Tour de la nuit, non retenu » ? Les articles repêchés sont-ils
