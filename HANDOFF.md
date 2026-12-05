@@ -6,10 +6,12 @@
 
 ## Prochaine étape
 
-**Briefing par mail (05/12, nuit) : construit, testé, pas déployé.** À MOH : créer un compte Brevo (gratuit, sans carte),
-valider l'adresse d'envoi (idéalement sur un domaine à lui, authentifié dans Brevo), `npx wrangler secret put BREVO_API_KEY`,
-ajouter `COURRIEL_EXPEDITEUR` et `COURRIEL_NOM` aux `vars` de `worker/wrangler.jsonc` (README §3.7), puis `npm run deployer`
-(migration 0016). Ensuite : s'abonner soi-même, confirmer, et vérifier le lendemain à 6 h 30 l'arrivée du mail (indésirables ?).
+**Briefing par mail (05/12, nuit) : construit, testé, pas déployé ; envoi par le Gmail de MOH** (Brevo abandonné :
+inscription trop lourde, décision de MOH). À MOH : validation en deux étapes Google, mot de passe d'application
+(myaccount.google.com/apppasswords), `npx wrangler secret put GMAIL_ADRESSE` et `GMAIL_MOT_DE_PASSE` depuis `worker/`
+(README §3.7), puis `npm run deployer` (migration 0016). Ensuite : s'abonner soi-même depuis la page Briefing, confirmer, et
+vérifier le lendemain vers 6 h 30 l'arrivée du mail. **Jamais testé contre le vrai smtp.gmail.com** : premier vrai essai = le mail
+de confirmation.
 
 **Interface sans « Gemini » ni « IA » (05/12) : déployée** (Worker `8542daa1`, accord de MOH ; bundle servi vérifié, zéro « Gemini »).
 
@@ -382,6 +384,10 @@ Hors du dossier `worker`, les commandes wrangler demandent `--name veille-geopo`
 > désinscription, aussi en un clic RFC 8058). Écran : bloc « Par mail » en bas de la page Briefing (masqué sans configuration) ;
 > Comptes affiche « briefing par mail ». 202 tests verts, typecheck OK ; vu en local (grand écran sombre, 375 px clair, page de
 > désinscription, aperçu du mail sur un vrai briefing). Config locale de test retirée de `.claude/launch.json`.
+> **Puis, Brevo jugé trop lourd par MOH à l'inscription : envoi par Gmail SMTP** (`smtp.gmail.com:465`, bibliothèque
+> `worker-mailer` 1.3.1, MIT, sockets TCP du Worker). Secrets `GMAIL_ADRESSE`, `GMAIL_MOT_DE_PASSE` (mot de passe d'application) ;
+> une connexion SMTP par briefing, rouverte après une erreur ; 100 envois au plus. `transport.ouvrir` remplacé dans le test
+> par une session factice. 202 tests, typecheck, `wrangler deploy --dry-run` OK.
 
 > **5 décembre 2026 (nuit) — plus aucune mention de Gemini ni d'« IA » dans l'interface.** Demande de MOH :
 > en dehors des articles, titres et noms propres, rien ne doit nommer Gemini ou l'IA (exemple : « La semaine »). Retiré :
@@ -410,10 +416,10 @@ Hors du dossier `worker`, les commandes wrangler demandent `--name veille-geopo`
 
 ## Décisions (et pourquoi)
 
-- **Briefing par mail par Brevo, envoyé par le Worker** (05/12) : sans carte bancaire, 300/jour, API HTTP appelable
-  depuis le Worker (la clé reste dans un seul endroit). Écartés : Gmail SMTP (adresse perso, blocages), Resend (domaine
-  obligatoire), l'envoi natif de Cloudflare (gratuit seulement vers des adresses vérifiées). Double opt-in et désinscription en un
-  clic (RGPD, exigences de Gmail). Abonnement lié à un compte, pas d'inscription publique.
+- **Briefing par mail par le Gmail de MOH, envoyé par le Worker** (05/12) : Brevo d'abord retenu, puis écarté par MOH
+  (inscription : entreprise, adresse, téléphone). Gmail : aucun compte à créer, ~500/jour, mot de passe d'application ; prix :
+  les abonnés voient son adresse. Resend exigerait un domaine ; l'envoi natif de Cloudflare ne va qu'à des adresses vérifiées.
+  Double opt-in et désinscription en un clic (RGPD, exigences de Gmail). Abonnement lié à un compte, pas d'inscription publique.
 - **Collecte et briefing dans GitHub Actions (dépôt privé), le reste dans un Worker Cloudflare.**
   Le Worker gratuit est limité à 10 ms de CPU et 50 sous-requêtes : trop juste pour analyser
   40 flux XML. Actions privé : 2 000 min/mois, sans désactivation à 60 jours (celle-ci ne touche

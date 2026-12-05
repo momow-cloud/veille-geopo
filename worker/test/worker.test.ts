@@ -1,5 +1,6 @@
 import { env, exports } from 'cloudflare:workers';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { transport, type Courriel } from '../src/courriel.ts';
 import { dateParis, idArticle, type Article, type Ingestion } from '@veille/shared';
 
 const BASE = 'https://veille.test';
@@ -142,12 +143,9 @@ describe('comptes', () => {
   }
 
   it('briefing par mail : confirmation, envoi du jour une seule fois, désinscription', async () => {
-    const envoyes: { to: { email: string }[]; subject: string; htmlContent: string; headers?: Record<string, string> }[] = [];
-    vi.spyOn(globalThis, 'fetch').mockImplementation(async (entree, init) => {
-      expect(String(entree)).toBe('https://api.brevo.com/v3/smtp/email');
-      envoyes.push(JSON.parse(String(init?.body)));
-      return new Response('{"messageId":"x"}', { status: 201 });
-    });
+    // Pas de vrai Gmail : une session SMTP factice garde les mails.
+    const envoyes: Courriel[] = [];
+    vi.spyOn(transport, 'ouvrir').mockImplementation(async () => ({ envoyer: async (m) => void envoyes.push(m), fermer: async () => {} }));
     const compte = await creer('Lecteur', 'visiteur', 'phrase du lecteur mail');
     const visiteur = await connecter('phrase du lecteur mail');
     expect((await en(visiteur, '/abonnement')).corps).toEqual({ disponible: true, email: null, confirme: false });
@@ -156,7 +154,7 @@ describe('comptes', () => {
     const demande = await en(visiteur, '/abonnement', json('PUT', { email: ' Lecteur@Exemple.fr ' }));
     expect(demande.corps).toEqual({ disponible: true, email: 'lecteur@exemple.fr', confirme: false });
     expect(envoyes).toHaveLength(1);
-    const lien = /href="(https:\/\/veille\.test\/api\/courriel\/confirmer\?j=[^"]+)"/.exec(envoyes[0]!.htmlContent)?.[1];
+    const lien = /href="(https:\/\/veille\.test\/api\/courriel\/confirmer\?j=[^"]+)"/.exec(envoyes[0]!.html)?.[1];
     expect(lien).toBeTruthy();
     // Redemander tout de suite ne renvoie pas de mail.
     expect((await en(visiteur, '/abonnement', json('PUT', { email: 'lecteur@exemple.fr' }))).statut).toBe(429);
@@ -180,10 +178,10 @@ describe('comptes', () => {
     const r = (await (await ingest(publique)).json()) as any;
     expect(r.courriels).toEqual({ envoyes: 1, echecs: 0 });
     const mail = envoyes[1]!;
-    expect(mail.to).toEqual([{ email: 'lecteur@exemple.fr' }]);
-    expect(mail.htmlContent).toContain('<a href="https://lemonde.fr/a">Le Monde</a> · <a href="https://dw.com/b">DW</a>');
-    expect(mail.htmlContent).not.toContain('<button');
-    const desinscription = mail.headers?.['List-Unsubscribe']?.slice(1, -1) ?? '';
+    expect(mail.a).toBe('lecteur@exemple.fr');
+    expect(mail.html).toContain('<a href="https://lemonde.fr/a">Le Monde</a> · <a href="https://dw.com/b">DW</a>');
+    expect(mail.html).not.toContain('<button');
+    const desinscription = mail.desinscription ?? '';
     expect(desinscription).toMatch(/^https:\/\/veille\.test\/api\/courriel\/desinscrire\?j=/);
 
     // Réenvoyé (briefing refait) : ne repart pas.

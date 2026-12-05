@@ -21,11 +21,11 @@ export interface Env {
   GITHUB_DISPATCH_TOKEN?: string;
   /** Dépôt des workflows, « propriétaire/nom » (variable non secrète). */
   GITHUB_DEPOT?: string;
-  /** Clé d'API Brevo : briefing par mail (voir src/courriel.ts). */
-  BREVO_API_KEY?: string;
-  /** Adresse d'envoi des mails, validée dans Brevo (variable non secrète). */
-  COURRIEL_EXPEDITEUR?: string;
-  /** Nom affiché de l'expéditeur. */
+  /** Adresse Gmail d'envoi du briefing par mail (secret : elle n'a pas à être dans le dépôt). */
+  GMAIL_ADRESSE?: string;
+  /** Mot de passe d'application Google (16 lettres), pas le mot de passe du compte. */
+  GMAIL_MOT_DE_PASSE?: string;
+  /** Nom affiché de l'expéditeur (variable non secrète, facultative). */
   COURRIEL_NOM?: string;
 }
 

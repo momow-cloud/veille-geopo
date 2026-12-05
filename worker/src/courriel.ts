@@ -1,18 +1,19 @@
 /**
- * Envoi des mails par l'API de Brevo (offre gratuite : 300 mails par jour, sans carte bancaire).
- * Secret : BREVO_API_KEY. Variables : COURRIEL_EXPEDITEUR (adresse validée dans Brevo),
- * COURRIEL_NOM (nom affiché). Sans clé ni expéditeur, rien ne part et l'app le dit.
+ * Envoi des mails par le serveur SMTP de Gmail (compte de MOH, environ 500 mails par jour), depuis
+ * le Worker (sockets TCP de Cloudflare, bibliothèque worker-mailer). Secrets : GMAIL_ADRESSE et
+ * GMAIL_MOT_DE_PASSE (mot de passe d'application Google, pas celui du compte). Variable : COURRIEL_NOM
+ * (nom affiché). Sans les deux secrets, rien ne part et le bloc « Par mail » n'apparaît pas.
  */
+import { WorkerMailer } from 'worker-mailer';
 import { rendreMarkdown } from '@veille/shared/markdown';
 import { destinataires, noterEnvoi } from './db/abonnements.ts';
 import { lireBriefing } from './db/lecture.ts';
 import type { Env } from './env.ts';
 
-const API_BREVO = 'https://api.brevo.com/v3/smtp/email';
-/** Le Worker gratuit a 50 sous-requêtes par appel : D1 compris, on garde de la marge. */
-export const ENVOIS_MAX_PAR_APPEL = 35;
+/** Une seule connexion SMTP par briefing ; la limite est le quota de Gmail, pas le Worker. */
+export const ENVOIS_MAX_PAR_APPEL = 100;
 
-export const courrielDisponible = (env: Env): boolean => Boolean(env.BREVO_API_KEY && env.COURRIEL_EXPEDITEUR);
+export const courrielDisponible = (env: Env): boolean => Boolean(env.GMAIL_ADRESSE && env.GMAIL_MOT_DE_PASSE);
 
 export interface Courriel {
   a: string;
@@ -23,23 +24,51 @@ export interface Courriel {
   desinscription?: string;
 }
 
+/** Une connexion ouverte : plusieurs mails, puis fermer. */
+export interface SessionCourriel {
+  envoyer(m: Courriel): Promise<void>;
+  fermer(): Promise<void>;
+}
+
+/** Transport SMTP. Objet modifiable : les tests remplacent `ouvrir` (pas de vrai Gmail). */
+export const transport = {
+  async ouvrir(env: Env): Promise<SessionCourriel> {
+    if (!courrielDisponible(env)) throw new Error('envoi de mails non configuré');
+    const mailer = await WorkerMailer.connect({
+      host: 'smtp.gmail.com',
+      port: 465,
+      secure: true,
+      credentials: { username: env.GMAIL_ADRESSE!, password: env.GMAIL_MOT_DE_PASSE!.replace(/\s+/g, '') },
+      authType: 'plain',
+      socketTimeoutMs: 15_000,
+      responseTimeoutMs: 15_000,
+    });
+    const from = { name: env.COURRIEL_NOM || 'Veille géopolitique', email: env.GMAIL_ADRESSE! };
+    return {
+      envoyer: (m) =>
+        mailer.send({
+          from,
+          to: { email: m.a },
+          subject: m.sujet,
+          html: m.html,
+          text: m.texte,
+          ...(m.desinscription
+            ? { headers: { 'List-Unsubscribe': `<${m.desinscription}>`, 'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click' } }
+            : {}),
+        }),
+      fermer: () => mailer.close(),
+    };
+  },
+};
+
+/** Un mail seul (confirmation d'adresse). */
 export async function envoyerCourriel(env: Env, m: Courriel): Promise<void> {
-  if (!courrielDisponible(env)) throw new Error('envoi de mails non configuré');
-  const reponse = await fetch(API_BREVO, {
-    method: 'POST',
-    headers: { 'api-key': env.BREVO_API_KEY!, 'content-type': 'application/json', accept: 'application/json' },
-    body: JSON.stringify({
-      sender: { email: env.COURRIEL_EXPEDITEUR, name: env.COURRIEL_NOM || 'Veille géopolitique' },
-      to: [{ email: m.a }],
-      subject: m.sujet,
-      htmlContent: m.html,
-      textContent: m.texte,
-      ...(m.desinscription
-        ? { headers: { 'List-Unsubscribe': `<${m.desinscription}>`, 'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click' } }
-        : {}),
-    }),
-  });
-  if (!reponse.ok) throw new Error(`Brevo ${reponse.status} : ${(await reponse.text()).slice(0, 200)}`);
+  const session = await transport.ouvrir(env);
+  try {
+    await session.envoyer(m);
+  } finally {
+    await session.fermer().catch(() => {});
+  }
 }
 
 const echapper = (t: string) => t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -124,16 +153,22 @@ export async function envoyerBriefingDuJour(env: Env, origine: string, date: str
   const liste = (await destinataires(env.DB, date, publique)).slice(0, ENVOIS_MAX_PAR_APPEL);
   let envoyes = 0;
   let echecs = 0;
+  // Une connexion pour toute la liste ; après une erreur, on en rouvre une (la session peut être cassée).
+  let session: SessionCourriel | null = null;
   for (const d of liste) {
     try {
-      await envoyerCourriel(env, courrielBriefing(origine, d.email, d.jeton, date, briefing.contenu));
+      session ??= await transport.ouvrir(env);
+      await session.envoyer(courrielBriefing(origine, d.email, d.jeton, date, briefing.contenu));
       await noterEnvoi(env.DB, d.compteId, date);
       envoyes++;
     } catch (e) {
       echecs++;
       console.error(`Briefing par mail non envoyé (compte ${d.compteId}) : ${(e as Error).message}`);
+      await session?.fermer().catch(() => {});
+      session = null;
     }
   }
+  await session?.fermer().catch(() => {});
   return { envoyes, echecs };
 }
 

@@ -223,21 +223,23 @@ cd worker && npx wrangler secret put GITHUB_DISPATCH_TOKEN
 
 Si le jeton expire, le Worker n'arrive plus à lancer les workflows (l'erreur est dans les logs du Worker, `npx wrangler tail`) : supprime `HORLOGE` le temps d'en refaire un.
 
-### 3.7 Le briefing par mail (facultatif, Brevo gratuit)
+### 3.7 Le briefing par mail (facultatif, par ton Gmail)
 
-Chaque compte peut recevoir son briefing chaque matin : bloc **Par mail** en bas de la page Briefing, adresse confirmée par un lien, désinscription en un clic dans chaque mail. Les visiteurs reçoivent leur version (sans tes dossiers), toi et les membres la version commune. Le Worker envoie dès que le collecteur dépose le briefing du jour, une seule fois par compte et par jour. Sans configuration, le bloc n'apparaît pas.
+Chaque compte peut recevoir son briefing chaque matin : bloc **Par mail** en bas de la page Briefing, adresse confirmée par un lien, désinscription en un clic dans chaque mail. Les visiteurs reçoivent leur version (sans tes dossiers), toi et les membres la version commune. Le Worker envoie dès que le collecteur dépose le briefing du jour, une seule fois par compte et par jour, depuis ton adresse Gmail (serveur SMTP de Google). Sans configuration, le bloc n'apparaît pas.
 
-1. Crée un compte sur [brevo.com](https://www.brevo.com) (offre gratuite, 300 mails par jour, sans carte bancaire).
-2. **Expéditeurs** : ajoute et valide l'adresse d'envoi. Le mieux : une adresse sur un domaine à toi, avec le domaine authentifié dans Brevo (enregistrements DNS qu'il donne). Une adresse Gmail marche, mais les mails risquent davantage de finir en indésirables.
-3. **SMTP & API**, **Clés API** : crée une clé, puis pose-la dans le Worker :
+1. Sur ton compte Google : **Sécurité**, active la **validation en deux étapes** si ce n'est pas fait.
+2. Puis [myaccount.google.com/apppasswords](https://myaccount.google.com/apppasswords) : crée un mot de passe d'application (nom : « Veille »). Google affiche 16 lettres, une seule fois.
+3. Pose l'adresse et ce mot de passe dans le Worker (colle chaque valeur quand on te la demande), puis déploie :
 
 ```bash
-cd worker && npx wrangler secret put BREVO_API_KEY
+cd worker && npx wrangler secret put GMAIL_ADRESSE
+npx wrangler secret put GMAIL_MOT_DE_PASSE
+cd .. && npm run deployer
 ```
 
-4. Dans `worker/wrangler.jsonc`, ajoute à `vars` l'adresse validée et le nom affiché : `"COURRIEL_EXPEDITEUR": "toi@ton-domaine.fr"`, `"COURRIEL_NOM": "Veille géopolitique"`. Puis `npm run deployer`.
+Facultatif : le nom affiché de l'expéditeur, dans `vars` de `worker/wrangler.jsonc` (`"COURRIEL_NOM": "Veille géopolitique"`, valeur par défaut).
 
-Limites : 35 envois par briefing (plafond de sous-requêtes du Worker gratuit), et le quota de Brevo. La page **Comptes** indique qui reçoit le briefing par mail. Un envoi raté est dans les logs du Worker (« Briefing par mail non envoyé »).
+Limites : environ 500 mails par jour chez Gmail, 100 envois par briefing côté Worker. Les abonnés voient ton adresse Gmail. Si le mot de passe d'application est révoqué (ou ton mot de passe Google changé), les envois échouent : refais-en un et repose `GMAIL_MOT_DE_PASSE`. La page **Comptes** indique qui reçoit le briefing par mail. Un envoi raté est dans les logs du Worker (« Briefing par mail non envoyé »).
 
 ---
 
