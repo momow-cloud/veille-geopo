@@ -6,7 +6,8 @@
 
 ## Prochaine étape
 
-**« Le fond » d'office (05/12) : déployé et poussé** (Worker `5696aade`, accord de MOH). À vérifier dès la collecte de 17 h 17 (Paris), dans le
+**« Le fond » d'office (05/12) : déployé et poussé, délais en boucle 13 à 18 jours compris** (Worker `272824db`, accord de MOH).
+**Marche en prod** : la collecte de 17 h 17 a écrit le fond de Gaza (« 8 dossier(s) encore à faire »). Suivre dans le
 journal du pas « npm run jalons » : « Fond de f-… écrit (N dossier(s) encore à faire) » ; les 11 grands dossiers en un jour environ.
 
 **Allègement D1 du 02/12 vérifié le 05/12** : `veille` lit 0,3 M lignes sur 24 h (1,1 M avant). Le quota
@@ -368,7 +369,7 @@ Hors du dossier `worker`, les commandes wrangler demandent `--name veille-geopo`
 > si MOH veut aussi l'automatiser.
 > **Puis, à la demande de MOH, délai étalé** : plus 30 jours pour tous, mais 13 jours pour les deux premiers grands dossiers
 > (Ukraine, Gaza), 14 pour les deux suivants… 18 pour la Birmanie, puis en boucle : un nouveau grand dossier repart à 13 (`joursFraicheurFond`, `shared/src/catalogue.ts`) ; la page
-> dit « à refaire » au même délai. 199 tests verts. **Commité, pas encore déployé.**
+> dit « à refaire » au même délai. 199 tests verts. Déployé (Worker `272824db`, accord de MOH) ; bundle servi avec `%12/2`.
 
 > **2 décembre 2026 — alerte Cloudflare : D1 à 76 % du quota de lignes lues (5 M/jour), atteinte le 01/12
 > au soir (journée de relances et d’essais).** `wrangler d1 insights veille --sort-by reads` donne les coupables
