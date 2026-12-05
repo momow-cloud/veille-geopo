@@ -21,6 +21,9 @@ import {
   promptFond,
   promptHebdo,
   lireReponseHebdo,
+  promptSynthese,
+  lireReponseSynthese,
+  dateEnLettres,
   decrireCouverture,
   retirerSection,
   filtrerDesaccords,
@@ -806,6 +809,17 @@ describe('lecture de la semaine', () => {
         articleIds: ['id00000000000001', 'id00000000000002'],
       },
     ]);
+  });
+
+  it('synthèse des visiteurs : forme Diploweb, dates en lettres, aucune référence ni titre', () => {
+    expect(dateEnLettres('2026-12-01')).toBe('1er décembre 2026');
+    expect(dateEnLettres('2026-11-29')).toBe('29 novembre 2026');
+    const p = promptSynthese({ semaine: { debut: '2026-11-29', fin: '2026-12-05' }, affaires: [], analyses: [art('x1', 'IRIS')] });
+    expect(p.systeme).toContain('du 29 novembre 2026 au 5 décembre 2026');
+    expect(p.systeme).toContain('## Bonnes nouvelles');
+    expect(p.systeme).toContain('Au sommaire');
+    expect(p.message).toContain('[a1] (IRIS');
+    expect(lireReponseSynthese('# Synthèse\nAu Chili, un vote [a1][a2] , puis [a3, a4].\n\n\n## Bonnes nouvelles\nBravo !')).toBe('Au Chili, un vote, puis.\n\n## Bonnes nouvelles\nBravo !');
   });
 
   it('garde la lecture si le JSON est cassé', () => {

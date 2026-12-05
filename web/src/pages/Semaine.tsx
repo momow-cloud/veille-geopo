@@ -26,6 +26,12 @@ const formatLong = new Intl.DateTimeFormat('fr-FR', {
 });
 const jour = (j: string) => new Date(`${j}T12:00:00Z`);
 const periode = (debut: string, fin: string) => `Du ${formatCourt.format(jour(debut))} au ${formatLong.format(jour(fin))}`;
+const formatAnnee = new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
+/** « Synthèse de l’actualité internationale du 29 novembre au 5 décembre 2026 » (le 1er en toutes lettres). */
+function titreSynthese(debut: string, fin: string) {
+  const j = (s: string, annee: boolean) => (annee ? formatAnnee : formatLong).format(jour(s)).replace(/^1 /, '1er ');
+  return `Synthèse de l’actualité internationale du ${j(debut, debut.slice(0, 4) !== fin.slice(0, 4))} au ${j(fin, true)}`;
+}
 
 export function Semaine({ semaine }: { semaine?: string | undefined }) {
   const { donnees, chargement, erreur, recharger, setDonnees } = useChargement(() => api.hebdo(semaine), [semaine]);
@@ -82,7 +88,9 @@ export function Semaine({ semaine }: { semaine?: string | undefined }) {
         sousTitre={
           lecture
             ? `${periode(lecture.debut, lecture.fin)} · ${lecture.nbArticles} articles lus · écrite ${depuis(lecture.creeLe)}`
-            : 'Ce qui relie les sept derniers jours, et trois angles à écrire'
+            : visiteur
+              ? 'La synthèse de l’actualité internationale des sept derniers jours'
+              : 'Ce qui relie les sept derniers jours, et trois angles à écrire'
         }
         actions={
           courante && lecture && !visiteur ? (
@@ -101,17 +109,17 @@ export function Semaine({ semaine }: { semaine?: string | undefined }) {
       ) : !lecture ? (
         <EtatVide
           icone={<CalendarRange size={36} strokeWidth={1.5} />}
-          titre={courante ? 'Pas encore de lecture cette semaine' : 'Pas de lecture pour cette semaine'}
+          titre={`Pas ${courante ? 'encore ' : ''}de ${visiteur ? 'synthèse' : 'lecture'} ${courante ? 'cette' : 'pour cette'} semaine`}
         >
           {courante ? (
             <>
               {visiteur
-                ? 'Gemini relit les affaires les plus couvertes des sept derniers jours et les analyses de fond : ce qui relie la semaine, les signaux faibles, ce que les sources ne disent pas, puis trois angles à écrire.'
+                ? 'Gemini relit les affaires les plus couvertes des sept derniers jours et les analyses de fond, puis écrit la synthèse de l’actualité internationale de la semaine, thème par thème, jusqu’aux bonnes nouvelles.'
                 : 'Gemini relit les affaires les plus couvertes des sept derniers jours et les analyses de fond, face à tes dossiers et à tes analyses en cours : ce qui relie la semaine, les signaux faibles, ce que les sources ne disent pas, puis trois angles à écrire.'}
               <span className="mt-5 flex justify-center">
                 <button className="bouton bouton-plein" onClick={() => void ecrire()} disabled={ecriture}>
                   {ecriture ? <Loader2 size={17} className="animate-spin" /> : <CalendarRange size={17} />}
-                  {ecriture ? 'Lecture en cours (30 s environ)…' : 'Faire la lecture'}
+                  {ecriture ? `${visiteur ? 'Écriture' : 'Lecture'} en cours (30 s environ)…` : visiteur ? 'Écrire la synthèse' : 'Faire la lecture'}
                 </button>
               </span>
             </>
@@ -123,10 +131,13 @@ export function Semaine({ semaine }: { semaine?: string | undefined }) {
         </EtatVide>
       ) : (
         <div className={`grid gap-8 pt-2 pb-6 ${visiteur ? '' : 'lg:grid-cols-[minmax(0,1fr)_360px]'} ${ecriture ? 'opacity-60 transition-opacity' : ''}`} aria-busy={ecriture}>
-          <article className="min-w-0">
+          <article className={`min-w-0 ${visiteur ? 'mx-auto w-full max-w-[46rem]' : ''}`}>
+            {visiteur && <h2 className="mb-5 font-texte text-[1.45rem] leading-tight font-semibold text-balance">{titreSynthese(lecture.debut, lecture.fin)}</h2>}
             <Markdown source={lecture.contenu} />
             <p className="mt-10 border-t border-trait pt-4 text-xs text-encre-3">
-              Écrite par {lecture.modele} à partir de titres et chapôs. Vérifie à la source avant de citer.
+              {visiteur
+                ? `Écrite par ${lecture.modele} à partir des titres et chapôs de la semaine, à la manière des synthèses mensuelles de Diploweb. Vérifiez à la source avant de citer.`
+                : `Écrite par ${lecture.modele} à partir de titres et chapôs. Vérifie à la source avant de citer.`}
             </p>
             <AvisIa
               type="hebdo"

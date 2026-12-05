@@ -1,5 +1,41 @@
 # HANDOFF — archive du journal
 
+> **1er décembre 2026 (soir) — « améliore l'app » : les quatre défauts du briefing, le plafond, le Guardian,
+> le délai Gemini (accord de MOH : « améliore tout ce qu'il y a d'améliorable »).** `shared/src/prompts.ts` :
+> le profil du lecteur exige de garder les mots des sources (pas de « milices » pour des forces armées, pas
+> de « blocus » pour deux navires) ; « Désaccords entre sources » exige deux médias distincts dans la même
+> puce ; santé et vie privée des personnalités hors champ (les procès restent : CPI). Garde-fou en code,
+> `filtrerDesaccords` : une puce de cette section qui cite moins de deux sources distinctes saute, la
+> section aussi si elle reste vide. `MAX_ARTICLES` 350 → 600 (= le `LIMIT 600` du Worker ; le secours
+> accepte 400 000 caractères). Appels Gemini du briefing bornés à 180 s (`delaiMs`, réponse lue comprise),
+> le modèle est écarté comme sur un 503. **The Guardian – World était en panne depuis le 23/11** (HTTP 403,
+> 107 échecs) : le flux répond 200 depuis le PC, même agent utilisateur, donc blocage des IP de GitHub
+> Actions ; passé en recherche RSS Google News `site:theguardian.com/world` (60 articles/24 h, mais
+> plus de chapô). Le Monde Afrique : fausse alerte (voir « Prochaine étape »). 195 tests verts, typecheck
+> propre. Rien à déployer (collecteur et `sources.yaml` lus depuis le dépôt) : actif au prochain passage.
+> **Puis, sur accord de MOH (« Oui, déploie »)** : `LIMIT` du contexte du briefing 600 → 1 000 dans le
+> Worker et `MAX_ARTICLES` 600 → 800 (~355 000 caractères de prompt à 430 par article : sous les 400 000
+> du secours ; au-delà, seul le secours échoue). **Déployé** (Worker `c023540c`, crons intacts ; accueil
+> 200, contexte du briefing 401 sans jeton). Limite non vérifiable sans le jeton d'ingestion : lire
+> « Fenêtre de 24 h : N articles » dans le journal du briefing du 02/12.
+> **Puis, revue de l'app en prod avec MOH connecté en admin (« améliore l'app là »)** : défaut le plus
+> visible, les murs d'étiquettes de source dans le briefing (6 d'affilée en milieu de phrase, doublons
+> « Al Jazeera » « Al Jazeera »). `compacterCitations` (`web/src/lib/markdown.ts`) : chaque source une
+> fois (ses autres articles numérotés, « Al Jazeera 2 »), au-delà de trois étiquettes les deux premières +
+> bouton « +N » qui ouvre le reste ; sources gardées à leur place ; pas en mode `sourcesEnFin` (grands
+> dossiers). Vaut pour briefing, semaine, atelier, anciens briefings. **Déployé** (Worker `7c4b77ae`, accord
+> de MOH ; vu en prod sur le briefing du 01/12 en 375 px, « +4 » ouvert ; l'index servi a mis ~30 s à
+> changer). 198 tests verts. **Puis « corrige aussi le fil et la recherche »** : le tri « hors champ » marche
+> (0 article non trié sur 24 h ; Nikkei Asia 70 articles, 15 écartés) mais se trompe dans les deux sens :
+> garde la vie d'entreprise (NTT East en Indonésie, Komatsu, IPO de Tata), écarte Jensen Huang et les liens
+> de sa compagne avec la Chine, l'alliance japonaise sur la fusion. `promptTri` resserré sur ces deux cas
+> (poussé, actif à la collecte suivante, verdicts passés inchangés). Aide de la recherche raccourcie
+> (« Rechercher… « exact » -exclure ») : **déployée** (Worker `39b870ab`, accord de MOH), vue entière en prod
+> en 375 et 360 px. Encore coupée en 320 px : le champ est `type="search"` et Chrome y réserve ~15 px pour
+> sa croix d'effacement (232 px de contenu, 227 de texte). Laissé tel quel (écrans de 320 px rares).
+> le briefing du 01/12 a été **regénéré à 22 h 25 UTC** (350 articles, `gemini-3.6-flash`, sans ligne
+> « Tour de la nuit, non retenu ») : origine non élucidée.
+
 > **1er décembre 2026 — le tour de la nuit de Courrier international mal pris en compte (signalé par MOH).**
 > Diagnostic sur le briefing du 01/12 (run 46582178175) : l'article « Pendant que vous dormiez » (04 h 00 UTC)
 > était bien dans le prompt, mais **titre seul** (le flux RSS ne donne qu'un chapô générique, parfois vide).

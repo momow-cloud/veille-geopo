@@ -62,8 +62,11 @@ export function lundiDe(jour: string): string {
   return new Date(ms - decalage * 86_400_000).toISOString().slice(0, 10);
 }
 
-/** Clé des lectures des visiteurs (sans dossiers ni pièces). */
-export const HEBDO_PUBLIC = 'public';
+/**
+ * Clé de la synthèse des visiteurs (sans dossiers ni pièces, à la manière de Diploweb).
+ * Jusqu'au 05/12/2026 c'était 'public', avec la lecture d'analyste : ces lignes ne sont plus lues.
+ */
+export const HEBDO_PUBLIC = 'synthese';
 
 export async function lireHebdo(db: D1Database, compte: string, semaine: string): Promise<LectureHebdo | null> {
   const l = await db.prepare('SELECT * FROM hebdos WHERE semaine = ? AND compte_id = ?').bind(semaine, compte).first<Ligne>();

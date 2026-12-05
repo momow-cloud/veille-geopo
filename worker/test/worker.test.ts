@@ -273,6 +273,27 @@ describe('comptes', () => {
     expect(page.corps.lecture).toEqual([]);
   });
 
+  it('un visiteur reçoit la synthèse de la semaine à la Diploweb, sans dossiers ni angles', async () => {
+    await creer('Public', 'visiteur', 'phrase des visiteurs');
+    const visiteur = await connecter('phrase des visiteurs');
+    await ingerer(await jeuDeDonnees());
+    await api('/dossiers', json('POST', { titre: 'Russie : sanctions', motsCles: ['sanctions'], these: 'Elles mordent enfin.' }));
+    const espion = vi.spyOn(globalThis, 'fetch').mockImplementation(async (_e, init) => {
+      const corps = JSON.stringify(JSON.parse(String(init?.body)));
+      expect(corps).toContain('Diploweb');
+      expect(corps).toContain('Bonnes nouvelles');
+      expect(corps).not.toContain('Elles mordent enfin.');
+      return Response.json({ candidates: [{ content: { parts: [{ text: '# Titre\nChapeau.\n\nAu sommaire : Pression sur Moscou ; etc.\n\n## Pression sur Moscou\nEn Russie, les sanctions [a3][a2] pèsent .\n\n```json\n{"angles":[]}\n```' }] } }] });
+    });
+    const ecrite = await en(visiteur, '/hebdo', json('POST', {}));
+    expect(ecrite.statut).toBe(200);
+    expect(ecrite.corps.lecture).toMatchObject({ angles: [], contenu: 'Chapeau.\n\nAu sommaire : Pression sur Moscou ; etc.\n\n## Pression sur Moscou\nEn Russie, les sanctions pèsent.' });
+    expect((await en(visiteur, '/hebdo')).corps.lecture.contenu).toBe(ecrite.corps.lecture.contenu);
+    expect((await en(visiteur, '/hebdo', json('POST', {}))).statut).toBe(409);
+    expect(espion).toHaveBeenCalledTimes(1);
+    expect((await api('/hebdo')).corps.lecture).toBeNull();
+  });
+
   it('la gestion des comptes et les avis sont réservés à MOH ; supprimer un compte coupe sa session', async () => {
     const ines = await creer('Inès', 'membre', 'phrase du membre ines');
     const membre = await connecter('phrase du membre ines');

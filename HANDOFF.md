@@ -6,6 +6,12 @@
 
 ## Prochaine étape
 
+**Synthèse de la semaine des visiteurs à la Diploweb (05/12) : écrite, testée, à déployer** (`npm run deployer`, accord de
+MOH). Puis, connecté en visiteur, « Écrire la synthèse » et juger le premier texte contre une synthèse d'Axelle Degans :
+intertitres éditoriaux, ouvertures par pays, longueur (1 200 à 1 800 mots), aucun fait hors des extraits. Une seule synthèse
+par semaine pour tous les visiteurs, sans « Refaire » : si la première est ratée, la supprimer en base
+(`DELETE FROM hebdos WHERE compte_id = 'synthese' AND semaine = '…'`) avant d'en relancer une.
+
 **« Le fond » d'office (05/12) : déployé et poussé, délais en boucle 13 à 18 jours compris** (Worker `272824db`, accord de MOH).
 **Marche en prod** : la collecte de 17 h 17 a écrit le fond de Gaza (« 8 dossier(s) encore à faire »). Suivre dans le
 journal du pas « npm run jalons » : « Fond de f-… écrit (N dossier(s) encore à faire) » ; les 11 grands dossiers en un jour environ.
@@ -358,6 +364,22 @@ Hors du dossier `worker`, les commandes wrangler demandent `--name veille-geopo`
 
 ## Journal
 
+> **5 décembre 2026 (soir) — « La semaine » des visiteurs devient une synthèse à la Diploweb.** Demande de MOH :
+> pour les visiteurs, l'onglet Semaine doit être une synthèse de l'actualité internationale « écrite exactement de la même
+> façon » que les synthèses mensuelles d'Axelle Degans (Diploweb ; novembre 2026 relue pour la forme). Nouveau prompt
+> `promptSynthese` (`shared/src/prompts.ts`) : chapeau de deux phrases adressé au lecteur, ligne « Au sommaire : … ; etc. »,
+> 6 à 9 blocs thématiques sous des intertitres éditoriaux (« Le sort des urnes »), paragraphes de 60 à 150 mots ouverts
+> sur le pays (« Au Chili, »), date dans la phrase et année en entier, citations courtes en « », puis « Ne pas oublier » et
+> « Bonnes nouvelles » ; 1 200 à 1 800 mots ; prose sans puces ni gras ni références (`lireReponseSynthese` retire titre,
+> [aN] et blocs de code). Gardés : aucun fait hors des extraits, les mots des sources. Pas de signature ni de copyright
+> (on imite une forme, on ne se fait pas passer pour l'autrice). Le Worker (`ecrireSynthese`, `routes/app.ts`) lui donne
+> 70 affaires (45 pour la lecture d'analyste), température 0,6, 8 192 tokens. Clé des visiteurs `'public'` → `'synthese'`
+> (`HEBDO_PUBLIC`, `db/hebdo.ts`) : l'ancienne lecture publique de la semaine en cours ne bloque plus la nouvelle (lignes
+> `'public'` laissées en base, plus lues). Écran : titre « Synthèse de l'actualité internationale du … au … », colonne de
+> lecture centrée, bouton « Écrire la synthèse ». La lecture d'analyste (MOH, membres) est inchangée. 201 tests verts,
+> typecheck propre ; rendu vu en local (visiteur de test, texte d'exemple, supprimés ensuite) en grand écran sombre et
+> 375 px clair. **Pas déployé**, pas de vraie synthèse générée (pas de clé Gemini en local).
+
 > **5 décembre 2026 — « Le fond » des grands dossiers s'écrit d'office.** Demande de MOH (onglet « Fond & risque »
 > de Gaza vide, bouton « Construire le fond »). Génération sortie de la route dans `construireFond` (`worker/src/routes/app.ts`),
 > appelée par le bouton et par la nouvelle route `POST /api/ingest/fond` (jeton) : un dossier par appel, d'abord ceux
@@ -382,42 +404,6 @@ Hors du dossier `worker`, les commandes wrangler demandent `--name veille-geopo`
 > quand des articles sont purgés, ou au passage de 3 h UTC. Tests (198) et typecheck verts. Le 02/12 à 21 h UTC :
 > 1,1 M lignes lues sur 24 h. Déployé sur accord de MOH (« Oui, déploie ») : Worker `f7bcf3ce`.
 
-
-> **1er décembre 2026 (soir) — « améliore l'app » : les quatre défauts du briefing, le plafond, le Guardian,
-> le délai Gemini (accord de MOH : « améliore tout ce qu'il y a d'améliorable »).** `shared/src/prompts.ts` :
-> le profil du lecteur exige de garder les mots des sources (pas de « milices » pour des forces armées, pas
-> de « blocus » pour deux navires) ; « Désaccords entre sources » exige deux médias distincts dans la même
-> puce ; santé et vie privée des personnalités hors champ (les procès restent : CPI). Garde-fou en code,
-> `filtrerDesaccords` : une puce de cette section qui cite moins de deux sources distinctes saute, la
-> section aussi si elle reste vide. `MAX_ARTICLES` 350 → 600 (= le `LIMIT 600` du Worker ; le secours
-> accepte 400 000 caractères). Appels Gemini du briefing bornés à 180 s (`delaiMs`, réponse lue comprise),
-> le modèle est écarté comme sur un 503. **The Guardian – World était en panne depuis le 23/11** (HTTP 403,
-> 107 échecs) : le flux répond 200 depuis le PC, même agent utilisateur, donc blocage des IP de GitHub
-> Actions ; passé en recherche RSS Google News `site:theguardian.com/world` (60 articles/24 h, mais
-> plus de chapô). Le Monde Afrique : fausse alerte (voir « Prochaine étape »). 195 tests verts, typecheck
-> propre. Rien à déployer (collecteur et `sources.yaml` lus depuis le dépôt) : actif au prochain passage.
-> **Puis, sur accord de MOH (« Oui, déploie »)** : `LIMIT` du contexte du briefing 600 → 1 000 dans le
-> Worker et `MAX_ARTICLES` 600 → 800 (~355 000 caractères de prompt à 430 par article : sous les 400 000
-> du secours ; au-delà, seul le secours échoue). **Déployé** (Worker `c023540c`, crons intacts ; accueil
-> 200, contexte du briefing 401 sans jeton). Limite non vérifiable sans le jeton d'ingestion : lire
-> « Fenêtre de 24 h : N articles » dans le journal du briefing du 02/12.
-> **Puis, revue de l'app en prod avec MOH connecté en admin (« améliore l'app là »)** : défaut le plus
-> visible, les murs d'étiquettes de source dans le briefing (6 d'affilée en milieu de phrase, doublons
-> « Al Jazeera » « Al Jazeera »). `compacterCitations` (`web/src/lib/markdown.ts`) : chaque source une
-> fois (ses autres articles numérotés, « Al Jazeera 2 »), au-delà de trois étiquettes les deux premières +
-> bouton « +N » qui ouvre le reste ; sources gardées à leur place ; pas en mode `sourcesEnFin` (grands
-> dossiers). Vaut pour briefing, semaine, atelier, anciens briefings. **Déployé** (Worker `7c4b77ae`, accord
-> de MOH ; vu en prod sur le briefing du 01/12 en 375 px, « +4 » ouvert ; l'index servi a mis ~30 s à
-> changer). 198 tests verts. **Puis « corrige aussi le fil et la recherche »** : le tri « hors champ » marche
-> (0 article non trié sur 24 h ; Nikkei Asia 70 articles, 15 écartés) mais se trompe dans les deux sens :
-> garde la vie d'entreprise (NTT East en Indonésie, Komatsu, IPO de Tata), écarte Jensen Huang et les liens
-> de sa compagne avec la Chine, l'alliance japonaise sur la fusion. `promptTri` resserré sur ces deux cas
-> (poussé, actif à la collecte suivante, verdicts passés inchangés). Aide de la recherche raccourcie
-> (« Rechercher… « exact » -exclure ») : **déployée** (Worker `39b870ab`, accord de MOH), vue entière en prod
-> en 375 et 360 px. Encore coupée en 320 px : le champ est `type="search"` et Chrome y réserve ~15 px pour
-> sa croix d'effacement (232 px de contenu, 227 de texte). Laissé tel quel (écrans de 320 px rares).
-> le briefing du 01/12 a été **regénéré à 22 h 25 UTC** (350 articles, `gemini-3.6-flash`, sans ligne
-> « Tour de la nuit, non retenu ») : origine non élucidée.
 
 ## Décisions (et pourquoi)
 

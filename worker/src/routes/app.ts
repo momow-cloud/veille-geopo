@@ -25,6 +25,8 @@ import {
   promptEssentiel,
   promptFond,
   promptHebdo,
+  promptSynthese,
+  lireReponseSynthese,
   lireReponseHebdo,
   decrireCouverture,
   promptPrecedents,
@@ -512,7 +514,7 @@ app.post('/hebdo', async (c) => {
     return c.json({ erreur: 'La lecture de cette semaine est déjà faite.' }, 409);
   }
   const [recents, analyses, dossiers, pieces] = await Promise.all([
-    listerArticles(db, { depuis: ilYaJours(7), grouper: true, limite: 120 }),
+    listerArticles(db, { depuis: ilYaJours(7), grouper: true, limite: visiteur ? 200 : 120 }),
     listerArticles(db, {
       typesSources: TYPES_ANALYSE,
       depuis: ilYaJours(7),
@@ -526,9 +528,10 @@ app.post('/hebdo', async (c) => {
   const affaires = recents.articles
     .filter((a) => !vus.has(a.id))
     .sort((a, b) => (b.sujet?.nbSources ?? 1) - (a.sujet?.nbSources ?? 1))
-    .slice(0, 45)
+    .slice(0, visiteur ? 70 : 45)
     .sort((a, b) => a.publieLe.localeCompare(b.publieLe));
   if (affaires.length + analyses.articles.length === 0) return c.json({ erreur: 'Aucun article cette semaine : rien à relier.' }, 409);
+  if (visiteur) return ecrireSynthese(c, { debut, fin, affaires, analyses: analyses.articles });
   const il90j = dateParis(new Date(Date.now() - 90 * 86_400_000));
   const prompt = promptHebdo({
     semaine: { debut, fin },
@@ -572,6 +575,50 @@ app.post('/hebdo', async (c) => {
     return c.json({ erreur: message }, 502);
   }
 });
+
+/**
+ * Synthèse des visiteurs, à la manière des synthèses mensuelles de Diploweb : plus d'affaires
+ * (70), pas de dossiers ni d'angles, aucune référence dans le texte.
+ */
+async function ecrireSynthese(
+  c: Context<Contexte>,
+  o: { debut: string; fin: string; affaires: Awaited<ReturnType<typeof listerArticles>>['articles']; analyses: Awaited<ReturnType<typeof listerArticles>>['articles'] },
+) {
+  const prompt = promptSynthese({
+    semaine: { debut: o.debut, fin: o.fin },
+    affaires: o.affaires.map((a) => ({
+      titre: a.sujet?.titre ?? a.titre,
+      nbSources: a.sujet?.nbSources ?? 1,
+      apport: a.sujet?.dernierApport ?? a.apport,
+      article: versContexte(a),
+    })),
+    analyses: o.analyses.map(versContexte),
+  });
+  try {
+    const { texte, modele } = await appelerGemini({
+      cle: c.env.GEMINI_API_KEY!,
+      modeles: lireModeles(c.env.GEMINI_MODELS),
+      secours: secoursIa(c.env),
+      systeme: prompt.systeme,
+      message: prompt.message,
+      temperature: 0.6,
+      maxSortie: 8192,
+    });
+    const lecture = await hebdo.enregistrerHebdo(c.env.DB, hebdo.HEBDO_PUBLIC, {
+      semaine: hebdo.lundiDe(o.fin),
+      debut: o.debut,
+      fin: o.fin,
+      contenu: lireReponseSynthese(texte),
+      angles: [],
+      modele,
+      nbArticles: o.affaires.length + o.analyses.length,
+    });
+    return c.json({ lecture });
+  } catch (e) {
+    const message = e instanceof ErreurGemini ? e.message : 'Erreur inattendue pendant l’appel à Gemini.';
+    return c.json({ erreur: message }, 502);
+  }
+}
 
 // Un angle devient une idée de l'atelier (titre, thèse, articles d'appui) ; une seule fois.
 app.post('/hebdo/:semaine/angles/:n/piece', async (c) => {

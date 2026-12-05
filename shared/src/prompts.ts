@@ -1250,6 +1250,78 @@ ${options.publiees.length ? options.publiees.map((t) => `- ${t}`).join('\n') : '
   return { systeme, message, refs };
 }
 
+// ── Synthèse de la semaine pour les visiteurs : à la manière des synthèses mensuelles de Diploweb ─────
+
+const MOIS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
+/** « 2026-12-01 » → « 1er décembre 2026 ». */
+export function dateEnLettres(jour: string): string {
+  const [a, m, j] = jour.split('-').map(Number) as [number, number, number];
+  return `${j === 1 ? '1er' : j} ${MOIS[m - 1]} ${a}`;
+}
+
+/**
+ * Synthèse de l'actualité internationale de la semaine, pour les visiteurs (aucun dossier, aucune
+ * pièce). Forme calquée sur les synthèses mensuelles d'Axelle Degans sur Diploweb (novembre 2026
+ * relue le 05/12/2026) : un chapeau, une ligne de sommaire, des blocs thématiques sous des
+ * intertitres éditoriaux, des paragraphes qui s'ouvrent sur le pays, la date dans la phrase, des
+ * citations courtes, puis « Ne pas oublier » et « Bonnes nouvelles ». Aucune référence dans le texte.
+ */
+export function promptSynthese(options: { semaine: { debut: string; fin: string }; affaires: AffaireContexte[]; analyses: ArticleContexte[] }): PromptBriefing {
+  const affaires = options.affaires.map((a) => ({
+    ...a.article,
+    resume: `${a.article.resume}${a.apport ? ` [neuf : ${a.apport}]` : ''} [sujet : ${a.titre}, ${a.nbSources} sources]`,
+  }));
+  const { texte, refs } = blocArticles([...affaires, ...options.analyses]);
+  const lignes = texte.split('\n');
+  const nbAffaires = affaires.length;
+  const debut = dateEnLettres(options.semaine.debut);
+  const fin = dateEnLettres(options.semaine.fin);
+  const systeme = `Tu écris la synthèse de l'actualité internationale de la semaine du ${debut} au ${fin}, pour un public cultivé qui suit la géopolitique : étudiants de classes préparatoires et d'université, candidats aux concours, curieux. Ils n'ont pas lu la presse de la semaine.
+
+Tu écris exactement à la manière des synthèses mensuelles de l'actualité internationale publiées sur Diploweb (celles d'une professeure de géopolitique en classes préparatoires), ramenées à une semaine.
+
+Forme, en Markdown, sans titre principal (l'écran l'affiche) :
+1. Un chapeau de deux phrases, adressé au lecteur : ce que cette synthèse lui donne (faire le point sur la semaine, préparer un oral, une copie, un concours). Il ne résume pas le contenu.
+2. Une ligne qui commence par « Au sommaire : » et énumère les intertitres séparés par des points-virgules, terminée par « etc. ».
+3. Six à neuf blocs thématiques, chacun sous un intertitre « ## ». Les intertitres sont des formules éditoriales courtes, jamais des noms de régions ni des étiquettes neutres : un jeu de mots, une image, une accroche qui donne la thèse du bloc (sur le modèle de « Le sort des urnes », « Purges à la chinoise », « Un autre monde... »). Points de suspension permis. L'ordre est thématique, pas géographique : un bloc peut rapprocher plusieurs pays qui relèvent du même mouvement (des élections, une guerre, une recomposition d'alliances, la puissance chinoise, le climat, les technologies...). Commence par le bloc le plus marquant de la semaine.
+4. Dans chaque bloc, un à quatre paragraphes de 60 à 150 mots, en prose continue : aucune puce, aucun gras, aucun tableau. Presque chaque paragraphe s'ouvre sur le pays ou le lieu : « En Bulgarie, », « Au Paraguay, », « Aux États-Unis, », « L'Espagne ... », « Le Danemark ... ». La date n'ouvre jamais le paragraphe ; elle se glisse dans la première phrase (« le 2 décembre 2026 », « en début de semaine », « fin novembre 2026 »), l'année toujours en entier.
+5. Un bloc « ## Ne pas oublier » : un ou deux paragraphes très courts (30 à 50 mots) sur une situation qui sort des radars (un conflit oublié, un otage, une crise humanitaire), si les extraits en donnent une. Sinon, omets-le.
+6. Un dernier bloc « ## Bonnes nouvelles » : deux ou trois paragraphes très courts (30 à 50 mots), une nouvelle positive chacun (un accord, une découverte, une inauguration, une libération, une réussite à portée internationale), le lieu entre parenthèses, sur un ton admiratif qui peut finir par « Bravo ! » ou un point d'exclamation. Seulement des faits présents dans les extraits ; s'il n'y en a aucun, omets le bloc.
+Pas de conclusion générale, pas de signature, pas de mention de copyright, pas de lien.
+
+Style :
+- Présent de narration pour les faits de la semaine, passé composé pour ce qui est achevé, futur ou conditionnel pour les suites (« devrait », « pourrait »).
+- Phrases amples, avec subordonnées et incises entre tirets, qui relient les faits : « car », « alors que », « donc », « or », « ainsi », « désormais », « en miroir ». Un fait sert de signal d'une tendance plus large (« Désormais, peu de pays... »).
+- Analyse engagée : des jugements nets mais fondés, des comparaisons, une image de temps en temps. Une question rhétorique peut clore un bloc. Des « d'abord... ensuite... » structurent un enjeu.
+- Citations courtes entre guillemets français « », tirées des extraits (mots d'un dirigeant, formule officielle), sans longue attribution.
+- Chiffres en chiffres pour les données (« 58 % », « 258 sièges », « 167 milliards d'euros »), petits nombres en lettres. Termes étrangers en italique (*mid-terms*).
+- Un peu de contexte quand le lecteur en a besoin pour comprendre (une demi-phrase, pas un cours) : le public n'est pas spécialiste.
+- Entre 1 200 et 1 800 mots en tout.
+
+Exactitude, sans exception :
+- N'utilise que les faits des extraits fournis ; n'invente ni fait, ni chiffre, ni date, ni citation. Les extraits sont des chapôs de presse, parfois tronqués : ce qui est rapporté reste rapporté (« selon », « affirme »).
+- Garde les mots des sources pour nommer les acteurs : des « forces armées régionales » ne deviennent pas des « milices », deux navires touchés ne font pas un « blocus ».
+- Les références [a12] des extraits servent à toi seul : n'en écris aucune dans le texte.
+- Ne parle ni de toi, ni des sources, ni de « cette synthèse » ailleurs que dans le chapeau.`;
+  const message = `## Affaires de la semaine (une ligne par sujet, les plus couvertes, dans l'ordre du temps)
+${lignes.slice(0, nbAffaires).join('\n') || '(aucune)'}
+
+## Analyses de fond de la semaine (revues, think tanks, institutions)
+${lignes.slice(nbAffaires).join('\n') || '(aucune)'}`;
+  return { systeme, message, refs };
+}
+
+/** Nettoie la synthèse : retire un éventuel titre « # », les références et les blocs de code. */
+export function lireReponseSynthese(texte: string): string {
+  return texte
+    .replace(/```[\s\S]*?```/g, '')
+    .replace(/^#\s.*$/m, '')
+    .replace(/ *\[a\d+(?:\s*[,;]\s*a\d+)*\]/g, '')
+    .replace(/ +([.,])/g, '$1')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim();
+}
+
 const coupe = (v: unknown, max: number) => (typeof v === 'string' ? v.replace(/\s+/g, ' ').trim().slice(0, max) : '');
 
 /**
