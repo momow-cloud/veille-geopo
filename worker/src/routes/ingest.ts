@@ -1,6 +1,6 @@
 /** Routes du collecteur GitHub Actions (jeton INGEST_TOKEN). */
 import { Hono } from 'hono';
-import { briefingEntrantSchema, histoireEntranteSchema, ingestionSchema, jalonsEntrantSchema, rattrapageEntrantSchema, sujetsEntrantSchema } from '@veille/shared';
+import { briefingEntrantSchema, dateParis, histoireEntranteSchema, ingestionSchema, jalonsEntrantSchema, rattrapageEntrantSchema, sujetsEntrantSchema } from '@veille/shared';
 import { FRONTS, joursFraicheurFond } from '@veille/shared/catalogue';
 import { exigerJetonIngestion } from '../auth.ts';
 import { contexteBriefing, contexteSujets, enregistrerBriefing, enregistrerSujets, ingerer } from '../db/ingestion.ts';
@@ -8,6 +8,7 @@ import { contexteJalons, enregistrerHistoire, enregistrerJalons, enregistrerRatt
 import { construireFond } from './app.ts';
 import type { Contexte } from '../env.ts';
 import { demanderSecours } from '../secours.ts';
+import { envoyerBriefingDuJour } from '../courriel.ts';
 import { z } from 'zod';
 
 export const ingest = new Hono<Contexte>();
@@ -30,7 +31,15 @@ ingest.post('/briefing', async (c) => {
   const r = briefingEntrantSchema.safeParse(await c.req.json().catch(() => undefined));
   if (!r.success) return c.json({ erreur: 'données invalides', details: r.error.issues.slice(0, 10) }, 400);
   await enregistrerBriefing(c.env.DB, r.data);
-  return c.json({ ok: true });
+  // Par mail, le briefing du jour seulement (pas un ancien qu'on rattrape ou qu'on corrige).
+  if (r.data.date !== dateParis()) return c.json({ ok: true });
+  try {
+    const courriels = await envoyerBriefingDuJour(c.env, new URL(c.req.url).origin, r.data.date, r.data.public === true);
+    return c.json({ ok: true, courriels });
+  } catch (e) {
+    console.error(`Briefing par mail : ${(e as Error).message}`);
+    return c.json({ ok: true, courriels: { erreur: (e as Error).message.slice(0, 200) } });
+  }
 });
 
 ingest.get('/sujets', async (c) => {

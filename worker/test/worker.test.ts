@@ -1,6 +1,6 @@
 import { env, exports } from 'cloudflare:workers';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { idArticle, type Article, type Ingestion } from '@veille/shared';
+import { dateParis, idArticle, type Article, type Ingestion } from '@veille/shared';
 
 const BASE = 'https://veille.test';
 const JETON_INGEST = 'jeton-ingestion-de-test';
@@ -140,6 +140,63 @@ describe('comptes', () => {
     expect(r.statut).toBe(201);
     return r.corps.compte as { id: string };
   }
+
+  it('briefing par mail : confirmation, envoi du jour une seule fois, désinscription', async () => {
+    const envoyes: { to: { email: string }[]; subject: string; htmlContent: string; headers?: Record<string, string> }[] = [];
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (entree, init) => {
+      expect(String(entree)).toBe('https://api.brevo.com/v3/smtp/email');
+      envoyes.push(JSON.parse(String(init?.body)));
+      return new Response('{"messageId":"x"}', { status: 201 });
+    });
+    const compte = await creer('Lecteur', 'visiteur', 'phrase du lecteur mail');
+    const visiteur = await connecter('phrase du lecteur mail');
+    expect((await en(visiteur, '/abonnement')).corps).toEqual({ disponible: true, email: null, confirme: false });
+    expect((await en(visiteur, '/abonnement', json('PUT', { email: 'pas une adresse' }))).statut).toBe(400);
+
+    const demande = await en(visiteur, '/abonnement', json('PUT', { email: ' Lecteur@Exemple.fr ' }));
+    expect(demande.corps).toEqual({ disponible: true, email: 'lecteur@exemple.fr', confirme: false });
+    expect(envoyes).toHaveLength(1);
+    const lien = /href="(https:\/\/veille\.test\/api\/courriel\/confirmer\?j=[^"]+)"/.exec(envoyes[0]!.htmlContent)?.[1];
+    expect(lien).toBeTruthy();
+    // Redemander tout de suite ne renvoie pas de mail.
+    expect((await en(visiteur, '/abonnement', json('PUT', { email: 'lecteur@exemple.fr' }))).statut).toBe(429);
+
+    // Non confirmé : rien ne part.
+    const ingest = (corps: unknown) => requete('/api/ingest/briefing', json('POST', corps, { authorization: `Bearer ${JETON_INGEST}` }));
+    const aujourdhui = dateParis();
+    const publique = { date: aujourdhui, modele: 'm', contenu: '## L’essentiel\n- Fait [Le Monde](https://lemonde.fr/a)[DW](https://dw.com/b).', nbArticles: 3, public: true };
+    await ingest(publique);
+    expect(envoyes).toHaveLength(1);
+
+    expect((await requete(lien!.replace('https://veille.test', ''))).status).toBe(200);
+    expect((await en(visiteur, '/abonnement')).corps.confirme).toBe(true);
+    expect((await api('/comptes')).corps.comptes.find((c: any) => c.id === compte.id).courriel).toBe('lecteur@exemple.fr');
+
+    // La version commune (MOH, membres) ne va pas au visiteur ; un ancien briefing ne part pas.
+    await ingest({ ...publique, public: false, contenu: '## Dossiers suivis\nUkraine' });
+    await ingest({ ...publique, date: '2026-01-01' });
+    expect(envoyes).toHaveLength(1);
+
+    const r = (await (await ingest(publique)).json()) as any;
+    expect(r.courriels).toEqual({ envoyes: 1, echecs: 0 });
+    const mail = envoyes[1]!;
+    expect(mail.to).toEqual([{ email: 'lecteur@exemple.fr' }]);
+    expect(mail.htmlContent).toContain('<a href="https://lemonde.fr/a">Le Monde</a> · <a href="https://dw.com/b">DW</a>');
+    expect(mail.htmlContent).not.toContain('<button');
+    const desinscription = mail.headers?.['List-Unsubscribe']?.slice(1, -1) ?? '';
+    expect(desinscription).toMatch(/^https:\/\/veille\.test\/api\/courriel\/desinscrire\?j=/);
+
+    // Réenvoyé (briefing refait) : ne repart pas.
+    await ingest(publique);
+    expect(envoyes).toHaveLength(2);
+
+    // Le lien ouvert (GET) ne désinscrit pas ; le bouton (POST) si.
+    expect((await requete(desinscription.replace('https://veille.test', ''))).status).toBe(200);
+    expect((await en(visiteur, '/abonnement')).corps.confirme).toBe(true);
+    expect((await requete(desinscription.replace('https://veille.test', ''), { method: 'POST' })).status).toBe(200);
+    expect((await en(visiteur, '/abonnement')).corps).toEqual({ disponible: true, email: null, confirme: false });
+    expect((await requete('/api/courriel/confirmer?j=jeton-inconnu-0123456789')).status).toBe(404);
+  });
 
   it('la phrase désigne le compte et son rôle', async () => {
     await creer('Inès', 'membre', 'phrase du membre ines');

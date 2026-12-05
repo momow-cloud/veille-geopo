@@ -3,6 +3,7 @@
  */
 import type { ActionAtelier, AvisEntrant, DepotRisque, DossierSaisi, FicheRisque, JalonEntrant, NoteEntrante, PieceEntrante } from '@veille/shared';
 import type {
+  Abonnement,
   Article,
   Avis,
   BilanAvis,
@@ -176,6 +177,9 @@ export const api = {
 
   datesBriefings: () => appel<{ dates: string[] }>('/briefings'),
   briefing: (date?: string) => appel<{ briefing: Briefing | null }>(date ? `/briefings/${date}` : '/briefings/dernier'),
+  abonnement: () => appel<Abonnement>('/abonnement'),
+  abonner: (email: string) => appel<Abonnement>('/abonnement', envoyer('PUT', { email })),
+  desabonner: () => appel<Abonnement>('/abonnement', envoyer('DELETE')),
 
   dossiers: () => appel<{ dossiers: Dossier[] }>('/dossiers'),
   dossier: (id: string) => appel<{ dossier: Dossier }>(`/dossiers/${id}`),

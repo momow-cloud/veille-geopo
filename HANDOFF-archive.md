@@ -1,5 +1,18 @@
 # HANDOFF — archive du journal
 
+> **5 décembre 2026 — « Le fond » des grands dossiers s'écrit d'office.** Demande de MOH (onglet « Fond & risque »
+> de Gaza vide, bouton « Construire le fond »). Génération sortie de la route dans `construireFond` (`worker/src/routes/app.ts`),
+> appelée par le bouton et par la nouvelle route `POST /api/ingest/fond` (jeton) : un dossier par appel, d'abord ceux
+> sans fond, puis ceux au fond de plus de 30 jours (`fondsAFaire`, `db/jalons.ts`) ; dossier sans article sauté, Gemini
+> en panne arrête. Le collecteur l'appelle à chaque passage (étape 4 de `npm run jalons`, `--seulement=fond`) ; le
+> workflow manuel « Chronologies » en fait 12 d'un coup. Assertions ajoutées au test du grand dossier (198 tests verts),
+> typecheck OK. **Déployé (Worker `5696aade`, accord de MOH) et poussé** : `POST /api/ingest/fond` 401 sans jeton, bundle servi avec « s’écrit d’office ». La partie
+> « Risque pays » reste au dépôt manuel de PDF Bpifrance (règle de CLAUDE.md : jamais d'import automatique) ; à rediscuter
+> si MOH veut aussi l'automatiser.
+> **Puis, à la demande de MOH, délai étalé** : plus 30 jours pour tous, mais 13 jours pour les deux premiers grands dossiers
+> (Ukraine, Gaza), 14 pour les deux suivants… 18 pour la Birmanie, puis en boucle : un nouveau grand dossier repart à 13 (`joursFraicheurFond`, `shared/src/catalogue.ts`) ; la page
+> dit « à refaire » au même délai. 199 tests verts. Déployé (Worker `272824db`, accord de MOH) ; bundle servi avec `%12/2`.
+
 > **2 décembre 2026 — alerte Cloudflare : D1 à 76 % du quota de lignes lues (5 M/jour), atteinte le 01/12
 > au soir (journée de relances et d’essais).** `wrangler d1 insights veille --sort-by reads` donne les coupables
 > (à refaire au prochain avertissement). Sur 7 jours : titres des sujets du regroupement 1,8 M (14 000 lignes par

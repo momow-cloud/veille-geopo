@@ -31,6 +31,8 @@ const TABLES = [
   'sante_sources',
   'sources',
   'tentatives_connexion',
+  'abonnements',
+  'envois_briefing',
 ];
 beforeEach(async () => {
   await env.DB.batch([...TABLES.map((t) => env.DB.prepare(`DELETE FROM ${t}`)), env.DB.prepare("DELETE FROM comptes WHERE id <> 'admin'")]);

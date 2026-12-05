@@ -223,6 +223,22 @@ cd worker && npx wrangler secret put GITHUB_DISPATCH_TOKEN
 
 Si le jeton expire, le Worker n'arrive plus à lancer les workflows (l'erreur est dans les logs du Worker, `npx wrangler tail`) : supprime `HORLOGE` le temps d'en refaire un.
 
+### 3.7 Le briefing par mail (facultatif, Brevo gratuit)
+
+Chaque compte peut recevoir son briefing chaque matin : bloc **Par mail** en bas de la page Briefing, adresse confirmée par un lien, désinscription en un clic dans chaque mail. Les visiteurs reçoivent leur version (sans tes dossiers), toi et les membres la version commune. Le Worker envoie dès que le collecteur dépose le briefing du jour, une seule fois par compte et par jour. Sans configuration, le bloc n'apparaît pas.
+
+1. Crée un compte sur [brevo.com](https://www.brevo.com) (offre gratuite, 300 mails par jour, sans carte bancaire).
+2. **Expéditeurs** : ajoute et valide l'adresse d'envoi. Le mieux : une adresse sur un domaine à toi, avec le domaine authentifié dans Brevo (enregistrements DNS qu'il donne). Une adresse Gmail marche, mais les mails risquent davantage de finir en indésirables.
+3. **SMTP & API**, **Clés API** : crée une clé, puis pose-la dans le Worker :
+
+```bash
+cd worker && npx wrangler secret put BREVO_API_KEY
+```
+
+4. Dans `worker/wrangler.jsonc`, ajoute à `vars` l'adresse validée et le nom affiché : `"COURRIEL_EXPEDITEUR": "toi@ton-domaine.fr"`, `"COURRIEL_NOM": "Veille géopolitique"`. Puis `npm run deployer`.
+
+Limites : 35 envois par briefing (plafond de sous-requêtes du Worker gratuit), et le quota de Brevo. La page **Comptes** indique qui reçoit le briefing par mail. Un envoi raté est dans les logs du Worker (« Briefing par mail non envoyé »).
+
 ---
 
 ## 4. Installer l'app sur téléphone et ordinateur

@@ -6,6 +6,11 @@
 
 ## Prochaine étape
 
+**Briefing par mail (05/12, nuit) : construit, testé, pas déployé.** À MOH : créer un compte Brevo (gratuit, sans carte),
+valider l'adresse d'envoi (idéalement sur un domaine à lui, authentifié dans Brevo), `npx wrangler secret put BREVO_API_KEY`,
+ajouter `COURRIEL_EXPEDITEUR` et `COURRIEL_NOM` aux `vars` de `worker/wrangler.jsonc` (README §3.7), puis `npm run deployer`
+(migration 0016). Ensuite : s'abonner soi-même, confirmer, et vérifier le lendemain à 6 h 30 l'arrivée du mail (indésirables ?).
+
 **Interface sans « Gemini » ni « IA » (05/12) : déployée** (Worker `8542daa1`, accord de MOH ; bundle servi vérifié, zéro « Gemini »).
 
 **Synthèse de la semaine des visiteurs à la Diploweb (05/12) : déployée** (Worker `7cfd17d5`, accord de MOH ; bundle servi
@@ -366,6 +371,18 @@ Hors du dossier `worker`, les commandes wrangler demandent `--name veille-geopo`
 
 ## Journal
 
+> **5 décembre 2026 (nuit, suite) — briefing par mail, construit et testé, pas déployé.** Question de MOH (« envoyer
+> chaque jour par mail le briefing aux inscrits ? »), puis « choisis ce qu'il y a de mieux » : **Brevo** (API HTTP, 300 mails/jour,
+> sans carte bancaire). Migration 0016 (`abonnements` : une adresse par compte, jeton aléatoire, `confirme_le` ; `envois_briefing` :
+> un envoi par compte et par date). `worker/src/courriel.ts` : envoi Brevo, mail de confirmation, mail du briefing (Markdown rendu
+> par `rendreMarkdown`, **déplacé de `web/src/lib` vers `shared/src/markdown.ts`**, sources en fin de puce séparées par « · »,
+> en-têtes List-Unsubscribe). Envoi déclenché par `POST /api/ingest/briefing` pour le briefing **du jour** seulement : version
+> publique aux visiteurs, commune à MOH et aux membres ; 35 envois au plus par appel. Routes `GET/PUT/DELETE /api/abonnement`
+> (tous les rôles) et liens sans session `/api/courriel/confirmer` (GET) et `/desinscrire` (GET = page avec bouton, POST =
+> désinscription, aussi en un clic RFC 8058). Écran : bloc « Par mail » en bas de la page Briefing (masqué sans configuration) ;
+> Comptes affiche « briefing par mail ». 202 tests verts, typecheck OK ; vu en local (grand écran sombre, 375 px clair, page de
+> désinscription, aperçu du mail sur un vrai briefing). Config locale de test retirée de `.claude/launch.json`.
+
 > **5 décembre 2026 (nuit) — plus aucune mention de Gemini ni d'« IA » dans l'interface.** Demande de MOH :
 > en dehors des articles, titres et noms propres, rien ne doit nommer Gemini ou l'IA (exemple : « La semaine »). Retiré :
 > les « Gemini relit / cherche / lit… » des chargements (Semaine, grand dossier, « Ça rappelle… », fiches pays), les noms de
@@ -391,21 +408,12 @@ Hors du dossier `worker`, les commandes wrangler demandent `--name veille-geopo`
 > typecheck propre ; rendu vu en local (visiteur de test, texte d'exemple, supprimés ensuite) en grand écran sombre et
 > 375 px clair. **Déployé** (Worker `7cfd17d5`, accord de MOH) ; pas encore de vraie synthèse générée.
 
-> **5 décembre 2026 — « Le fond » des grands dossiers s'écrit d'office.** Demande de MOH (onglet « Fond & risque »
-> de Gaza vide, bouton « Construire le fond »). Génération sortie de la route dans `construireFond` (`worker/src/routes/app.ts`),
-> appelée par le bouton et par la nouvelle route `POST /api/ingest/fond` (jeton) : un dossier par appel, d'abord ceux
-> sans fond, puis ceux au fond de plus de 30 jours (`fondsAFaire`, `db/jalons.ts`) ; dossier sans article sauté, Gemini
-> en panne arrête. Le collecteur l'appelle à chaque passage (étape 4 de `npm run jalons`, `--seulement=fond`) ; le
-> workflow manuel « Chronologies » en fait 12 d'un coup. Assertions ajoutées au test du grand dossier (198 tests verts),
-> typecheck OK. **Déployé (Worker `5696aade`, accord de MOH) et poussé** : `POST /api/ingest/fond` 401 sans jeton, bundle servi avec « s’écrit d’office ». La partie
-> « Risque pays » reste au dépôt manuel de PDF Bpifrance (règle de CLAUDE.md : jamais d'import automatique) ; à rediscuter
-> si MOH veut aussi l'automatiser.
-> **Puis, à la demande de MOH, délai étalé** : plus 30 jours pour tous, mais 13 jours pour les deux premiers grands dossiers
-> (Ukraine, Gaza), 14 pour les deux suivants… 18 pour la Birmanie, puis en boucle : un nouveau grand dossier repart à 13 (`joursFraicheurFond`, `shared/src/catalogue.ts`) ; la page
-> dit « à refaire » au même délai. 199 tests verts. Déployé (Worker `272824db`, accord de MOH) ; bundle servi avec `%12/2`.
-
 ## Décisions (et pourquoi)
 
+- **Briefing par mail par Brevo, envoyé par le Worker** (05/12) : sans carte bancaire, 300/jour, API HTTP appelable
+  depuis le Worker (la clé reste dans un seul endroit). Écartés : Gmail SMTP (adresse perso, blocages), Resend (domaine
+  obligatoire), l'envoi natif de Cloudflare (gratuit seulement vers des adresses vérifiées). Double opt-in et désinscription en un
+  clic (RGPD, exigences de Gmail). Abonnement lié à un compte, pas d'inscription publique.
 - **Collecte et briefing dans GitHub Actions (dépôt privé), le reste dans un Worker Cloudflare.**
   Le Worker gratuit est limité à 10 ms de CPU et 50 sous-requêtes : trop juste pour analyser
   40 flux XML. Actions privé : 2 000 min/mois, sans désactivation à 60 jours (celle-ci ne touche

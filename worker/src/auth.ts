@@ -114,6 +114,10 @@ const PERMIS_VISITEUR: [string, RegExp][] = [
   ['GET', /^\/sujets\/[^/]+(\/precedents)?$/],
   ['GET', /^\/fronts\/[^/]+\/(jalons|page)$/],
   ['POST', /^\/(catalogue\/comptes|traductions|hebdo)$/],
+  // Briefing par mail : chacun gère sa propre adresse.
+  ['GET', /^\/abonnement$/],
+  ['PUT', /^\/abonnement$/],
+  ['DELETE', /^\/abonnement$/],
 ];
 
 /** Réservé à MOH : gestion des comptes, avis sur les sorties IA (ils règlent ses prompts). */

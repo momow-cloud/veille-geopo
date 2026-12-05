@@ -6,7 +6,8 @@
     ".": "./src/index.ts",
     "./constantes": "./src/constantes.ts",
     "./catalogue": "./src/catalogue.ts",
-    "./geo": "./src/geo.ts"
+    "./geo": "./src/geo.ts",
+    "./markdown": "./src/markdown.ts"
   },
   "scripts": {
     "test": "vitest run",

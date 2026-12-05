@@ -1,6 +1,7 @@
 /**
  * Point d'entrée du Worker.
  *   /api/ingest/*  collecteur (jeton)
+ *   /api/courriel/* liens des mails (jeton d'abonnement)
  *   /api/*         app (cookie de session)
  *   /mcp           clients MCP (jeton)
  *   le reste       fichiers statiques de la PWA (web/dist)
@@ -10,6 +11,7 @@ import type { Contexte } from './env.ts';
 import { mcp } from './mcp.ts';
 import { app as routesApp } from './routes/app.ts';
 import { ingest } from './routes/ingest.ts';
+import { courriel } from './routes/courriel.ts';
 import { declencherWorkflow } from './declencheur.ts';
 import type { Env } from './env.ts';
 
@@ -23,6 +25,8 @@ app.use('*', async (c, suite) => {
 });
 
 app.route('/api/ingest', ingest);
+// Liens des mails (confirmer, se désinscrire) : sans session, donc avant les routes de l'app.
+app.route('/api/courriel', courriel);
 app.route('/api', routesApp);
 app.route('/mcp', mcp);
 

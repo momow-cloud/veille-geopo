@@ -41,6 +41,8 @@ import { frontParId, frontsDe } from '@veille/shared/catalogue';
 import { PAYS_RISQUE, zoneParId } from '@veille/shared/geo';
 import { connexion, deconnexion, etatSession, exigerDroits, exigerSession } from '../auth.ts';
 import * as comptes from '../db/comptes.ts';
+import * as abonnements from '../db/abonnements.ts';
+import { courrielConfirmation, courrielDisponible, envoyerCourriel } from '../courriel.ts';
 import {
   articlesParIds,
   avecFavoris,
@@ -1028,3 +1030,36 @@ app.put('/comptes/:id', async (c) => {
 app.delete('/comptes/:id', async (c) =>
   (await comptes.supprimerCompte(c.env.DB, c.req.param('id'))) ? c.json({ ok: true }) : c.json({ erreur: 'compte introuvable' }, 404),
 );
+
+// ── Briefing par mail (chaque compte, la sienne) ─────────────────────
+
+const vueAbonnement = (c: Context<Contexte>, a: abonnements.Abonnement | null) => ({
+  disponible: courrielDisponible(c.env),
+  email: a?.email ?? null,
+  confirme: Boolean(a?.confirmeLe),
+});
+
+app.get('/abonnement', async (c) => c.json(vueAbonnement(c, await abonnements.lireAbonnement(c.env.DB, moi(c).id))));
+
+app.put('/abonnement', async (c) => {
+  if (!courrielDisponible(c.env)) return c.json({ erreur: 'L’envoi de mails n’est pas encore configuré.' }, 503);
+  const d = await corpsValide(c, abonnements.abonnementSchema);
+  if (d instanceof Response) return d;
+  const r = await abonnements.demanderAbonnement(c.env.DB, moi(c).id, d.email);
+  if (r === 'trop_tot') return c.json({ erreur: 'Un mail de confirmation vient de partir : regarde aussi dans les indésirables.' }, 429);
+  if (r.aConfirmer) {
+    try {
+      await envoyerCourriel(c.env, courrielConfirmation(new URL(c.req.url).origin, r.abonnement.email, r.abonnement.jeton));
+    } catch (e) {
+      console.error(`Mail de confirmation non envoyé : ${(e as Error).message}`);
+      await abonnements.desinscrire(c.env.DB, moi(c).id);
+      return c.json({ erreur: 'Le mail de confirmation n’a pas pu partir : réessaie plus tard.' }, 502);
+    }
+  }
+  return c.json(vueAbonnement(c, r.abonnement));
+});
+
+app.delete('/abonnement', async (c) => {
+  await abonnements.desinscrire(c.env.DB, moi(c).id);
+  return c.json(vueAbonnement(c, null));
+});

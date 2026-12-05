@@ -1,5 +1,6 @@
 import { ChevronLeft, ChevronRight, FileText } from 'lucide-react';
 import { Link } from 'wouter';
+import { AbonnementCourriel } from '@/components/AbonnementCourriel';
 import { AvisIa, cleAvis } from '@/components/AvisIa';
 import { EnTete, Erreur, EtatVide, Markdown, Squelettes } from '@/components/ui';
 import { depuis, libelleDate } from '@/lib/dates';
@@ -65,6 +66,7 @@ export function Briefing({ date }: { date?: string | undefined }) {
           <p className="mt-10 border-t border-trait pt-4 text-xs text-encre-3">
             Rédigé à partir de titres et chapôs. Vérifie à la source avant de citer.
           </p>
+          <AbonnementCourriel />
         </article>
       )}
     </>

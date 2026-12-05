@@ -190,6 +190,15 @@ export interface CompteVue {
   dossiers: number;
   pieces: number;
   publiees: number;
+  /** Adresse confirmée du briefing par mail. */
+  courriel: string | null;
+}
+
+export interface Abonnement {
+  /** L'envoi de mails est configuré sur le Worker. */
+  disponible: boolean;
+  email: string | null;
+  confirme: boolean;
 }
 
 export interface SortieIa {

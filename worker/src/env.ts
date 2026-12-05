@@ -21,6 +21,12 @@ export interface Env {
   GITHUB_DISPATCH_TOKEN?: string;
   /** Dépôt des workflows, « propriétaire/nom » (variable non secrète). */
   GITHUB_DEPOT?: string;
+  /** Clé d'API Brevo : briefing par mail (voir src/courriel.ts). */
+  BREVO_API_KEY?: string;
+  /** Adresse d'envoi des mails, validée dans Brevo (variable non secrète). */
+  COURRIEL_EXPEDITEUR?: string;
+  /** Nom affiché de l'expéditeur. */
+  COURRIEL_NOM?: string;
 }
 
 export type Role = 'admin' | 'membre' | 'visiteur';
