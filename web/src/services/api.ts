@@ -179,8 +179,8 @@ export const api = {
   briefing: (date?: string) => appel<{ briefing: Briefing | null }>(date ? `/briefings/${date}` : '/briefings/dernier'),
   abonnement: () => appel<Abonnement>('/abonnement'),
   abonner: (email: string) => appel<Abonnement>('/abonnement', envoyer('PUT', { email })),
-  desabonner: () => appel<Abonnement>('/abonnement', envoyer('DELETE')),
-  recevoirMaintenant: () => appel<{ ok: true; date: string }>('/abonnement/envoi', envoyer('POST')),
+  desabonner: (email: string) => appel<Abonnement>('/abonnement', envoyer('DELETE', { email })),
+  recevoirMaintenant: (email: string) => appel<{ ok: true; message: string }>('/abonnement/envoi', envoyer('POST', { email })),
 
   dossiers: () => appel<{ dossiers: Dossier[] }>('/dossiers'),
   dossier: (id: string) => appel<{ dossier: Dossier }>(`/dossiers/${id}`),

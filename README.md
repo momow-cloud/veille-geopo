@@ -225,7 +225,7 @@ Si le jeton expire, le Worker n'arrive plus à lancer les workflows (l'erreur es
 
 ### 3.7 Le briefing par mail (facultatif, par ton Gmail)
 
-Chaque compte peut recevoir son briefing chaque matin : bloc **Par mail** en bas de la page Briefing, adresse confirmée par un lien, désinscription en un clic dans chaque mail. Les visiteurs reçoivent leur version (sans tes dossiers), toi et les membres la version commune. Le Worker envoie dès que le collecteur dépose le briefing du jour, une seule fois par compte et par jour, depuis ton adresse Gmail (serveur SMTP de Google). Sans configuration, le bloc n'apparaît pas.
+Chacun peut recevoir le briefing chaque matin : bloc **Par mail** en bas de la page Briefing, adresse confirmée par un lien, désinscription en un clic dans chaque mail. L'abonnement est **par adresse** : plusieurs personnes peuvent s'inscrire depuis le compte visiteur partagé, et aucune ne voit les adresses des autres (un visiteur ne voit que le formulaire, se désinscrit par le lien de ses mails). Une adresse inscrite depuis un compte visiteur reçoit la version sans tes dossiers ; depuis ton compte ou celui d'un membre, la version commune. La page **Comptes** donne le nombre d'abonnés par compte, jamais les adresses. Le Worker envoie dès que le collecteur dépose le briefing du jour, une seule fois par compte et par jour, depuis ton adresse Gmail (serveur SMTP de Google). Sans configuration, le bloc n'apparaît pas.
 
 1. Sur ton compte Google : **Sécurité**, active la **validation en deux étapes** si ce n'est pas fait.
 2. Puis [myaccount.google.com/apppasswords](https://myaccount.google.com/apppasswords) : crée un mot de passe d'application (nom : « Veille »). Google affiche 16 lettres, une seule fois.

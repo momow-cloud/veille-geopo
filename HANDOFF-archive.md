@@ -1,5 +1,21 @@
 # HANDOFF — archive du journal
 
+> **5 décembre 2026 (soir) — « La semaine » des visiteurs devient une synthèse à la Diploweb.** Demande de MOH :
+> pour les visiteurs, l'onglet Semaine doit être une synthèse de l'actualité internationale « écrite exactement de la même
+> façon » que les synthèses mensuelles d'Axelle Degans (Diploweb ; novembre 2026 relue pour la forme). Nouveau prompt
+> `promptSynthese` (`shared/src/prompts.ts`) : chapeau de deux phrases adressé au lecteur, ligne « Au sommaire : … ; etc. »,
+> 6 à 9 blocs thématiques sous des intertitres éditoriaux (« Le sort des urnes »), paragraphes de 60 à 150 mots ouverts
+> sur le pays (« Au Chili, »), date dans la phrase et année en entier, citations courtes en « », puis « Ne pas oublier » et
+> « Bonnes nouvelles » ; 1 200 à 1 800 mots ; prose sans puces ni gras ni références (`lireReponseSynthese` retire titre,
+> [aN] et blocs de code). Gardés : aucun fait hors des extraits, les mots des sources. Pas de signature ni de copyright
+> (on imite une forme, on ne se fait pas passer pour l'autrice). Le Worker (`ecrireSynthese`, `routes/app.ts`) lui donne
+> 70 affaires (45 pour la lecture d'analyste), température 0,6, 8 192 tokens. Clé des visiteurs `'public'` → `'synthese'`
+> (`HEBDO_PUBLIC`, `db/hebdo.ts`) : l'ancienne lecture publique de la semaine en cours ne bloque plus la nouvelle (lignes
+> `'public'` laissées en base, plus lues). Écran : titre « Synthèse de l'actualité internationale du … au … », colonne de
+> lecture centrée, bouton « Écrire la synthèse ». La lecture d'analyste (MOH, membres) est inchangée. 201 tests verts,
+> typecheck propre ; rendu vu en local (visiteur de test, texte d'exemple, supprimés ensuite) en grand écran sombre et
+> 375 px clair. **Déployé** (Worker `7cfd17d5`, accord de MOH) ; pas encore de vraie synthèse générée.
+
 > **5 décembre 2026 — « Le fond » des grands dossiers s'écrit d'office.** Demande de MOH (onglet « Fond & risque »
 > de Gaza vide, bouton « Construire le fond »). Génération sortie de la route dans `construireFond` (`worker/src/routes/app.ts`),
 > appelée par le bouton et par la nouvelle route `POST /api/ingest/fond` (jeton) : un dossier par appel, d'abord ceux

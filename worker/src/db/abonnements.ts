@@ -1,6 +1,8 @@
 /**
- * Briefing par mail : une adresse par compte, confirmée par un lien avant tout envoi.
- * Le jeton (aléatoire, dans les liens des mails) suffit à confirmer ou à se désinscrire sans session.
+ * Briefing par mail : un abonnement par adresse (plusieurs personnes partagent le compte visiteur).
+ * L'adresse est confirmée par un lien avant tout envoi. Le jeton (aléatoire, dans les liens des
+ * mails) suffit à confirmer ou à se désinscrire sans session. Un compte visiteur ne relit jamais
+ * les adresses inscrites : il ne voit que le formulaire.
  */
 import { z } from 'zod';
 import { maintenantIso } from './outils.ts';
@@ -14,20 +16,28 @@ export const abonnementSchema = z.object({
     .regex(/^[^\s@<>()",;:]+@[^\s@<>()",;:]+\.[a-z]{2,}$/i, 'Adresse mail invalide.'),
 });
 
-/** Délai avant de pouvoir redemander un mail de confirmation (le quota d'envoi est de 300 par jour). */
+/** Délai avant de pouvoir redemander un mail de confirmation pour la même adresse. */
 export const DELAI_CONFIRMATION_MS = 2 * 60_000;
+/** Au plus tant de demandes par compte sur dix minutes (un compte partagé ne doit pas servir à arroser). */
+export const DEMANDES_MAX_10_MIN = 5;
 
 export interface Abonnement {
   email: string;
   jeton: string;
+  compteId: string;
   demandeLe: string;
   confirmeLe: string | null;
 }
 
-const COLONNES = 'email, jeton, demande_le AS demandeLe, confirme_le AS confirmeLe';
+const COLONNES = 'email, jeton, compte_id AS compteId, demande_le AS demandeLe, confirme_le AS confirmeLe';
 
-export function lireAbonnement(db: D1Database, compteId: string): Promise<Abonnement | null> {
-  return db.prepare(`SELECT ${COLONNES} FROM abonnements WHERE compte_id = ?`).bind(compteId).first<Abonnement>();
+export async function abonnementsDuCompte(db: D1Database, compteId: string): Promise<Abonnement[]> {
+  const { results } = await db.prepare(`SELECT ${COLONNES} FROM abonnements WHERE compte_id = ? ORDER BY email`).bind(compteId).all<Abonnement>();
+  return results;
+}
+
+export function abonnementParEmail(db: D1Database, email: string): Promise<Abonnement | null> {
+  return db.prepare(`SELECT ${COLONNES} FROM abonnements WHERE email = ?`).bind(email).first<Abonnement>();
 }
 
 const nouveauJeton = (): string => {
@@ -35,29 +45,29 @@ const nouveauJeton = (): string => {
   return btoa(String.fromCharCode(...octets)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 };
 
+export type ResultatDemande = { aConfirmer: Abonnement } | 'deja_inscrite' | 'trop_tot' | 'trop_de_demandes';
+
 /**
- * Enregistre (ou change) l'adresse, en attente de confirmation. Même adresse déjà confirmée :
- * rien ne change. Rend `trop_tot` si une confirmation vient de partir.
+ * Inscrit l'adresse, en attente de confirmation. Déjà confirmée : rien ne change (et l'appelant
+ * ne doit pas le dire à un visiteur). Une demande en attente est reprise par le nouveau compte.
  */
-export async function demanderAbonnement(
-  db: D1Database,
-  compteId: string,
-  email: string,
-  maintenant = Date.now(),
-): Promise<{ abonnement: Abonnement; aConfirmer: boolean } | 'trop_tot'> {
-  const existant = await lireAbonnement(db, compteId);
-  if (existant?.email === email && existant.confirmeLe) return { abonnement: existant, aConfirmer: false };
-  if (existant?.email === email && maintenant - Date.parse(existant.demandeLe) < DELAI_CONFIRMATION_MS) return 'trop_tot';
-  const abonnement: Abonnement = { email, jeton: nouveauJeton(), demandeLe: new Date(maintenant).toISOString(), confirmeLe: null };
-  await db
-    .prepare(
-      `INSERT INTO abonnements (compte_id, email, jeton, demande_le, confirme_le) VALUES (?, ?, ?, ?, NULL)
-       ON CONFLICT (compte_id) DO UPDATE SET email = excluded.email, jeton = excluded.jeton,
-         demande_le = excluded.demande_le, confirme_le = NULL`,
-    )
-    .bind(compteId, abonnement.email, abonnement.jeton, abonnement.demandeLe)
-    .run();
-  return { abonnement, aConfirmer: true };
+export async function demanderAbonnement(db: D1Database, compteId: string, email: string, maintenant = Date.now()): Promise<ResultatDemande> {
+  const existant = await abonnementParEmail(db, email);
+  if (existant?.confirmeLe) return 'deja_inscrite';
+  if (existant && maintenant - Date.parse(existant.demandeLe) < DELAI_CONFIRMATION_MS) return 'trop_tot';
+  const recentes = await db
+    .prepare('SELECT COUNT(*) AS n FROM abonnements WHERE compte_id = ? AND confirme_le IS NULL AND demande_le > ?')
+    .bind(compteId, new Date(maintenant - 10 * 60_000).toISOString())
+    .first<number>('n');
+  if ((recentes ?? 0) >= DEMANDES_MAX_10_MIN) return 'trop_de_demandes';
+  const abonnement: Abonnement = { email, jeton: nouveauJeton(), compteId, demandeLe: new Date(maintenant).toISOString(), confirmeLe: null };
+  await db.batch([
+    db.prepare('DELETE FROM abonnements WHERE email = ?').bind(email),
+    db
+      .prepare('INSERT INTO abonnements (jeton, email, compte_id, demande_le, confirme_le) VALUES (?, ?, ?, ?, NULL)')
+      .bind(abonnement.jeton, abonnement.email, abonnement.compteId, abonnement.demandeLe),
+  ]);
+  return { aConfirmer: abonnement };
 }
 
 /** Confirme l'adresse du jeton. Rend l'adresse, ou null si le jeton est inconnu. */
@@ -75,36 +85,46 @@ export async function desinscrireParJeton(db: D1Database, jeton: string): Promis
   return ligne?.email ?? null;
 }
 
-export async function desinscrire(db: D1Database, compteId: string): Promise<void> {
-  await db.prepare('DELETE FROM abonnements WHERE compte_id = ?').bind(compteId).run();
+/** Désinscription depuis l'app (comptes personnels seulement) : l'adresse doit être à ce compte. */
+export async function desinscrireAdresse(db: D1Database, compteId: string, email: string): Promise<boolean> {
+  const r = await db.prepare('DELETE FROM abonnements WHERE compte_id = ? AND email = ?').bind(compteId, email).run();
+  return r.meta.changes > 0;
 }
 
 export interface Destinataire {
-  compteId: string;
   email: string;
   jeton: string;
 }
 
 /**
  * Abonnés confirmés à qui le briefing de `date` n'est pas encore parti. Version publique : les
- * visiteurs ; version commune : MOH et les membres (ce que chacun lit dans l'app).
+ * adresses inscrites depuis un compte visiteur ; version commune : depuis le compte de MOH ou d'un membre.
  */
 export async function destinataires(db: D1Database, date: string, publique: boolean): Promise<Destinataire[]> {
   const { results } = await db
     .prepare(
-      `SELECT a.compte_id AS compteId, a.email, a.jeton
+      `SELECT a.email, a.jeton
        FROM abonnements a JOIN comptes c ON c.id = a.compte_id
        WHERE a.confirme_le IS NOT NULL AND (c.role = 'visiteur') = ?
-         AND NOT EXISTS (SELECT 1 FROM envois_briefing e WHERE e.compte_id = a.compte_id AND e.date = ?)`,
+         AND NOT EXISTS (SELECT 1 FROM envois_briefing e WHERE e.email = a.email AND e.date = ?)`,
     )
     .bind(publique ? 1 : 0, date)
     .all<Destinataire>();
   return results;
 }
 
-export async function noterEnvoi(db: D1Database, compteId: string, date: string): Promise<void> {
-  await db
-    .prepare('INSERT OR IGNORE INTO envois_briefing (compte_id, date, envoye_le) VALUES (?, ?, ?)')
-    .bind(compteId, date, maintenantIso())
-    .run();
+/** Le briefing de cette adresse est-il la version publique (inscrite depuis un compte visiteur) ? */
+export async function versionPublique(db: D1Database, a: Abonnement): Promise<boolean> {
+  const role = await db.prepare('SELECT role FROM comptes WHERE id = ?').bind(a.compteId).first<string>('role');
+  return role !== 'admin' && role !== 'membre';
+}
+
+/** Réserve l'envoi (adresse, clé) : false s'il a déjà eu lieu. */
+export async function reserverEnvoi(db: D1Database, email: string, cle: string): Promise<boolean> {
+  const r = await db.prepare('INSERT OR IGNORE INTO envois_briefing (email, date, envoye_le) VALUES (?, ?, ?)').bind(email, cle, maintenantIso()).run();
+  return r.meta.changes > 0;
+}
+
+export async function annulerEnvoi(db: D1Database, email: string, cle: string): Promise<void> {
+  await db.prepare('DELETE FROM envois_briefing WHERE email = ? AND date = ?').bind(email, cle).run();
 }

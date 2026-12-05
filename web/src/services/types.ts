@@ -190,15 +190,18 @@ export interface CompteVue {
   dossiers: number;
   pieces: number;
   publiees: number;
-  /** Adresse confirmée du briefing par mail. */
-  courriel: string | null;
+  /** Adresses confirmées au briefing par mail, inscrites depuis ce compte. */
+  abonnes: number;
 }
 
 export interface Abonnement {
   /** L'envoi de mails est configuré sur le Worker. */
   disponible: boolean;
-  email: string | null;
-  confirme: boolean;
+  /** Compte partagé (visiteur) : aucune adresse n'est relue. */
+  partage: boolean;
+  /** Adresses inscrites depuis ce compte (vide pour un visiteur). */
+  adresses: { email: string; confirme: boolean }[];
+  message?: string;
 }
 
 export interface SortieIa {

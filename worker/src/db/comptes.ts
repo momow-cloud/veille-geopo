@@ -13,8 +13,8 @@ export interface CompteVue extends Compte {
   dossiers: number;
   pieces: number;
   publiees: number;
-  /** Adresse confirmée du briefing par mail, s'il y en a une. */
-  courriel: string | null;
+  /** Adresses confirmées inscrites au briefing par mail depuis ce compte (un nombre : rien des adresses). */
+  abonnes: number;
 }
 
 const phrase = z.string().min(LONGUEUR_MIN_PHRASE, `La phrase de passe doit faire au moins ${LONGUEUR_MIN_PHRASE} caractères.`).max(200);
@@ -37,7 +37,7 @@ export async function listerComptes(db: D1Database): Promise<CompteVue[]> {
          (SELECT COUNT(*) FROM dossiers d WHERE d.compte_id = c.id) AS dossiers,
          (SELECT COUNT(*) FROM pieces p WHERE p.compte_id = c.id) AS pieces,
          (SELECT COUNT(*) FROM pieces p WHERE p.compte_id = c.id AND p.statut = 'publie') AS publiees,
-         (SELECT a.email FROM abonnements a WHERE a.compte_id = c.id AND a.confirme_le IS NOT NULL) AS courriel
+         (SELECT COUNT(*) FROM abonnements a WHERE a.compte_id = c.id AND a.confirme_le IS NOT NULL) AS abonnes
        FROM comptes c
        ORDER BY CASE c.role WHEN 'admin' THEN 0 WHEN 'membre' THEN 1 ELSE 2 END, c.nom COLLATE NOCASE`,
     )
@@ -97,8 +97,8 @@ export async function supprimerCompte(db: D1Database, id: string): Promise<boole
     db.prepare('DELETE FROM dossiers WHERE compte_id = ?').bind(id),
     db.prepare('DELETE FROM favoris WHERE compte_id = ?').bind(id),
     db.prepare('DELETE FROM hebdos WHERE compte_id = ?').bind(id),
+    db.prepare('DELETE FROM envois_briefing WHERE email IN (SELECT email FROM abonnements WHERE compte_id = ?)').bind(id),
     db.prepare('DELETE FROM abonnements WHERE compte_id = ?').bind(id),
-    db.prepare('DELETE FROM envois_briefing WHERE compte_id = ?').bind(id),
     db.prepare('UPDATE articles SET favori = EXISTS (SELECT 1 FROM favoris f WHERE f.article_id = articles.id) WHERE favori = 1'),
     db.prepare('DELETE FROM comptes WHERE id = ?').bind(id),
   ]);

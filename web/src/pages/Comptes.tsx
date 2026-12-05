@@ -85,7 +85,7 @@ export function Comptes() {
                             {c.role === 'visiteur'
                               ? `créé ${depuis(c.creeLe)}`
                               : `${c.dossiers} dossier(s) · ${c.pieces} analyse(s), dont ${c.publiees} publiée(s)`}
-                            {c.courriel && ' · briefing par mail'}
+                            {c.abonnes > 0 && ` · ${c.abonnes} abonné(s) par mail`}
                           </p>
                         </div>
                         {c.role !== 'admin' && (

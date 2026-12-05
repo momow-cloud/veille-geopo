@@ -6,7 +6,7 @@
  */
 import { WorkerMailer } from 'worker-mailer';
 import { rendreMarkdown } from '@veille/shared/markdown';
-import { destinataires, noterEnvoi } from './db/abonnements.ts';
+import { destinataires, reserverEnvoi } from './db/abonnements.ts';
 import { lireBriefing } from './db/lecture.ts';
 import type { Env } from './env.ts';
 
@@ -159,11 +159,11 @@ export async function envoyerBriefingDuJour(env: Env, origine: string, date: str
     try {
       session ??= await transport.ouvrir(env);
       await session.envoyer(courrielBriefing(origine, d.email, d.jeton, date, briefing.contenu));
-      await noterEnvoi(env.DB, d.compteId, date);
+      await reserverEnvoi(env.DB, d.email, date);
       envoyes++;
     } catch (e) {
       echecs++;
-      console.error(`Briefing par mail non envoyé (compte ${d.compteId}) : ${(e as Error).message}`);
+      console.error(`Briefing par mail non envoyé (abonné ${d.jeton.slice(0, 6)}…) : ${(e as Error).message}`);
       await session?.fermer().catch(() => {});
       session = null;
     }

@@ -6,7 +6,7 @@
 
 ## Prochaine étape
 
-**Briefing par mail (05/12, nuit) : déployé (Worker `20e2e45b`, accord de MOH « fais tout seul »), secrets GMAIL_ADRESSE et GMAIL_MOT_DE_PASSE posés par MOH (vérifié par wrangler secret list) ; envoi par le Gmail de MOH** (Brevo abandonné :
+**Briefing par mail : abonnement par adresse depuis le 05/12 au soir (Worker `7adf658f`, migration 0017)** — le compte visiteur est partagé, une adresse par compte faisait voir l'adresse de l'abonné à tous les visiteurs. **Historique** : déployé d'abord (Worker `20e2e45b`, accord de MOH « fais tout seul »), secrets GMAIL_ADRESSE et GMAIL_MOT_DE_PASSE posés par MOH (vérifié par wrangler secret list) ; envoi par le Gmail de MOH** (Brevo abandonné :
 inscription trop lourde, décision de MOH). À MOH : validation en deux étapes Google, mot de passe d'application
 (myaccount.google.com/apppasswords), `npx wrangler secret put GMAIL_ADRESSE` et `GMAIL_MOT_DE_PASSE` depuis `worker/`
 (README §3.7) (pas besoin de redéployer : migration 0016 en prod, tables vérifiées ; `/api/abonnement` 401 sans session, lien de confirmation inconnu 404). Ensuite : s'abonner soi-même depuis la page Briefing, confirmer, et
@@ -373,6 +373,17 @@ Hors du dossier `worker`, les commandes wrangler demandent `--name veille-geopo`
 
 ## Journal
 
+> **5 décembre 2026 (soir, fin) — briefing par mail : abonnement par adresse, plus par compte.** MOH signale que le
+> compte visiteur sert à plusieurs personnes : avec une adresse par compte, chaque visiteur voyait l'adresse de l'abonné dans le
+> bloc « Par mail », pouvait la désabonner ou la remplacer. Migration 0017 : `abonnements` clé `jeton`, `email` unique,
+> `compte_id` = compte d'où vient l'inscription (son rôle choisit la version) ; `envois_briefing` par (`email`, date).
+> `GET /api/abonnement` rend `partage` et `adresses` (vide pour un visiteur) ; `PUT` répond pareil qu'une adresse soit déjà
+> inscrite ou non (pas d'oracle), 5 demandes au plus par compte en 10 min ; `DELETE` réservé aux comptes personnels (un
+> visiteur se désinscrit par le lien du mail) ; `POST /api/abonnement/envoi {email}` : « Recevoir celui d'aujourd'hui », une fois
+> par adresse et par jour, même réponse pour une adresse inconnue. Comptes : nombre d'abonnés, jamais les adresses. Test
+> réécrit (deux personnes sur un compte visiteur), 202 tests ; vu en local (visiteur, 375 px clair). Déployé (Worker
+> `7adf658f`) : l'abonnement existant (1, confirmé) a passé la migration.
+
 > **5 décembre 2026 (nuit, suite) — briefing par mail, construit et testé, pas déployé.** Question de MOH (« envoyer
 > chaque jour par mail le briefing aux inscrits ? »), puis « choisis ce qu'il y a de mieux » : **Brevo** (API HTTP, 300 mails/jour,
 > sans carte bancaire). Migration 0016 (`abonnements` : une adresse par compte, jeton aléatoire, `confirme_le` ; `envois_briefing` :
@@ -401,22 +412,6 @@ Hors du dossier `worker`, les commandes wrangler demandent `--name veille-geopo`
 > Côté Worker, `messageRedaction` (`routes/app.ts`) remplace les erreurs qui citaient les modèles par un message neutre
 > (le détail part dans `console.error`) ; il garde « quota » pour que le dépôt des fiches pays réessaie. Typecheck,
 > 201 tests, bundle sans « Gemini ». Déployé (Worker `8542daa1`), bundle servi vérifié.
-
-> **5 décembre 2026 (soir) — « La semaine » des visiteurs devient une synthèse à la Diploweb.** Demande de MOH :
-> pour les visiteurs, l'onglet Semaine doit être une synthèse de l'actualité internationale « écrite exactement de la même
-> façon » que les synthèses mensuelles d'Axelle Degans (Diploweb ; novembre 2026 relue pour la forme). Nouveau prompt
-> `promptSynthese` (`shared/src/prompts.ts`) : chapeau de deux phrases adressé au lecteur, ligne « Au sommaire : … ; etc. »,
-> 6 à 9 blocs thématiques sous des intertitres éditoriaux (« Le sort des urnes »), paragraphes de 60 à 150 mots ouverts
-> sur le pays (« Au Chili, »), date dans la phrase et année en entier, citations courtes en « », puis « Ne pas oublier » et
-> « Bonnes nouvelles » ; 1 200 à 1 800 mots ; prose sans puces ni gras ni références (`lireReponseSynthese` retire titre,
-> [aN] et blocs de code). Gardés : aucun fait hors des extraits, les mots des sources. Pas de signature ni de copyright
-> (on imite une forme, on ne se fait pas passer pour l'autrice). Le Worker (`ecrireSynthese`, `routes/app.ts`) lui donne
-> 70 affaires (45 pour la lecture d'analyste), température 0,6, 8 192 tokens. Clé des visiteurs `'public'` → `'synthese'`
-> (`HEBDO_PUBLIC`, `db/hebdo.ts`) : l'ancienne lecture publique de la semaine en cours ne bloque plus la nouvelle (lignes
-> `'public'` laissées en base, plus lues). Écran : titre « Synthèse de l'actualité internationale du … au … », colonne de
-> lecture centrée, bouton « Écrire la synthèse ». La lecture d'analyste (MOH, membres) est inchangée. 201 tests verts,
-> typecheck propre ; rendu vu en local (visiteur de test, texte d'exemple, supprimés ensuite) en grand écran sombre et
-> 375 px clair. **Déployé** (Worker `7cfd17d5`, accord de MOH) ; pas encore de vraie synthèse générée.
 
 ## Décisions (et pourquoi)
 

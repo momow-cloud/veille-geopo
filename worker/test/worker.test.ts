@@ -142,65 +142,76 @@ describe('comptes', () => {
     return r.corps.compte as { id: string };
   }
 
-  it('briefing par mail : confirmation, envoi du jour une seule fois, désinscription', async () => {
+  it('briefing par mail : compte visiteur partagé, une adresse par personne, rien ne fuite', async () => {
     // Pas de vrai Gmail : une session SMTP factice garde les mails.
     const envoyes: Courriel[] = [];
     vi.spyOn(transport, 'ouvrir').mockImplementation(async () => ({ envoyer: async (m) => void envoyes.push(m), fermer: async () => {} }));
-    const compte = await creer('Lecteur', 'visiteur', 'phrase du lecteur mail');
-    const visiteur = await connecter('phrase du lecteur mail');
-    expect((await en(visiteur, '/abonnement')).corps).toEqual({ disponible: true, email: null, confirme: false });
-    expect((await en(visiteur, '/abonnement', json('PUT', { email: 'pas une adresse' }))).statut).toBe(400);
+    const compte = await creer('Public', 'visiteur', 'phrase du compte partage');
+    // Deux personnes sur le même compte visiteur.
+    const alice = await connecter('phrase du compte partage');
+    const bob = await connecter('phrase du compte partage');
+    const vide = { disponible: true, partage: true, adresses: [] };
+    expect((await en(alice, '/abonnement')).corps).toEqual(vide);
+    expect((await en(alice, '/abonnement', json('PUT', { email: 'pas une adresse' }))).statut).toBe(400);
 
-    const demande = await en(visiteur, '/abonnement', json('PUT', { email: ' Lecteur@Exemple.fr ' }));
-    expect(demande.corps).toEqual({ disponible: true, email: 'lecteur@exemple.fr', confirme: false });
-    expect(envoyes).toHaveLength(1);
-    const lien = /href="(https:\/\/veille\.test\/api\/courriel\/confirmer\?j=[^"]+)"/.exec(envoyes[0]!.html)?.[1];
-    expect(lien).toBeTruthy();
-    // Redemander tout de suite ne renvoie pas de mail.
-    expect((await en(visiteur, '/abonnement', json('PUT', { email: 'lecteur@exemple.fr' }))).statut).toBe(429);
+    const confirmer = async (cookie: string, email: string) => {
+      const r = await en(cookie, '/abonnement', json('PUT', { email }));
+      expect(r.statut).toBe(200);
+      expect(r.corps.adresses).toEqual([]);
+      const mail = envoyes.at(-1)!;
+      expect(mail.a).toBe(email.trim().toLowerCase());
+      const lien = /href="https:\/\/veille\.test(\/api\/courriel\/confirmer\?j=[^"]+)"/.exec(mail.html)![1]!;
+      expect((await requete(lien)).status).toBe(200);
+    };
+    await confirmer(alice, ' Alice@Exemple.fr ');
+    await confirmer(bob, 'bob@exemple.fr');
+    expect(envoyes).toHaveLength(2);
+    // Bob ne voit pas Alice, et redemander une adresse déjà inscrite ne le lui dit pas (ni ne renvoie de mail).
+    expect((await en(bob, '/abonnement')).corps).toEqual(vide);
+    const redemande = await en(bob, '/abonnement', json('PUT', { email: 'alice@exemple.fr' }));
+    expect(redemande.statut).toBe(200);
+    expect(envoyes).toHaveLength(2);
+    // Un visiteur ne peut désinscrire personne depuis l'app.
+    expect((await en(bob, '/abonnement', json('DELETE', { email: 'alice@exemple.fr' }))).statut).toBe(403);
+    expect((await api('/comptes')).corps.comptes.find((c: any) => c.id === compte.id).abonnes).toBe(2);
 
-    // Non confirmé : rien ne part.
+    // Le briefing du jour part une fois à chacun, dans la version publique ; un ancien ne part pas.
     const ingest = (corps: unknown) => requete('/api/ingest/briefing', json('POST', corps, { authorization: `Bearer ${JETON_INGEST}` }));
     const aujourdhui = dateParis();
     const publique = { date: aujourdhui, modele: 'm', contenu: '## L’essentiel\n- Fait [Le Monde](https://lemonde.fr/a)[DW](https://dw.com/b).', nbArticles: 3, public: true };
-    await ingest(publique);
-    expect(envoyes).toHaveLength(1);
-
-    expect((await requete(lien!.replace('https://veille.test', ''))).status).toBe(200);
-    expect((await en(visiteur, '/abonnement')).corps.confirme).toBe(true);
-    expect((await api('/comptes')).corps.comptes.find((c: any) => c.id === compte.id).courriel).toBe('lecteur@exemple.fr');
-
-    // La version commune (MOH, membres) ne va pas au visiteur ; un ancien briefing ne part pas.
     await ingest({ ...publique, public: false, contenu: '## Dossiers suivis\nUkraine' });
     await ingest({ ...publique, date: '2026-01-01' });
-    expect(envoyes).toHaveLength(1);
-
-    const r = (await (await ingest(publique)).json()) as any;
-    expect(r.courriels).toEqual({ envoyes: 1, echecs: 0 });
-    const mail = envoyes[1]!;
-    expect(mail.a).toBe('lecteur@exemple.fr');
-    expect(mail.html).toContain('<a href="https://lemonde.fr/a">Le Monde</a> · <a href="https://dw.com/b">DW</a>');
-    expect(mail.html).not.toContain('<button');
-    const desinscription = mail.desinscription ?? '';
-    expect(desinscription).toMatch(/^https:\/\/veille\.test\/api\/courriel\/desinscrire\?j=/);
-
-    // Réenvoyé (briefing refait) : ne repart pas.
-    await ingest(publique);
     expect(envoyes).toHaveLength(2);
+    const r = (await (await ingest(publique)).json()) as any;
+    expect(r.courriels).toEqual({ envoyes: 2, echecs: 0 });
+    expect(envoyes.slice(2).map((m) => m.a).sort()).toEqual(['alice@exemple.fr', 'bob@exemple.fr']);
+    const mailAlice = envoyes.find((m, i) => i >= 2 && m.a === 'alice@exemple.fr')!;
+    expect(mailAlice.html).toContain('<a href="https://lemonde.fr/a">Le Monde</a> · <a href="https://dw.com/b">DW</a>');
+    expect(mailAlice.html).not.toContain('<button');
+    await ingest(publique);
+    expect(envoyes).toHaveLength(4);
 
-    // « Recevoir celui d'aujourd'hui » : la version du visiteur, une fois par jour.
-    expect((await en(visiteur, '/abonnement/envoi', { method: 'POST' })).corps).toEqual({ ok: true, date: aujourdhui });
-    expect(envoyes[2]!.html).toContain('Le Monde');
-    expect(envoyes[2]!.html).not.toContain('Dossiers suivis');
-    expect((await en(visiteur, '/abonnement/envoi', { method: 'POST' })).statut).toBe(429);
-    expect(envoyes).toHaveLength(3);
+    // « Recevoir celui d'aujourd'hui » : une fois par adresse et par jour ; adresse inconnue, même réponse, rien ne part.
+    expect((await en(bob, '/abonnement/envoi', json('POST', { email: 'alice@exemple.fr' }))).statut).toBe(200);
+    expect(envoyes).toHaveLength(5);
+    expect(envoyes[4]!.html).not.toContain('Dossiers suivis');
+    const inconnue = await en(bob, '/abonnement/envoi', json('POST', { email: 'inconnu@exemple.fr' }));
+    expect(inconnue.corps.message).toBe((await en(bob, '/abonnement/envoi', json('POST', { email: 'alice@exemple.fr' }))).corps.message);
+    expect(envoyes).toHaveLength(5);
 
-    // Le lien ouvert (GET) ne désinscrit pas ; le bouton (POST) si.
-    expect((await requete(desinscription.replace('https://veille.test', ''))).status).toBe(200);
-    expect((await en(visiteur, '/abonnement')).corps.confirme).toBe(true);
-    expect((await requete(desinscription.replace('https://veille.test', ''), { method: 'POST' })).status).toBe(200);
-    expect((await en(visiteur, '/abonnement')).corps).toEqual({ disponible: true, email: null, confirme: false });
+    // Désinscription par le lien du mail : le GET n'agit pas, le POST (bouton ou un clic) oui. Bob reste inscrit.
+    const desinscription = mailAlice.desinscription!.replace('https://veille.test', '');
+    expect((await requete(desinscription)).status).toBe(200);
+    expect((await api('/comptes')).corps.comptes.find((c: any) => c.id === compte.id).abonnes).toBe(2);
+    expect((await requete(desinscription, { method: 'POST' })).status).toBe(200);
+    expect((await api('/comptes')).corps.comptes.find((c: any) => c.id === compte.id).abonnes).toBe(1);
     expect((await requete('/api/courriel/confirmer?j=jeton-inconnu-0123456789')).status).toBe(404);
+
+    // Un compte personnel voit et gère ses propres adresses.
+    await api('/abonnement', json('PUT', { email: 'moh@exemple.fr' }));
+    const moi = await api('/abonnement');
+    expect(moi.corps).toEqual({ disponible: true, partage: false, adresses: [{ email: 'moh@exemple.fr', confirme: false }] });
+    expect((await api('/abonnement', json('DELETE', { email: 'moh@exemple.fr' }))).corps.adresses).toEqual([]);
   });
 
   it('la phrase désigne le compte et son rôle', async () => {

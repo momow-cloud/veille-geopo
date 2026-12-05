@@ -1031,56 +1031,69 @@ app.delete('/comptes/:id', async (c) =>
   (await comptes.supprimerCompte(c.env.DB, c.req.param('id'))) ? c.json({ ok: true }) : c.json({ erreur: 'compte introuvable' }, 404),
 );
 
-// ── Briefing par mail (chaque compte, la sienne) ─────────────────────
+// ── Briefing par mail ─────────────────────────────────────────────────
+// Un abonnement par adresse. Le compte visiteur est partagé : il ne relit jamais les adresses
+// inscrites, et les réponses ne disent pas si une adresse l'est déjà (pas de fuite entre visiteurs).
 
-const vueAbonnement = (c: Context<Contexte>, a: abonnements.Abonnement | null) => ({
-  disponible: courrielDisponible(c.env),
-  email: a?.email ?? null,
-  confirme: Boolean(a?.confirmeLe),
-});
+const MESSAGE_DEMANDE = 'Si cette adresse n’était pas déjà inscrite, un mail de confirmation vient de partir (regarde aussi dans les indésirables).';
+const MESSAGE_ENVOI = 'Si cette adresse est inscrite, le briefing part maintenant (regarde aussi dans les indésirables).';
 
-app.get('/abonnement', async (c) => c.json(vueAbonnement(c, await abonnements.lireAbonnement(c.env.DB, moi(c).id))));
+async function vueAbonnement(c: Context<Contexte>) {
+  const partage = estVisiteur(c);
+  const adresses = partage ? [] : await abonnements.abonnementsDuCompte(c.env.DB, moi(c).id);
+  return {
+    disponible: courrielDisponible(c.env),
+    partage,
+    adresses: adresses.map((a) => ({ email: a.email, confirme: Boolean(a.confirmeLe) })),
+  };
+}
+
+app.get('/abonnement', async (c) => c.json(await vueAbonnement(c)));
 
 app.put('/abonnement', async (c) => {
   if (!courrielDisponible(c.env)) return c.json({ erreur: 'L’envoi de mails n’est pas encore configuré.' }, 503);
   const d = await corpsValide(c, abonnements.abonnementSchema);
   if (d instanceof Response) return d;
   const r = await abonnements.demanderAbonnement(c.env.DB, moi(c).id, d.email);
-  if (r === 'trop_tot') return c.json({ erreur: 'Un mail de confirmation vient de partir : regarde aussi dans les indésirables.' }, 429);
-  if (r.aConfirmer) {
+  if (r === 'trop_de_demandes') return c.json({ erreur: 'Trop de demandes depuis ce compte : réessaie dans dix minutes.' }, 429);
+  if (typeof r === 'object') {
     try {
-      await envoyerCourriel(c.env, courrielConfirmation(new URL(c.req.url).origin, r.abonnement.email, r.abonnement.jeton));
+      await envoyerCourriel(c.env, courrielConfirmation(new URL(c.req.url).origin, r.aConfirmer.email, r.aConfirmer.jeton));
     } catch (e) {
       console.error(`Mail de confirmation non envoyé : ${(e as Error).message}`);
-      await abonnements.desinscrire(c.env.DB, moi(c).id);
+      await abonnements.desinscrireParJeton(c.env.DB, r.aConfirmer.jeton);
       return c.json({ erreur: 'Le mail de confirmation n’a pas pu partir : réessaie plus tard.' }, 502);
     }
   }
-  return c.json(vueAbonnement(c, r.abonnement));
+  return c.json({ ...(await vueAbonnement(c)), message: MESSAGE_DEMANDE });
 });
 
+// Comptes personnels seulement (voir exigerDroits) : un visiteur se désinscrit par le lien de ses mails.
 app.delete('/abonnement', async (c) => {
-  await abonnements.desinscrire(c.env.DB, moi(c).id);
-  return c.json(vueAbonnement(c, null));
+  const d = await corpsValide(c, abonnements.abonnementSchema);
+  if (d instanceof Response) return d;
+  await abonnements.desinscrireAdresse(c.env.DB, moi(c).id, d.email);
+  return c.json(await vueAbonnement(c));
 });
 
-// « Recevoir celui d'aujourd'hui » : le dernier briefing (la version de ce compte), tout de suite, une fois par jour.
+// « Recevoir celui d'aujourd'hui » : le dernier briefing (version de l'adresse), une fois par jour et par adresse.
 app.post('/abonnement/envoi', async (c) => {
-  const a = await abonnements.lireAbonnement(c.env.DB, moi(c).id);
-  if (!a?.confirmeLe) return c.json({ erreur: 'Confirme d’abord ton adresse.' }, 409);
-  const briefing = await lireBriefing(c.env.DB, undefined, estVisiteur(c));
+  const d = await corpsValide(c, abonnements.abonnementSchema);
+  if (d instanceof Response) return d;
+  const a = await abonnements.abonnementParEmail(c.env.DB, d.email);
+  // Un compte personnel n'envoie qu'à ses propres adresses ; un visiteur n'apprend rien de la base.
+  const valable = a?.confirmeLe && (estVisiteur(c) || a.compteId === moi(c).id);
+  if (!a || !valable) return estVisiteur(c) ? c.json({ ok: true, message: MESSAGE_ENVOI }) : c.json({ erreur: 'Adresse non confirmée.' }, 409);
+  const briefing = await lireBriefing(c.env.DB, undefined, await abonnements.versionPublique(c.env.DB, a));
   if (!briefing) return c.json({ erreur: 'Pas encore de briefing.' }, 404);
   const cle = `maintenant:${dateParis()}`;
-  const pris = await c.env.DB.prepare('INSERT OR IGNORE INTO envois_briefing (compte_id, date, envoye_le) VALUES (?, ?, ?)')
-    .bind(moi(c).id, cle, new Date().toISOString())
-    .run();
-  if (!pris.meta.changes) return c.json({ erreur: 'Déjà envoyé aujourd’hui : regarde ta boîte (et les indésirables).' }, 429);
+  if (!(await abonnements.reserverEnvoi(c.env.DB, a.email, cle))) return c.json({ ok: true, message: MESSAGE_ENVOI });
   try {
     await envoyerCourriel(c.env, courrielBriefing(new URL(c.req.url).origin, a.email, a.jeton, briefing.date, briefing.contenu));
   } catch (e) {
     console.error(`Envoi immédiat du briefing en échec : ${(e as Error).message}`);
-    await c.env.DB.prepare('DELETE FROM envois_briefing WHERE compte_id = ? AND date = ?').bind(moi(c).id, cle).run();
+    await abonnements.annulerEnvoi(c.env.DB, a.email, cle);
     return c.json({ erreur: 'Le mail n’a pas pu partir : réessaie plus tard.' }, 502);
   }
-  return c.json({ ok: true, date: briefing.date });
+  return c.json({ ok: true, message: MESSAGE_ENVOI });
 });
