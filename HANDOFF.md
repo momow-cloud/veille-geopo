@@ -6,8 +6,8 @@
 
 ## Prochaine étape
 
-**Synthèse de la semaine des visiteurs à la Diploweb (05/12) : écrite, testée, à déployer** (`npm run deployer`, accord de
-MOH). Puis, connecté en visiteur, « Écrire la synthèse » et juger le premier texte contre une synthèse d'Axelle Degans :
+**Synthèse de la semaine des visiteurs à la Diploweb (05/12) : déployée** (Worker `7cfd17d5`, accord de MOH ; bundle servi
+avec « Écrire la synthèse »). À faire : connecté en visiteur, « Écrire la synthèse » et juger le premier texte contre une synthèse d'Axelle Degans :
 intertitres éditoriaux, ouvertures par pays, longueur (1 200 à 1 800 mots), aucun fait hors des extraits. Une seule synthèse
 par semaine pour tous les visiteurs, sans « Refaire » : si la première est ratée, la supprimer en base
 (`DELETE FROM hebdos WHERE compte_id = 'synthese' AND semaine = '…'`) avant d'en relancer une.
@@ -378,7 +378,7 @@ Hors du dossier `worker`, les commandes wrangler demandent `--name veille-geopo`
 > `'public'` laissées en base, plus lues). Écran : titre « Synthèse de l'actualité internationale du … au … », colonne de
 > lecture centrée, bouton « Écrire la synthèse ». La lecture d'analyste (MOH, membres) est inchangée. 201 tests verts,
 > typecheck propre ; rendu vu en local (visiteur de test, texte d'exemple, supprimés ensuite) en grand écran sombre et
-> 375 px clair. **Pas déployé**, pas de vraie synthèse générée (pas de clé Gemini en local).
+> 375 px clair. **Déployé** (Worker `7cfd17d5`, accord de MOH) ; pas encore de vraie synthèse générée.
 
 > **5 décembre 2026 — « Le fond » des grands dossiers s'écrit d'office.** Demande de MOH (onglet « Fond & risque »
 > de Gaza vide, bouton « Construire le fond »). Génération sortie de la route dans `construireFond` (`worker/src/routes/app.ts`),
