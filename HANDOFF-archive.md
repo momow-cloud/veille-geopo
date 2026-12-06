@@ -1,5 +1,14 @@
 # HANDOFF — archive du journal
 
+> **5 décembre 2026 (nuit) — plus aucune mention de Gemini ni d'« IA » dans l'interface.** Demande de MOH :
+> en dehors des articles, titres et noms propres, rien ne doit nommer Gemini ou l'IA (exemple : « La semaine »). Retiré :
+> les « Gemini relit / cherche / lit… » des chargements (Semaine, grand dossier, « Ça rappelle… », fiches pays), les noms de
+> modèle affichés (« Rédigé par gemini-… », « · gemini-… · » sous L'essentiel, le fond, les précédents, l'atelier), « l'IA »
+> de l'atelier, le titre « Sorties de l'IA : tes avis » (→ « Textes rédigés : tes avis ») et la mention de Claude dans Sources.
+> Côté Worker, `messageRedaction` (`routes/app.ts`) remplace les erreurs qui citaient les modèles par un message neutre
+> (le détail part dans `console.error`) ; il garde « quota » pour que le dépôt des fiches pays réessaie. Typecheck,
+> 201 tests, bundle sans « Gemini ». Déployé (Worker `8542daa1`), bundle servi vérifié.
+
 > **5 décembre 2026 (soir) — « La semaine » des visiteurs devient une synthèse à la Diploweb.** Demande de MOH :
 > pour les visiteurs, l'onglet Semaine doit être une synthèse de l'actualité internationale « écrite exactement de la même
 > façon » que les synthèses mensuelles d'Axelle Degans (Diploweb ; novembre 2026 relue pour la forme). Nouveau prompt

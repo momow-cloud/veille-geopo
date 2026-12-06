@@ -373,6 +373,14 @@ Hors du dossier `worker`, les commandes wrangler demandent `--name veille-geopo`
 
 ## Journal
 
+> **6 décembre 2026 — fil mobile : toucher un article ouvre une fiche de lecture dans l'appli.** Demande de MOH :
+> sur téléphone, la carte menait droit au site de la source. Désormais (`FeuilleLecture`, `components/articles.tsx`)
+> une feuille montre titre et chapô (traduits si le mode est actif), puis : Traduire le titre et le chapô, Lire
+> l'article traduit (Google Translate, `lienTraduit` : la page est chargée par le navigateur, rien n'entre dans l'outil),
+> Lire l'original, version archivée (payants), favori, note, analyse. Un sujet ouvre son suivi. « Lire traduit » ajouté
+> aussi au détail du mode terminal. 202 tests, vérifié en mobile clair/sombre en local. Déployé (Worker `74506cf5`),
+> bundle servi vérifié. Non testé : que chaque source s'affiche bien via Google Translate (certaines le bloquent).
+
 > **5 décembre 2026 (soir, fin) — briefing par mail : abonnement par adresse, plus par compte.** MOH signale que le
 > compte visiteur sert à plusieurs personnes : avec une adresse par compte, chaque visiteur voyait l'adresse de l'abonné dans le
 > bloc « Par mail », pouvait la désabonner ou la remplacer. Migration 0017 : `abonnements` clé `jeton`, `email` unique,
@@ -403,15 +411,6 @@ Hors du dossier `worker`, les commandes wrangler demandent `--name veille-geopo`
 > **Puis** : secrets posés par MOH, une adresse (compte visiteur) abonnée et confirmée le 05/12 à 17 h 18 UTC (le mail de
 > confirmation est donc parti par Gmail). Ajout « Recevoir celui d'aujourd'hui » (`POST /api/abonnement/envoi`, dernier briefing
 > dans la version du compte, une fois par jour, clé `maintenant:AAAA-MM-JJ` dans `envois_briefing`). Déployé (Worker `f84fa242`).
-
-> **5 décembre 2026 (nuit) — plus aucune mention de Gemini ni d'« IA » dans l'interface.** Demande de MOH :
-> en dehors des articles, titres et noms propres, rien ne doit nommer Gemini ou l'IA (exemple : « La semaine »). Retiré :
-> les « Gemini relit / cherche / lit… » des chargements (Semaine, grand dossier, « Ça rappelle… », fiches pays), les noms de
-> modèle affichés (« Rédigé par gemini-… », « · gemini-… · » sous L'essentiel, le fond, les précédents, l'atelier), « l'IA »
-> de l'atelier, le titre « Sorties de l'IA : tes avis » (→ « Textes rédigés : tes avis ») et la mention de Claude dans Sources.
-> Côté Worker, `messageRedaction` (`routes/app.ts`) remplace les erreurs qui citaient les modèles par un message neutre
-> (le détail part dans `console.error`) ; il garde « quota » pour que le dépôt des fiches pays réessaie. Typecheck,
-> 201 tests, bundle sans « Gemini ». Déployé (Worker `8542daa1`), bundle servi vérifié.
 
 ## Décisions (et pourquoi)
 
