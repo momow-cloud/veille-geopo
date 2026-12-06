@@ -10,6 +10,7 @@ import {
   Bookmark,
   ChevronRight,
   ExternalLink,
+  Globe,
   Languages,
   Maximize2,
   Minimize2,
@@ -30,7 +31,7 @@ import { useFil } from '@/lib/useFil';
 import { api, type EtatGeneral } from '@/services/api';
 import type { Article, Note } from '@/services/types';
 import { signalerErreur, useDroits, useFiltres, useMiseEnPage } from '@/stores';
-import { FeuilleAjoutPiece, FeuilleNote } from './articles';
+import { FeuilleAjoutPiece, FeuilleNote, lienTraduit } from './articles';
 import { SuiviSujet, titreLigne } from './Sujet';
 import { OngletsVue } from './VuesFil';
 
@@ -432,6 +433,7 @@ function Detail({
         {!article.sujet && traduits.attente && <p className="mt-2 font-mono text-[0.68rem] text-encre-3">TRADUCTION…</p>}
         <div className="-ml-2 mt-3 flex flex-wrap gap-0.5">
           {bouton('Voir l’original', ExternalLink, () => window.open(article.url, '_blank', 'noopener,noreferrer'))}
+          {!article.sujet && bouton('Lire traduit', Globe, () => window.open(lienTraduit(article.url), '_blank', 'noopener,noreferrer'))}
           {article.payant &&
             lienArchive(article.url) &&
             bouton('Lire archivé', Archive, () => window.open(lienArchive(article.url), '_blank', 'noopener,noreferrer'))}

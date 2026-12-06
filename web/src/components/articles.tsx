@@ -1,6 +1,6 @@
 /** Carte d'article et actions associées (favori, note, ajout à une pièce). */
 import { LIBELLES_REGIONS, lienArchive, type Region } from '@veille/shared/constantes';
-import { Archive, Bookmark, FilePlus2, Languages, Layers, Lock, NotebookPen, Plus } from 'lucide-react';
+import { Archive, Bookmark, ExternalLink, FilePlus2, Globe, Languages, Layers, Lock, NotebookPen, Plus } from 'lucide-react';
 import { useState } from 'react';
 import { heureDe, joursDepuis } from '@/lib/dates';
 import { useChargement } from '@/lib/hooks';
@@ -14,7 +14,7 @@ import { Feuille } from './ui';
 export function CarteArticle({ article, surChangement, compacte = false }: { article: Article; surChangement?: (a: Article) => void; compacte?: boolean }) {
   const [favori, setFavori] = useState(article.favori);
   const { ecrire } = useDroits();
-  const [feuille, setFeuille] = useState<'note' | 'piece' | 'sujet' | null>(null);
+  const [feuille, setFeuille] = useState<'lecture' | 'note' | 'piece' | 'sujet' | null>(null);
   // Le titre d'un sujet et son « neuf » sont déjà en français : on ne traduit que l'article seul.
   const traduits = useTraduits([article.sujet ? undefined : article.id]);
   const traduction = article.sujet ? undefined : traduits.de(article.id);
@@ -48,9 +48,14 @@ export function CarteArticle({ article, surChangement, compacte = false }: { art
           </span>
         )}
       </div>
-      <a href={article.url} target="_blank" rel="noopener noreferrer" className="block after:absolute after:inset-0 after:content-['']">
+      {/* Toucher la carte ouvre l'article dans l'appli (traduction, archive, original), pas la page de la source. */}
+      <button
+        type="button"
+        onClick={() => setFeuille(article.sujet ? 'sujet' : 'lecture')}
+        className="block w-full text-left after:absolute after:inset-0 after:rounded-2xl after:content-['']"
+      >
         <h3 className="font-texte text-[1.06rem] leading-snug font-semibold tracking-[-0.005em] text-encre">{traduction?.titre ?? titreLigne(article)}</h3>
-      </a>
+      </button>
       {article.sujet?.dernierApport ? (
         <p className="mt-1.5 line-clamp-3 text-[0.92rem] leading-relaxed text-encre-2">
           <span className="font-mono text-[0.68rem] font-semibold tracking-wider text-accent uppercase">Neuf </span>
@@ -120,10 +125,103 @@ export function CarteArticle({ article, surChangement, compacte = false }: { art
           )}
         </div>
       </div>
+      {feuille === 'lecture' && (
+        <FeuilleLecture article={{ ...article, favori }} fermer={() => setFeuille(null)} basculerFavori={basculerFavori} action={(f) => setFeuille(f)} />
+      )}
       {feuille === 'note' && <FeuilleNote articles={[article]} fermer={() => setFeuille(null)} />}
       {feuille === 'piece' && <FeuilleAjoutPiece article={article} fermer={() => setFeuille(null)} />}
       {feuille === 'sujet' && article.sujet && <FeuilleSujet id={article.sujet.id} courant={article.id} titre={titreLigne(article)} fermer={() => setFeuille(null)} />}
     </article>
+  );
+}
+
+/** La page de la source traduite en français par Google, ouverte par le navigateur (rien ne passe par l'outil). */
+export function lienTraduit(url: string): string {
+  return `https://translate.google.com/translate?sl=auto&tl=fr&u=${encodeURIComponent(url)}`;
+}
+
+/** L'article sur téléphone : titre et chapô (traduits au besoin), puis les façons de le lire. */
+function FeuilleLecture({
+  article,
+  fermer,
+  basculerFavori,
+  action,
+}: {
+  article: Article;
+  fermer: () => void;
+  basculerFavori: () => Promise<void>;
+  action: (f: 'note' | 'piece') => void;
+}) {
+  const { ecrire } = useDroits();
+  const traduits = useTraduits([article.id]);
+  const traduction = traduits.de(article.id);
+  const archive = article.payant ? lienArchive(article.url) : undefined;
+  const date = new Date(article.publieLe).toLocaleString('fr-FR', {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+    hour: '2-digit',
+    minute: '2-digit',
+    timeZone: 'Europe/Paris',
+  });
+  const ouvrir = (url: string) => window.open(url, '_blank', 'noopener,noreferrer');
+  const ligne = 'flex h-11 w-full items-center gap-3 rounded-xl px-3 text-left text-[0.92rem] hover:bg-surface-2';
+
+  return (
+    <Feuille ouverte fermer={fermer} titre={article.sourceNom}>
+      <p className="text-[0.8rem] text-encre-3">
+        {date}
+        {article.payant && (
+          <>
+            {' · '}
+            <Lock size={10} className="inline" aria-hidden /> abonné
+          </>
+        )}
+      </p>
+      <h3 className="mt-2 font-texte text-[1.25rem] leading-snug font-semibold tracking-[-0.01em]">{traduction?.titre ?? article.titre}</h3>
+      {article.resume ? (
+        <p className="mt-3 font-texte text-[1rem] leading-relaxed text-encre-2">{traduction?.resume || article.resume}</p>
+      ) : (
+        <p className="mt-3 text-sm text-encre-3">Pas de chapô dans le flux.</p>
+      )}
+      {traduction && (
+        <p className="mt-2 text-[0.8rem] leading-snug text-encre-3">
+          <span className="font-mono text-[0.66rem] font-semibold tracking-wider text-accent uppercase">Traduit · original </span>
+          {article.titre}
+        </p>
+      )}
+      {traduits.attente && <p className="mt-2 font-mono text-[0.68rem] text-encre-3">TRADUCTION…</p>}
+
+      <div className="-mx-3 mt-4 border-t border-trait pt-2">
+        <button className={`${ligne} ${traduits.actif ? 'text-accent' : 'text-encre'}`} onClick={basculerTraduction} aria-pressed={traduits.actif}>
+          <Languages size={19} /> {traduits.actif ? 'Revenir à l’original' : 'Traduire le titre et le chapô'}
+        </button>
+        <button className={`${ligne} text-encre`} onClick={() => ouvrir(lienTraduit(article.url))}>
+          <Globe size={19} /> Lire l’article traduit (Google)
+        </button>
+        <button className={`${ligne} text-encre`} onClick={() => ouvrir(article.url)}>
+          <ExternalLink size={19} /> Lire l’original
+        </button>
+        {archive && (
+          <button className={`${ligne} text-encre`} onClick={() => ouvrir(archive)}>
+            <Archive size={19} /> Lire la version archivée
+          </button>
+        )}
+        {ecrire && (
+          <>
+            <button className={`${ligne} ${article.favori ? 'text-accent' : 'text-encre'}`} onClick={() => void basculerFavori()} aria-pressed={article.favori}>
+              <Bookmark size={19} fill={article.favori ? 'currentColor' : 'none'} /> {article.favori ? 'Retirer des favoris' : 'Ajouter aux favoris'}
+            </button>
+            <button className={`${ligne} text-encre`} onClick={() => action('note')}>
+              <NotebookPen size={19} /> Noter une idée
+            </button>
+            <button className={`${ligne} text-encre`} onClick={() => action('piece')}>
+              <FilePlus2 size={19} /> Ajouter à une analyse
+            </button>
+          </>
+        )}
+      </div>
+    </Feuille>
   );
 }
 
