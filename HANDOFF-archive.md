@@ -1,5 +1,25 @@
 # HANDOFF — archive du journal
 
+> **5 décembre 2026 (nuit, suite) — briefing par mail, construit et testé, pas déployé.** Question de MOH (« envoyer
+> chaque jour par mail le briefing aux inscrits ? »), puis « choisis ce qu'il y a de mieux » : **Brevo** (API HTTP, 300 mails/jour,
+> sans carte bancaire). Migration 0016 (`abonnements` : une adresse par compte, jeton aléatoire, `confirme_le` ; `envois_briefing` :
+> un envoi par compte et par date). `worker/src/courriel.ts` : envoi Brevo, mail de confirmation, mail du briefing (Markdown rendu
+> par `rendreMarkdown`, **déplacé de `web/src/lib` vers `shared/src/markdown.ts`**, sources en fin de puce séparées par « · »,
+> en-têtes List-Unsubscribe). Envoi déclenché par `POST /api/ingest/briefing` pour le briefing **du jour** seulement : version
+> publique aux visiteurs, commune à MOH et aux membres ; 35 envois au plus par appel. Routes `GET/PUT/DELETE /api/abonnement`
+> (tous les rôles) et liens sans session `/api/courriel/confirmer` (GET) et `/desinscrire` (GET = page avec bouton, POST =
+> désinscription, aussi en un clic RFC 8058). Écran : bloc « Par mail » en bas de la page Briefing (masqué sans configuration) ;
+> Comptes affiche « briefing par mail ». 202 tests verts, typecheck OK ; vu en local (grand écran sombre, 375 px clair, page de
+> désinscription, aperçu du mail sur un vrai briefing). Config locale de test retirée de `.claude/launch.json`.
+> **Puis, Brevo jugé trop lourd par MOH à l'inscription : envoi par Gmail SMTP** (`smtp.gmail.com:465`, bibliothèque
+> `worker-mailer` 1.3.1, MIT, sockets TCP du Worker). Secrets `GMAIL_ADRESSE`, `GMAIL_MOT_DE_PASSE` (mot de passe d'application) ;
+> une connexion SMTP par briefing, rouverte après une erreur ; 100 envois au plus. `transport.ouvrir` remplacé dans le test
+> par une session factice. 202 tests, typecheck, `wrangler deploy --dry-run` OK. Déployé (Worker `20e2e45b`). Claude ne crée pas
+> le mot de passe d'application ni ne pose les secrets (sécurité du compte Google de MOH) : à lui.
+> **Puis** : secrets posés par MOH, une adresse (compte visiteur) abonnée et confirmée le 05/12 à 17 h 18 UTC (le mail de
+> confirmation est donc parti par Gmail). Ajout « Recevoir celui d'aujourd'hui » (`POST /api/abonnement/envoi`, dernier briefing
+> dans la version du compte, une fois par jour, clé `maintenant:AAAA-MM-JJ` dans `envois_briefing`). Déployé (Worker `f84fa242`).
+
 > **5 décembre 2026 (nuit) — plus aucune mention de Gemini ni d'« IA » dans l'interface.** Demande de MOH :
 > en dehors des articles, titres et noms propres, rien ne doit nommer Gemini ou l'IA (exemple : « La semaine »). Retiré :
 > les « Gemini relit / cherche / lit… » des chargements (Semaine, grand dossier, « Ça rappelle… », fiches pays), les noms de

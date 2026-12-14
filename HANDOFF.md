@@ -373,6 +373,13 @@ Hors du dossier `worker`, les commandes wrangler demandent `--name veille-geopo`
 
 ## Journal
 
+> **14 décembre 2026 — DeepSeek en secours : essayé, écarté, rien de changé au code.** Question de MOH (« il n'y a que
+> Gemini »). Via Workers AI, `deepseek-v4.1-flash-1017` est refusé (« not available on the Workers Free plan ») et les autres
+> DeepSeek sont retirés depuis le 20/11 ; l'API DeepSeek directe est payante (solde à recharger). Pas de comparaison de qualité,
+> donc. Répondent en gratuit : Mistral Small 3.1 (vérifié avec le vrai `demanderSecours`, texte et JSON), `qwen3.8-27b`,
+> `gpt-oss-120b`, `gemma-4-26b-a4b-it`, `glm-4.7-flash` (appel minuscule seulement, qualité non jugée). Briefings du 03 au 14/12 :
+> tous écrits par Gemini (7 fois 3.8-flash, 4 fois 3.6-flash, 1 fois flash-lite le 08/12), jamais par le secours.
+
 > **6 décembre 2026 — fil mobile : toucher un article ouvre une fiche de lecture dans l'appli.** Demande de MOH :
 > sur téléphone, la carte menait droit au site de la source. Désormais (`FeuilleLecture`, `components/articles.tsx`)
 > une feuille montre titre et chapô (traduits si le mode est actif), puis : Traduire le titre et le chapô, Lire
@@ -391,26 +398,6 @@ Hors du dossier `worker`, les commandes wrangler demandent `--name veille-geopo`
 > par adresse et par jour, même réponse pour une adresse inconnue. Comptes : nombre d'abonnés, jamais les adresses. Test
 > réécrit (deux personnes sur un compte visiteur), 202 tests ; vu en local (visiteur, 375 px clair). Déployé (Worker
 > `7adf658f`) : l'abonnement existant (1, confirmé) a passé la migration.
-
-> **5 décembre 2026 (nuit, suite) — briefing par mail, construit et testé, pas déployé.** Question de MOH (« envoyer
-> chaque jour par mail le briefing aux inscrits ? »), puis « choisis ce qu'il y a de mieux » : **Brevo** (API HTTP, 300 mails/jour,
-> sans carte bancaire). Migration 0016 (`abonnements` : une adresse par compte, jeton aléatoire, `confirme_le` ; `envois_briefing` :
-> un envoi par compte et par date). `worker/src/courriel.ts` : envoi Brevo, mail de confirmation, mail du briefing (Markdown rendu
-> par `rendreMarkdown`, **déplacé de `web/src/lib` vers `shared/src/markdown.ts`**, sources en fin de puce séparées par « · »,
-> en-têtes List-Unsubscribe). Envoi déclenché par `POST /api/ingest/briefing` pour le briefing **du jour** seulement : version
-> publique aux visiteurs, commune à MOH et aux membres ; 35 envois au plus par appel. Routes `GET/PUT/DELETE /api/abonnement`
-> (tous les rôles) et liens sans session `/api/courriel/confirmer` (GET) et `/desinscrire` (GET = page avec bouton, POST =
-> désinscription, aussi en un clic RFC 8058). Écran : bloc « Par mail » en bas de la page Briefing (masqué sans configuration) ;
-> Comptes affiche « briefing par mail ». 202 tests verts, typecheck OK ; vu en local (grand écran sombre, 375 px clair, page de
-> désinscription, aperçu du mail sur un vrai briefing). Config locale de test retirée de `.claude/launch.json`.
-> **Puis, Brevo jugé trop lourd par MOH à l'inscription : envoi par Gmail SMTP** (`smtp.gmail.com:465`, bibliothèque
-> `worker-mailer` 1.3.1, MIT, sockets TCP du Worker). Secrets `GMAIL_ADRESSE`, `GMAIL_MOT_DE_PASSE` (mot de passe d'application) ;
-> une connexion SMTP par briefing, rouverte après une erreur ; 100 envois au plus. `transport.ouvrir` remplacé dans le test
-> par une session factice. 202 tests, typecheck, `wrangler deploy --dry-run` OK. Déployé (Worker `20e2e45b`). Claude ne crée pas
-> le mot de passe d'application ni ne pose les secrets (sécurité du compte Google de MOH) : à lui.
-> **Puis** : secrets posés par MOH, une adresse (compte visiteur) abonnée et confirmée le 05/12 à 17 h 18 UTC (le mail de
-> confirmation est donc parti par Gmail). Ajout « Recevoir celui d'aujourd'hui » (`POST /api/abonnement/envoi`, dernier briefing
-> dans la version du compte, une fois par jour, clé `maintenant:AAAA-MM-JJ` dans `envois_briefing`). Déployé (Worker `f84fa242`).
 
 ## Décisions (et pourquoi)
 
@@ -446,6 +433,7 @@ Hors du dossier `worker`, les commandes wrangler demandent `--name veille-geopo`
   Masquer, jamais supprimer, et une vue « Écartés » pour contrôler.
 - **Secours de Gemini = Cloudflare Workers AI** : déjà dans le compte gratuit, sans carte ni
   nouveau secret ; le collecteur y passe par le Worker. GitHub Models fermé (30/07/2026).
+  DeepSeek écarté le 14/12 : payant chez Cloudflare comme en direct.
 - **Export neutre en Markdown** tant que le canal de publication n'est pas choisi.
 - **Comptes sans nom d'utilisateur, phrase → compte** (17/11) : demandé par MOH (« diffère selon le mot de
   passe écrit »). Empreinte HMAC déterministe plutôt que PBKDF2 : il faut retrouver le compte sans nom, et
