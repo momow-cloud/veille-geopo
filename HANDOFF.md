@@ -6,8 +6,8 @@
 
 ## Prochaine étape
 
-**Délais Gemini partout + « Désaccords » resserrés (14/12 au soir) : committé, NI POUSSÉ NI DÉPLOYÉ, accord de MOH attendu.**
-Pousser suffit pour la collecte et le briefing (Actions lit le dépôt) ; `npm run deployer` pour le Worker. Ensuite :
+**Délais Gemini partout + « Désaccords » resserrés (14/12 au soir) : poussé et déployé** (Worker `b4dd77c0`, accord de MOH ; pages 200, API 401 sans session, CI verte).
+Première collecte avec le correctif : 20 h 17 UTC le 14/12, pas encore vue. À vérifier :
 1. dans les journaux de collecte, « Modèle écarté : gemini-3.8-flash : délai dépassé (180 s) » à la place de
    « réseau (fetch failed) », et « sujets » sous 5 min (pointe à 7 min 31 avant) ;
 2. sur le briefing suivant : plus de bilan qui monte ni d'arrondi dans « Désaccords entre sources » ; la section
