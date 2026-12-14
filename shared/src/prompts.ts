@@ -195,7 +195,7 @@ Structure attendue, en Markdown, sans autre titre :
 ## L'essentiel
 3 à 5 puces : les mouvements qui changent réellement la donne, tous dossiers confondus.
 ${sectionDossiers}## Signaux faibles
-2 à 5 faits mineurs, isolés ou périphériques, qui pourraient compter. Dis pourquoi en une demi-phrase et marque l'incertitude.
+2 à 5 faits mineurs, isolés ou périphériques, qui pourraient compter. Dis pourquoi en une demi-phrase précise : qui, par quel mécanisme, à quelle échéance. Pas de formule de fin passe-partout (« risque de… », « incertitude sur… », « reste à prouver ») ; signale un doute seulement s'il porte sur le fait (une seule source, un camp intéressé).
 ## Désaccords entre sources
 Seulement quand deux médias différents ou plus racontent le même fait autrement (chiffre, attribution, lecture) : une puce par désaccord, qui dit quoi, avec la référence de chaque source dans la même puce. Deux responsables qui s'opposent dans un même article ne sont pas un désaccord entre sources.
 Ne sont pas non plus des désaccords : un bilan qui monte au fil des heures (compare l'heure de publication des articles : le plus récent remplace les autres, donne-le seul, ailleurs, si le fait compte) ; des arrondis ou des conversions de devises ; un média qui en dit seulement moins qu'un autre. Un bilan n'a sa place ici que si deux camps ou deux autorités le contestent ; nomme alors qui avance quel chiffre. Cherche d'abord les écarts d'attribution, de cause ou de lecture. La plupart des jours, la section n'a pas lieu d'être : si aucun désaccord réel, omets-la.
@@ -207,7 +207,7 @@ Ignore les faits divers, le sport, la culture et la politique intérieure sans p
       ? `\n\nLe « tour de la nuit » de Courrier international liste les sujets que la presse étrangère a traités pendant la nuit (titre seul, sans contenu). Sers-t'en comme liste de contrôle : pour chaque sujet à portée internationale, cherche les articles qui en parlent et traite-le dans « L'essentiel » ou « Signaux faibles ». Ne cite ce tour comme source que si aucun autre article ne couvre le sujet ; dans ce cas, dis que le fait reste à recouper. Tout sujet du tour que tu ne traites pas figure sur une dernière ligne, après les autres sections : « Tour de la nuit, non retenu : X (raison en trois mots), Y (…). » Aucun sujet du tour ne disparaît sans être nommé.`
       : ''
   }${
-    options.risques ? `\n\n${CONSIGNE_RISQUES} Place ces remarques dans « L'essentiel » ou « Signaux faibles », jamais dans une section à part.` : ''
+    options.risques ? `\n\n${CONSIGNE_RISQUES} Dans ce briefing : une seule remarque de ce genre au plus, en une phrase, dans « L'essentiel » ou « Signaux faibles », jamais dans une section à part. La plupart des jours, aucune ; si le briefing de la veille en faisait déjà une sur ce pays, aucune non plus.` : ''
   }`;
 
   const message = `${options.risques ? `## Évaluations de risque pays (ses fiches)\n${options.risques}\n\n` : ''}${blocNuit}${avecDossiers ? `## Dossiers suivis et état des connaissances du lecteur\n${blocDossiers(options.dossiers)}\n\n` : ''}## Briefing de la veille (pour éviter les redites : ne le recopie pas, n'en reprends un point que s'il a changé, et ne cite pas ses sources)

@@ -1,5 +1,12 @@
 # HANDOFF — archive du journal
 
+> **14 décembre 2026 — DeepSeek en secours : essayé, écarté, rien de changé au code.** Question de MOH (« il n'y a que
+> Gemini »). Via Workers AI, `deepseek-v4.1-flash-1017` est refusé (« not available on the Workers Free plan ») et les autres
+> DeepSeek sont retirés depuis le 20/11 ; l'API DeepSeek directe est payante (solde à recharger). Pas de comparaison de qualité,
+> donc. Répondent en gratuit : Mistral Small 3.1 (vérifié avec le vrai `demanderSecours`, texte et JSON), `qwen3.8-27b`,
+> `gpt-oss-120b`, `gemma-4-26b-a4b-it`, `glm-4.7-flash` (appel minuscule seulement, qualité non jugée). Briefings du 03 au 14/12 :
+> tous écrits par Gemini (7 fois 3.8-flash, 4 fois 3.6-flash, 1 fois flash-lite le 08/12), jamais par le secours.
+
 > **6 décembre 2026 — fil mobile : toucher un article ouvre une fiche de lecture dans l'appli.** Demande de MOH :
 > sur téléphone, la carte menait droit au site de la source. Désormais (`FeuilleLecture`, `components/articles.tsx`)
 > une feuille montre titre et chapô (traduits si le mode est actif), puis : Traduire le titre et le chapô, Lire

@@ -225,3 +225,11 @@ export function ageFiche(dateFiche: string, aujourdhui: string): number | null {
   return Math.max(0, Math.round((fin - debut) / 86_400_000));
 }
 
+/** Âge de la fiche en mois révolus, au calendrier (diviser les jours par 30 donnait 18 mois pour 17). */
+export function moisFiche(dateFiche: string, aujourdhui: string): number | null {
+  if (ageFiche(dateFiche, aujourdhui) == null) return null;
+  const [a, m = 1, j = 1] = dateFiche.split('-').map(Number) as [number, number?, number?];
+  const [a2, m2, j2] = aujourdhui.slice(0, 10).split('-').map(Number) as [number, number, number];
+  return Math.max(0, (a2 - a) * 12 + (m2 - m) - (j2 < j ? 1 : 0));
+}
+

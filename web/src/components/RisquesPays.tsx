@@ -2,7 +2,7 @@
  * Fiches de risque pays : MOH dépose le PDF qu'il a téléchargé (Bpifrance…), Gemini en tire les
  * notes, la date et quelques points reformulés. Le PDF n'est pas gardé.
  */
-import { ageFiche, JOURS_FICHE_ANCIENNE, TAILLE_MAX_PDF, type FicheRisque } from '@veille/shared/constantes';
+import { ageFiche, JOURS_FICHE_ANCIENNE, moisFiche, TAILLE_MAX_PDF, type FicheRisque } from '@veille/shared/constantes';
 import { ChevronDown, ExternalLink, FileUp, RotateCw, Trash2 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { Feuille } from '@/components/ui';
@@ -95,8 +95,9 @@ export function RisquesPays({
 
 /** Âge de la fiche en mois quand elle est ancienne, sinon null. */
 function moisAnciennete(f: FicheRisque): number | null {
-  const age = ageFiche(f.dateFiche, cleDuJour(new Date()));
-  return age != null && age > JOURS_FICHE_ANCIENNE ? Math.round(age / 30) : null;
+  const jour = cleDuJour(new Date());
+  const age = ageFiche(f.dateFiche, jour);
+  return age != null && age > JOURS_FICHE_ANCIENNE ? moisFiche(f.dateFiche, jour) : null;
 }
 
 /** Une ligne du tableau compact : pays, notes, ancienneté ; un appui déplie la fiche. */

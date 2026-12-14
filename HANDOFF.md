@@ -6,6 +6,11 @@
 
 ## Prochaine étape
 
+**Consigne du briefing sur les fiches risque et les signaux faibles (14/12, nuit) : committé, NI POUSSÉ NI DÉPLOYÉ, accord de MOH
+attendu.** Pousser suffit pour le briefing ; déployer pour « Face au risque pays », l'atelier et l'âge affiché des fiches. À juger sur
+le briefing suivant : zéro ou une remarque Bpifrance, jamais « la fiche n'intègre pas… » ; signaux faibles sans formule de fin creuse.
+Si Gemini persiste, retirer les fiches du prompt du briefing (`risques` dans `collector/src/briefing.ts`) : décision de MOH.
+
 **Choix des articles du briefing (14/12, nuit) : poussé et déployé** (Worker `d98391ca`, accord de MOH ;
 pages 200, API 401 sans session). Premier briefing concerné : celui du 15/12. À vérifier, un jour de
 semaine, lire dans le journal du briefing « Fenêtre de 24 h : … sujets gardés sur … » (absent si rien n'est écarté) et « Prompt : »
@@ -385,6 +390,13 @@ Hors du dossier `worker`, les commandes wrangler demandent `--name veille-geopo`
 
 ## Journal
 
+> **14 décembre 2026 (nuit, suite) — audit des briefings du 04 au 14/12 : fin du tic Bpifrance.** 14 mentions de fiches en 11 jours, une au
+> moins par jour, presque toutes pour dire qu'une fiche de 2025 « n'intègre pas » l'événement de la veille (et « Allemagne AAA » à propos de l'AfD).
+> Cause : `CONSIGNE_RISQUES` le demandait. Réécrite : seulement si un fait change le risque de payer, d'investir ou de commercer et va à l'encontre
+> de la note ; une remarque au plus par briefing. Âge des fiches faux d'un mois (jours / 30) : `moisFiche`, au calendrier,
+> dans les prompts et à l'écran (pas revu dans le navigateur, seul le nombre change). Signaux faibles : plus de « marque
+> l'incertitude », qui donnait des chutes creuses. 205 tests. Consignes pas essayées avec un vrai Gemini.
+
 > **14 décembre 2026 (nuit) — briefing : la matinée de la veille n'est plus perdue.** Sous le plafond de 800, on gardait les plus
 > récents : tombaient les articles parus juste après le briefing précédent, donc lus par aucun briefing (le 11/12, de 5 h 20 à
 > 10 h 44 UTC). Rejoué sur les vrais articles des 09, 10 et 11/12 : 46 à 76 sujets entiers perdus par jour (gallium chinois vers les
@@ -402,13 +414,6 @@ Hors du dossier `worker`, les commandes wrangler demandent `--name veille-geopo`
 > 10 briefings de décembre ayant la section y mettaient des bilans qui montent dans la journée ou des arrondis (410, 411 ou 413 milliards de dollars
 > pour le même budget japonais) ; consigne réécrite (pas essayée avec un vrai Gemini : pas de clé en local). 204 tests, typecheck
 > propre, essai réel contre un serveur muet. Toujours **0 dossier** en base.
-
-> **14 décembre 2026 — DeepSeek en secours : essayé, écarté, rien de changé au code.** Question de MOH (« il n'y a que
-> Gemini »). Via Workers AI, `deepseek-v4.1-flash-1017` est refusé (« not available on the Workers Free plan ») et les autres
-> DeepSeek sont retirés depuis le 20/11 ; l'API DeepSeek directe est payante (solde à recharger). Pas de comparaison de qualité,
-> donc. Répondent en gratuit : Mistral Small 3.1 (vérifié avec le vrai `demanderSecours`, texte et JSON), `qwen3.8-27b`,
-> `gpt-oss-120b`, `gemma-4-26b-a4b-it`, `glm-4.7-flash` (appel minuscule seulement, qualité non jugée). Briefings du 03 au 14/12 :
-> tous écrits par Gemini (7 fois 3.8-flash, 4 fois 3.6-flash, 1 fois flash-lite le 08/12), jamais par le secours.
 
 ## Décisions (et pourquoi)
 

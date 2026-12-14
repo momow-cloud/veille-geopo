@@ -855,7 +855,7 @@ describe('lecture de la semaine', () => {
   });
 });
 
-import { ageFiche, blocRisques, lireReponseRisque, plafonnerPoints, promptAtelier as promptAtelierR, promptBriefing as promptBriefingR, promptEssentiel as promptEssentielR } from '../src/index.ts';
+import { ageFiche, moisFiche, blocRisques, lireReponseRisque, plafonnerPoints, promptAtelier as promptAtelierR, promptBriefing as promptBriefingR, promptEssentiel as promptEssentielR } from '../src/index.ts';
 
 describe('risque pays', () => {
   it('lit la fiche, normalise le code et refuse ce qui n’est pas une fiche', () => {
@@ -875,10 +875,16 @@ describe('risque pays', () => {
   it('âge de la fiche et mention « ANCIENNE » dans les prompts', () => {
     expect(ageFiche('2026-11', '2026-11-16')).toBe(15);
     expect(ageFiche('', '2026-11-16')).toBeNull();
+    // Cas réels des briefings du 12 au 14/12 : 18, 21 et 19 mois affichés à tort.
+    expect(moisFiche('2025-07', '2026-12-14')).toBe(17);
+    expect(moisFiche('2025-04', '2026-12-12')).toBe(20);
+    expect(moisFiche('2025-06-20', '2026-12-13')).toBe(17);
+    expect(moisFiche('', '2026-12-14')).toBeNull();
     const fiche = { nom: 'Iran', organisme: 'Bpifrance', dateFiche: '2025-01', notes: [{ libelle: 'OCDE', valeur: '7/7' }], tendance: '', points: ['Sanctions.'] };
     const bloc = blocRisques([fiche], '2026-11-16');
     expect(bloc).toContain('ANCIENNE');
     expect(bloc).toContain('OCDE : 7/7');
+    expect(bloc).toContain('(22 mois)');
 
     const brief = promptBriefingR({ date: '2026-11-16', articles: [], dossiers: [], risques: bloc });
     expect(brief.message).toContain('Évaluations de risque pays');

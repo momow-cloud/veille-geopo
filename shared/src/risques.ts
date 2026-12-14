@@ -6,7 +6,7 @@
  * (points reformulés, 600 caractères au plus en tout), lien vers la source.
  */
 import { z } from 'zod';
-import { ageFiche, JOURS_FICHE_ANCIENNE, MAX_CARACTERES_POINTS, TAILLE_MAX_PDF, type FicheRisque, type NoteRisque } from './constantes.ts';
+import { ageFiche, JOURS_FICHE_ANCIENNE, MAX_CARACTERES_POINTS, moisFiche, TAILLE_MAX_PDF, type FicheRisque, type NoteRisque } from './constantes.ts';
 
 export { ageFiche, JOURS_FICHE_ANCIENNE, MAX_CARACTERES_POINTS, TAILLE_MAX_PDF, type FicheRisque, type NoteRisque };
 
@@ -119,7 +119,7 @@ export function blocRisques(fiches: Pick<FicheRisque, 'nom' | 'organisme' | 'dat
   return fiches
     .map((f) => {
       const age = ageFiche(f.dateFiche, aujourdhui);
-      const date = f.dateFiche ? `fiche du ${f.dateFiche}${age != null && age > JOURS_FICHE_ANCIENNE ? `, ANCIENNE (${Math.round(age / 30)} mois)` : ''}` : 'date inconnue';
+      const date = f.dateFiche ? `fiche du ${f.dateFiche}${age != null && age > JOURS_FICHE_ANCIENNE ? `, ANCIENNE (${moisFiche(f.dateFiche, aujourdhui)} mois)` : ''}` : 'date inconnue';
       const notes = f.notes.map((n) => `${n.libelle} : ${n.valeur}`).join(' ; ') || 'pas de note';
       const tendance = f.tendance ? ` ; tendance : ${f.tendance}` : '';
       const points = f.points.map((p) => `  - ${p}`).join('\n');
@@ -129,7 +129,7 @@ export function blocRisques(fiches: Pick<FicheRisque, 'nom' | 'organisme' | 'dat
 }
 
 /** Consigne commune : comment se servir des fiches de risque dans une sortie. */
-export const CONSIGNE_RISQUES = `Les évaluations de risque pays fournies (organismes publics d'assurance-crédit) sont un point de comparaison, pas une source de faits : ne les cite jamais comme preuve d'un événement. Signale-les seulement quand l'actualité s'en écarte (un fait récent qu'une note ne reflète pas encore, dans un sens ou dans l'autre) ou quand une fiche ANCIENNE ne tient plus. Dans ce cas, nomme l'organisme et la date de la fiche.`;
+export const CONSIGNE_RISQUES = `Les évaluations de risque pays fournies (organismes publics d'assurance-crédit) sont un point de comparaison, pas une source de faits : ne les cite jamais comme preuve d'un événement. Qu'une fiche n'intègre pas un événement postérieur à sa date va de soi : ne le signale jamais. N'en parle que si un fait change le risque de payer, d'investir ou de commercer dans le pays (défaut, sanctions, contrôle des changes, guerre sur son sol, chute du régime, coupure d'une exportation vitale) ET va à l'encontre de la note ou de la tendance. Dis alors ce qui devrait bouger, dans quel sens et par quel mécanisme, en nommant l'organisme et la date de la fiche.`;
 
 /** Codes Natural Earth (ADM0_A3, ceux des zones de la carte) qui diffèrent de l'ISO alpha-3. */
 const ADM0_VERS_ISO: Record<string, string> = { PSX: 'PSE', SDS: 'SSD', KOS: 'XKX' };
