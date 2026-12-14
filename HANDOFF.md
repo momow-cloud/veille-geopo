@@ -6,6 +6,13 @@
 
 ## Prochaine étape
 
+**Délais Gemini partout + « Désaccords » resserrés (14/12 au soir) : committé, NI POUSSÉ NI DÉPLOYÉ, accord de MOH attendu.**
+Pousser suffit pour la collecte et le briefing (Actions lit le dépôt) ; `npm run deployer` pour le Worker. Ensuite :
+1. dans les journaux de collecte, « Modèle écarté : gemini-3.8-flash : délai dépassé (180 s) » à la place de
+   « réseau (fetch failed) », et « sujets » sous 5 min (pointe à 7 min 31 avant) ;
+2. sur le briefing suivant : plus de bilan qui monte ni d'arrondi dans « Désaccords entre sources » ; la section
+   doit disparaître la plupart des jours. Si elle revient, régler la consigne dans `shared/src/prompts.ts`.
+
 **Briefing par mail : abonnement par adresse depuis le 05/12 au soir (Worker `7adf658f`, migration 0017)** — le compte visiteur est partagé, une adresse par compte faisait voir l'adresse de l'abonné à tous les visiteurs. **Historique** : déployé d'abord (Worker `20e2e45b`, accord de MOH « fais tout seul »), secrets GMAIL_ADRESSE et GMAIL_MOT_DE_PASSE posés par MOH (vérifié par wrangler secret list) ; envoi par le Gmail de MOH** (Brevo abandonné :
 inscription trop lourde, décision de MOH). À MOH : validation en deux étapes Google, mot de passe d'application
 (myaccount.google.com/apppasswords), `npx wrangler secret put GMAIL_ADRESSE` et `GMAIL_MOT_DE_PASSE` depuis `worker/`
@@ -373,6 +380,16 @@ Hors du dossier `worker`, les commandes wrangler demandent `--name veille-geopo`
 
 ## Journal
 
+> **14 décembre 2026 (soir) — collecte coupée à 10 min : délais et budget de temps pour Gemini ; « Désaccords » resserrés.**
+> La collecte de 14 h 17 UTC a été coupée par GitHub pendant « sujets » (9 min de silence), sujets du passage perdus. Mesuré sur
+> 100 collectes : 3.8-flash répond aux apports en 110 s (médiane), presque toujours en moins de 180 s, ou jamais ; Node abandonne à 5 min
+> (« fetch failed », 6 fois depuis le 07/12), puis 3.6-flash répond en 70 s au plus. Seul le briefing avait un délai. Désormais :
+> `budgetMs` dans `appelerGemini` (temps total, second tour compris ; ensuite le secours), apports 180 s par modèle et 300 s en tout,
+> tri 60 s et 120 s, Worker 90 s par modèle (20 s pour la traduction), job de collecte à 20 min. **Briefing** : 8 des
+> 10 briefings de décembre ayant la section y mettaient des bilans qui montent dans la journée ou des arrondis (410, 411 ou 413 milliards de dollars
+> pour le même budget japonais) ; consigne réécrite (pas essayée avec un vrai Gemini : pas de clé en local). 204 tests, typecheck
+> propre, essai réel contre un serveur muet. Toujours **0 dossier** en base.
+
 > **14 décembre 2026 — DeepSeek en secours : essayé, écarté, rien de changé au code.** Question de MOH (« il n'y a que
 > Gemini »). Via Workers AI, `deepseek-v4.1-flash-1017` est refusé (« not available on the Workers Free plan ») et les autres
 > DeepSeek sont retirés depuis le 20/11 ; l'API DeepSeek directe est payante (solde à recharger). Pas de comparaison de qualité,
@@ -387,17 +404,6 @@ Hors du dossier `worker`, les commandes wrangler demandent `--name veille-geopo`
 > Lire l'original, version archivée (payants), favori, note, analyse. Un sujet ouvre son suivi. « Lire traduit » ajouté
 > aussi au détail du mode terminal. 202 tests, vérifié en mobile clair/sombre en local. Déployé (Worker `74506cf5`),
 > bundle servi vérifié. Non testé : que chaque source s'affiche bien via Google Translate (certaines le bloquent).
-
-> **5 décembre 2026 (soir, fin) — briefing par mail : abonnement par adresse, plus par compte.** MOH signale que le
-> compte visiteur sert à plusieurs personnes : avec une adresse par compte, chaque visiteur voyait l'adresse de l'abonné dans le
-> bloc « Par mail », pouvait la désabonner ou la remplacer. Migration 0017 : `abonnements` clé `jeton`, `email` unique,
-> `compte_id` = compte d'où vient l'inscription (son rôle choisit la version) ; `envois_briefing` par (`email`, date).
-> `GET /api/abonnement` rend `partage` et `adresses` (vide pour un visiteur) ; `PUT` répond pareil qu'une adresse soit déjà
-> inscrite ou non (pas d'oracle), 5 demandes au plus par compte en 10 min ; `DELETE` réservé aux comptes personnels (un
-> visiteur se désinscrit par le lien du mail) ; `POST /api/abonnement/envoi {email}` : « Recevoir celui d'aujourd'hui », une fois
-> par adresse et par jour, même réponse pour une adresse inconnue. Comptes : nombre d'abonnés, jamais les adresses. Test
-> réécrit (deux personnes sur un compte visiteur), 202 tests ; vu en local (visiteur, 375 px clair). Déployé (Worker
-> `7adf658f`) : l'abonnement existant (1, confirmé) a passé la migration.
 
 ## Décisions (et pourquoi)
 

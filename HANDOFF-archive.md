@@ -1,5 +1,16 @@
 # HANDOFF — archive du journal
 
+> **5 décembre 2026 (soir, fin) — briefing par mail : abonnement par adresse, plus par compte.** MOH signale que le
+> compte visiteur sert à plusieurs personnes : avec une adresse par compte, chaque visiteur voyait l'adresse de l'abonné dans le
+> bloc « Par mail », pouvait la désabonner ou la remplacer. Migration 0017 : `abonnements` clé `jeton`, `email` unique,
+> `compte_id` = compte d'où vient l'inscription (son rôle choisit la version) ; `envois_briefing` par (`email`, date).
+> `GET /api/abonnement` rend `partage` et `adresses` (vide pour un visiteur) ; `PUT` répond pareil qu'une adresse soit déjà
+> inscrite ou non (pas d'oracle), 5 demandes au plus par compte en 10 min ; `DELETE` réservé aux comptes personnels (un
+> visiteur se désinscrit par le lien du mail) ; `POST /api/abonnement/envoi {email}` : « Recevoir celui d'aujourd'hui », une fois
+> par adresse et par jour, même réponse pour une adresse inconnue. Comptes : nombre d'abonnés, jamais les adresses. Test
+> réécrit (deux personnes sur un compte visiteur), 202 tests ; vu en local (visiteur, 375 px clair). Déployé (Worker
+> `7adf658f`) : l'abonnement existant (1, confirmé) a passé la migration.
+
 > **5 décembre 2026 (nuit, suite) — briefing par mail, construit et testé, pas déployé.** Question de MOH (« envoyer
 > chaque jour par mail le briefing aux inscrits ? »), puis « choisis ce qu'il y a de mieux » : **Brevo** (API HTTP, 300 mails/jour,
 > sans carte bancaire). Migration 0016 (`abonnements` : une adresse par compte, jeton aléatoire, `confirme_le` ; `envois_briefing` :

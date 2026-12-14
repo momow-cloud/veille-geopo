@@ -5,6 +5,8 @@ import {
   ACTIONS_ATELIER,
   avisSchema,
   appelerGemini,
+  DELAI_GEMINI_TRADUCTION_MS,
+  DELAI_GEMINI_WORKER_MS,
   blocRisques,
   depotRisqueSchema,
   ficheRisqueMajSchema,
@@ -253,6 +255,7 @@ app.post('/sujets/:id/precedents', async (c) => {
     const { texte, modele } = await appelerGemini({
       cle: c.env.GEMINI_API_KEY,
       modeles: lireModeles(c.env.GEMINI_MODELS),
+      delaiMs: DELAI_GEMINI_WORKER_MS,
       secours: secoursIa(c.env),
       systeme: prompt.systeme,
       message: prompt.message,
@@ -298,6 +301,7 @@ app.post('/fronts/:id/jalons/proposer', async (c) => {
     const { texte } = await appelerGemini({
       cle: c.env.GEMINI_API_KEY,
       modeles: lireModeles(c.env.GEMINI_MODELS),
+      delaiMs: DELAI_GEMINI_WORKER_MS,
       secours: secoursIa(c.env),
       systeme: prompt.systeme,
       message: prompt.message,
@@ -423,6 +427,7 @@ app.post('/fronts/:id/essentiel', async (c) => {
     const { texte, modele } = await appelerGemini({
       cle: c.env.GEMINI_API_KEY,
       modeles: lireModeles(c.env.GEMINI_MODELS),
+      delaiMs: DELAI_GEMINI_WORKER_MS,
       secours: secoursIa(c.env),
       systeme: prompt.systeme,
       message: prompt.message,
@@ -490,6 +495,7 @@ export async function construireFond(
     const { texte, modele } = await appelerGemini({
       cle: env.GEMINI_API_KEY,
       modeles: lireModeles(env.GEMINI_MODELS),
+      delaiMs: DELAI_GEMINI_WORKER_MS,
       secours: secoursIa(env),
       systeme: prompt.systeme,
       message: prompt.message,
@@ -569,6 +575,7 @@ app.post('/hebdo', async (c) => {
     const { texte, modele } = await appelerGemini({
       cle: c.env.GEMINI_API_KEY,
       modeles: lireModeles(c.env.GEMINI_MODELS),
+      delaiMs: DELAI_GEMINI_WORKER_MS,
       secours: secoursIa(c.env),
       systeme: prompt.systeme,
       message: prompt.message,
@@ -614,6 +621,7 @@ async function ecrireSynthese(
     const { texte, modele } = await appelerGemini({
       cle: c.env.GEMINI_API_KEY!,
       modeles: lireModeles(c.env.GEMINI_MODELS),
+      delaiMs: DELAI_GEMINI_WORKER_MS,
       secours: secoursIa(c.env),
       systeme: prompt.systeme,
       message: prompt.message,
@@ -704,6 +712,7 @@ app.post('/traductions', async (c) => {
     const { texte, modele } = await appelerGemini({
       cle: c.env.GEMINI_API_KEY,
       modeles: [...new Set([...MODELES_TRADUCTION, ...lireModeles(c.env.GEMINI_MODELS)])],
+      delaiMs: DELAI_GEMINI_TRADUCTION_MS,
       systeme: prompt.systeme,
       message: prompt.message,
       temperature: 0.1,
@@ -761,6 +770,7 @@ app.post('/risques', async (c) => {
     ({ texte, modele } = await appelerGemini({
       cle: c.env.GEMINI_API_KEY,
       modeles: lireModeles(c.env.GEMINI_MODELS),
+      delaiMs: DELAI_GEMINI_WORKER_MS,
       secours: secoursIa(c.env),
       systeme: prompt.systeme,
       message: prompt.message,
@@ -976,6 +986,7 @@ app.post('/pieces/:id/ia', async (c) => {
     const { texte, modele } = await appelerGemini({
       cle: c.env.GEMINI_API_KEY,
       modeles: lireModeles(c.env.GEMINI_MODELS),
+      delaiMs: DELAI_GEMINI_WORKER_MS,
       secours: secoursIa(c.env),
       systeme: prompt.systeme,
       message: prompt.message,

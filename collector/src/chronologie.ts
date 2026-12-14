@@ -8,7 +8,7 @@
  *  4. « Le fond » (acteurs, enjeux, N.B. historiques) : le Worker l'écrit pour un dossier qui n'en a
  *     pas, ou dont le fond a dépassé son délai, 13 à 18 jours en boucle (`joursFraicheurFond`), un par passage.
  * Les étapes 2 à 4 ne démarrent pas après BUDGET_MS ; le script s'arrête net à ARRET_MS
- * (le job Actions est coupé à 10 min, collecte comprise).
+ * (le job Actions est coupé à 20 min, collecte comprise).
  *
  *   npm run jalons                (VEILLE_API_URL, VEILLE_INGEST_TOKEN, GEMINI_API_KEY)
  *   npm run jalons -- --a-sec     → affiche les jalons proposés sans rien enregistrer
@@ -62,7 +62,7 @@ const gemini = {
   secours: secoursParWorker(config),
   json: true,
   maxSortie: 8_192,
-  fetch: (url: string | URL | Request, init?: RequestInit) => fetch(url, { ...init, signal: AbortSignal.timeout(DELAI_REQUETE_MS) }),
+  delaiMs: DELAI_REQUETE_MS,
 } satisfies Partial<OptionsGemini>;
 
 // 1. Jalons de l'actualité récente.

@@ -5,7 +5,7 @@
  *   npm run sujets                (VEILLE_API_URL, VEILLE_INGEST_TOKEN ; GEMINI_API_KEY facultatif)
  *   npm run sujets -- --a-sec     → affiche le plan et la réponse de Gemini sans rien enregistrer
  */
-import { appelerGemini, SECOND_TOUR_COLLECTEUR_MS, derniereErreurJson, lireModeles, lireReponseApports, lireReponseTri, promptApports, promptTri } from '@veille/shared';
+import { appelerGemini, BUDGET_GEMINI_APPORTS_MS, BUDGET_GEMINI_TRI_MS, DELAI_GEMINI_APPORTS_MS, DELAI_GEMINI_TRI_MS, SECOND_TOUR_COLLECTEUR_MS, derniereErreurJson, lireModeles, lireReponseApports, lireReponseTri, promptApports, promptTri } from '@veille/shared';
 import { configDepuisEnv, envoyerSujets, lireContexteSujets, secoursParWorker } from './api.ts';
 import { appliquerReponse, planifier, planifierTri, verdictsTri } from './sujets.ts';
 
@@ -38,6 +38,8 @@ if (planTri.aJuger.length && cle) {
       temperature: 0,
       json: true,
       maxSortie: 8_192,
+      delaiMs: DELAI_GEMINI_TRI_MS,
+      budgetMs: BUDGET_GEMINI_TRI_MS,
     });
     ecartes = lireReponseTri(texte, prompt);
     if (ecartes) console.log(`Tri (${modele}) : ${planTri.aJuger.length} articles jugés, ${ecartes.size} hors champ.`);
@@ -78,6 +80,8 @@ if (plan.aEvaluer.length && cle) {
       json: true,
       // Les modèles 3.x comptent leur réflexion dans la sortie : large marge pour ~60 apports.
       maxSortie: 32_768,
+      delaiMs: DELAI_GEMINI_APPORTS_MS,
+      budgetMs: BUDGET_GEMINI_APPORTS_MS,
     });
     for (const e of echecs ?? []) console.warn(`Modèle écarté : ${e}`);
     const reponse = lireReponseApports(texte, prompt);

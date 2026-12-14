@@ -20,7 +20,9 @@ jobs:
     # que de secours : il est ignoré quand la variable du dépôt HORLOGE vaut « worker ».
     if: github.event_name != 'schedule' || vars.HORLOGE != 'worker'
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    # Simple filet : les scripts bornent eux-mêmes leurs attentes. À 10 min, une collecte où Gemini
+    # traînait était coupée avant d'enregistrer les sujets (14/12/2026).
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

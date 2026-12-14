@@ -51,6 +51,12 @@ export interface OptionsGemini {
    * comme sur une erreur passagère. Le 21/11, un « fetch failed » a traîné 5 min 32 s.
    */
   delaiMs?: number;
+  /**
+   * Temps total accordé à Gemini (ms), tous modèles et second tour compris. Une fois épuisé, plus aucun
+   * modèle n'est essayé : on passe au secours, puis à l'erreur. Borne un cumul d'appels lents (le 14/12,
+   * « sujets » a attendu plus de 9 min et le job a été coupé).
+   */
+  budgetMs?: number;
   /** Injection de fetch pour les tests. */
   fetch?: typeof fetch;
   /** Injection de l'attente pour les tests. */
@@ -99,7 +105,8 @@ interface CorpsReponse {
 export async function appelerGemini(options: OptionsGemini): Promise<ReponseGemini> {
   const tentatives: string[] = [];
   const avecEchecs = (r: ReponseGemini): ReponseGemini => (tentatives.length ? { ...r, echecs: [...tentatives] } : r);
-  const premier = await unTour(options, tentatives, '');
+  const echeance = options.budgetMs != null ? Date.now() + options.budgetMs : Infinity;
+  const premier = await unTour(options, tentatives, '', echeance);
   if (premier.reponse) return avecEchecs(premier.reponse);
   if (options.secours && !options.fichiers?.length) {
     try {
@@ -112,10 +119,10 @@ export async function appelerGemini(options: OptionsGemini): Promise<ReponseGemi
       tentatives.push(`secours : ${(e as Error).message}`.slice(0, 300));
     }
   }
-  if (!premier.definitif && options.secondTourApresMs != null) {
+  if (!premier.definitif && options.secondTourApresMs != null && Date.now() + options.secondTourApresMs < echeance) {
     const attendre = options.attendre ?? ((ms: number) => new Promise<void>((r) => setTimeout(r, ms)));
     await attendre(options.secondTourApresMs);
-    const second = await unTour(options, tentatives, '2e tour, ');
+    const second = await unTour(options, tentatives, '2e tour, ', echeance);
     if (second.reponse) return avecEchecs(second.reponse);
   }
   throw new ErreurGemini(`Aucun modèle Gemini n'a répondu. ${tentatives.join(' | ')}`, tentatives);
@@ -126,12 +133,19 @@ async function unTour(
   options: OptionsGemini,
   tentatives: string[],
   prefixe: string,
+  echeance: number,
 ): Promise<{ reponse?: ReponseGemini; definitif: boolean }> {
   const faireFetch = options.fetch ?? fetch;
   for (const modele of options.modeles) {
     const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(modele)}:generateContent`;
-    const signal = options.delaiMs != null ? AbortSignal.timeout(options.delaiMs) : undefined;
-    const depasse = () => `${prefixe}${modele} : délai dépassé (${Math.round(options.delaiMs! / 1000)} s)`;
+    const reste = echeance - Date.now();
+    if (reste <= 0) {
+      tentatives.push(`${prefixe}${modele} : pas essayé (temps épuisé)`);
+      break;
+    }
+    const delai = Math.ceil(Math.min(options.delaiMs ?? Infinity, reste));
+    const signal = Number.isFinite(delai) ? AbortSignal.timeout(delai) : undefined;
+    const depasse = () => `${prefixe}${modele} : délai dépassé (${Math.round(delai / 1000)} s)`;
     let reponse: Response;
     try {
       reponse = await faireFetch(url, {
@@ -237,3 +251,18 @@ export const SECOND_TOUR_COLLECTEUR_MS = 60_000;
  * en tout le 22/11) ; 3 minutes laissent la marge d'un long prompt sans attendre 5 minutes un appel mort.
  */
 export const DELAI_GEMINI_BRIEFING_MS = 180_000;
+
+/**
+ * Délais du regroupement en sujets, mesurés sur 100 collectes (du 06 au 14/12/2026) : 3.8-flash répond aux
+ * apports en 110 s en médiane, presque toujours en moins de 180 s, ou jamais (Node abandonne alors au
+ * bout de 5 min) ; 3.6-flash prend le relais en 70 s au plus. Le tri prend 2 à 20 s.
+ */
+export const DELAI_GEMINI_APPORTS_MS = 180_000;
+export const BUDGET_GEMINI_APPORTS_MS = 300_000;
+export const DELAI_GEMINI_TRI_MS = 60_000;
+export const BUDGET_GEMINI_TRI_MS = 120_000;
+
+/** Dans le Worker, quelqu'un attend devant l'écran : mieux vaut passer vite au modèle suivant. */
+export const DELAI_GEMINI_WORKER_MS = 90_000;
+/** Traduction d'un titre et d'un chapô : quelques secondes en temps normal. */
+export const DELAI_GEMINI_TRADUCTION_MS = 20_000;

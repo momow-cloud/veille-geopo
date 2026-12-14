@@ -298,6 +298,11 @@ describe('appelerGeminiExigeant', () => {
 });
 
 describe('filtrerDesaccords', () => {
+  it('la consigne écarte les bilans qui montent et les arrondis', () => {
+    const { systeme } = promptBriefing({ date: '2026-12-14', articles: [], dossiers: [] });
+    expect(systeme).toContain('un bilan qui monte au fil des heures');
+    expect(systeme).toContain('conversions de devises');
+  });
   const essentiel = "## L'essentiel\n- Fait [Le Monde](https://a.fr/1).";
   const debut = `${essentiel}\n\n## Désaccords entre sources\n`;
   const fin = '\n\n## Angles possibles\n- Piste.';
@@ -328,6 +333,20 @@ describe('appelerGemini', () => {
     };
     const r = await appelerGemini({ cle: 'k', modeles: ['lent', 'vif'], systeme: 's', message: 'm', fetch: faux, delaiMs: 20 });
     expect(r).toEqual({ texte: 'ok', modele: 'vif', echecs: ['lent : délai dépassé (0 s)'] });
+  });
+  it('au bout du budget de temps : plus aucun modèle ni second tour, mais le secours répond', async () => {
+    const appels: string[] = [];
+    const pauses: number[] = [];
+    const muet: typeof fetch = (url, init) => {
+      appels.push(String(url));
+      return new Promise<Response>((_, refuser) => init?.signal?.addEventListener('abort', () => refuser(init.signal!.reason)));
+    };
+    const commun = { cle: 'k', modeles: ['a', 'b'], systeme: 's', message: 'm', fetch: muet, delaiMs: 10_000, budgetMs: 30, secondTourApresMs: 1_000, attendre: async (ms: number) => void pauses.push(ms) };
+    const r = await appelerGemini({ ...commun, secours: async () => ({ texte: 'ok', modele: 'secours' }) });
+    expect(r).toEqual({ texte: 'ok', modele: 'secours', echecs: ['a : délai dépassé (0 s)', 'b : pas essayé (temps épuisé)'] });
+    await expect(appelerGemini(commun)).rejects.toThrow(/temps épuisé/);
+    expect(appels).toHaveLength(2);
+    expect(pauses).toEqual([]);
   });
   it('passe au modèle suivant en cas de quota épuisé', async () => {
     const appels: string[] = [];

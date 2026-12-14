@@ -175,7 +175,8 @@ Structure attendue, en Markdown, sans autre titre :
 ${sectionDossiers}## Signaux faibles
 2 à 5 faits mineurs, isolés ou périphériques, qui pourraient compter. Dis pourquoi en une demi-phrase et marque l'incertitude.
 ## Désaccords entre sources
-Seulement quand deux médias différents ou plus racontent le même fait autrement (chiffre, attribution, lecture) : une puce par désaccord, qui dit quoi, avec la référence de chaque source dans la même puce. Deux responsables qui s'opposent dans un même article ne sont pas un désaccord entre sources. Si aucun désaccord réel, omets la section.
+Seulement quand deux médias différents ou plus racontent le même fait autrement (chiffre, attribution, lecture) : une puce par désaccord, qui dit quoi, avec la référence de chaque source dans la même puce. Deux responsables qui s'opposent dans un même article ne sont pas un désaccord entre sources.
+Ne sont pas non plus des désaccords : un bilan qui monte au fil des heures (compare l'heure de publication des articles : le plus récent remplace les autres, donne-le seul, ailleurs, si le fait compte) ; des arrondis ou des conversions de devises ; un média qui en dit seulement moins qu'un autre. Un bilan n'a sa place ici que si deux camps ou deux autorités le contestent ; nomme alors qui avance quel chiffre. Cherche d'abord les écarts d'attribution, de cause ou de lecture. La plupart des jours, la section n'a pas lieu d'être : si aucun désaccord réel, omets-la.
 ## Angles possibles
 2 à 4 questions ou hypothèses à tester qui pourraient nourrir une analyse publiée. Formule-les comme des pistes, pas comme des thèses.
 
