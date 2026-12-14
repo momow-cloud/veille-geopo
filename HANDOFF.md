@@ -6,9 +6,8 @@
 
 ## Prochaine étape
 
-**Consigne du briefing sur les fiches risque et les signaux faibles (14/12, nuit) : committé, NI POUSSÉ NI DÉPLOYÉ, accord de MOH
-attendu.** Pousser suffit pour le briefing ; déployer pour « Face au risque pays », l'atelier et l'âge affiché des fiches. À juger sur
-le briefing suivant : zéro ou une remarque Bpifrance, jamais « la fiche n'intègre pas… » ; signaux faibles sans formule de fin creuse.
+**Consigne du briefing sur les fiches risque et les signaux faibles (14/12, nuit) : poussé et déployé** (Worker `69011191`, accord
+de MOH ; pages 200, API 401 sans session, CI verte). À juger sur le briefing du 15/12 : zéro ou une remarque Bpifrance, jamais « la fiche n'intègre pas… » ; signaux faibles sans formule de fin creuse.
 Si Gemini persiste, retirer les fiches du prompt du briefing (`risques` dans `collector/src/briefing.ts`) : décision de MOH.
 
 **Choix des articles du briefing (14/12, nuit) : poussé et déployé** (Worker `d98391ca`, accord de MOH ;
@@ -17,7 +16,7 @@ semaine, lire dans le journal du briefing « Fenêtre de 24 h : … sujets gard�
 (moins de 400 000 caractères).
 
 **Délais Gemini partout + « Désaccords » resserrés (14/12 au soir) : poussé et déployé** (Worker `b4dd77c0`, accord de MOH ; pages 200, API 401 sans session, CI verte).
-Première collecte avec le correctif : 20 h 17 UTC le 14/12, pas encore vue. À vérifier :
+Collecte de 20 h 17 UTC le 14/12 réussie en 3 min 25 (3.8-flash en 503, 3.6-flash a pris le relais) ; le délai de 180 s n'a pas encore joué. À vérifier :
 1. dans les journaux de collecte, « Modèle écarté : gemini-3.8-flash : délai dépassé (180 s) » à la place de
    « réseau (fetch failed) », et « sujets » sous 5 min (pointe à 7 min 31 avant) ;
 2. sur le briefing suivant : plus de bilan qui monte ni d'arrondi dans « Désaccords entre sources » ; la section
