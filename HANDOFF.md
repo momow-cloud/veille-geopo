@@ -6,6 +6,11 @@
 
 ## Prochaine étape
 
+**Choix des articles du briefing (14/12, nuit) : committé, NI POUSSÉ NI DÉPLOYÉ, accord de MOH attendu.** Déployer le Worker
+(il renvoie `sujetId` et 1 500 articles) **et** pousser (collecteur) ; l'un sans l'autre marche, sans le tri par sujet. Ensuite, un jour de
+semaine, lire dans le journal du briefing « Fenêtre de 24 h : … sujets gardés sur … » (absent si rien n'est écarté) et « Prompt : »
+(moins de 400 000 caractères).
+
 **Délais Gemini partout + « Désaccords » resserrés (14/12 au soir) : poussé et déployé** (Worker `b4dd77c0`, accord de MOH ; pages 200, API 401 sans session, CI verte).
 Première collecte avec le correctif : 20 h 17 UTC le 14/12, pas encore vue. À vérifier :
 1. dans les journaux de collecte, « Modèle écarté : gemini-3.8-flash : délai dépassé (180 s) » à la place de
@@ -380,6 +385,14 @@ Hors du dossier `worker`, les commandes wrangler demandent `--name veille-geopo`
 
 ## Journal
 
+> **14 décembre 2026 (nuit) — briefing : la matinée de la veille n'est plus perdue.** Sous le plafond de 800, on gardait les plus
+> récents : tombaient les articles parus juste après le briefing précédent, donc lus par aucun briefing (le 11/12, de 5 h 20 à
+> 10 h 44 UTC). Rejoué sur les vrais articles des 09, 10 et 11/12 : 46 à 76 sujets entiers perdus par jour (gallium chinois vers les
+> États-Unis, mobilité militaire de l'UE, AP au Darfour), quand le plus gros gardait jusqu'à 78 articles. Désormais `choisirArticlesBriefing` prend un
+> article par sujet, puis un deuxième…, sources différentes d'abord, et le plafond passe à 1 000 (~300 000 caractères) : plus
+> rien d'écarté ces trois jours-là. 205 tests. Usage en base : 0 dossier, 0 note, 0 favori, 0 pièce, 1 abonné au mail
+> (envoyé chaque matin depuis le 06/12) : c'est le briefing qui sert, l'améliorer d'abord.
+
 > **14 décembre 2026 (soir) — collecte coupée à 10 min : délais et budget de temps pour Gemini ; « Désaccords » resserrés.**
 > La collecte de 14 h 17 UTC a été coupée par GitHub pendant « sujets » (9 min de silence), sujets du passage perdus. Mesuré sur
 > 100 collectes : 3.8-flash répond aux apports en 110 s (médiane), presque toujours en moins de 180 s, ou jamais ; Node abandonne à 5 min
@@ -396,14 +409,6 @@ Hors du dossier `worker`, les commandes wrangler demandent `--name veille-geopo`
 > donc. Répondent en gratuit : Mistral Small 3.1 (vérifié avec le vrai `demanderSecours`, texte et JSON), `qwen3.8-27b`,
 > `gpt-oss-120b`, `gemma-4-26b-a4b-it`, `glm-4.7-flash` (appel minuscule seulement, qualité non jugée). Briefings du 03 au 14/12 :
 > tous écrits par Gemini (7 fois 3.8-flash, 4 fois 3.6-flash, 1 fois flash-lite le 08/12), jamais par le secours.
-
-> **6 décembre 2026 — fil mobile : toucher un article ouvre une fiche de lecture dans l'appli.** Demande de MOH :
-> sur téléphone, la carte menait droit au site de la source. Désormais (`FeuilleLecture`, `components/articles.tsx`)
-> une feuille montre titre et chapô (traduits si le mode est actif), puis : Traduire le titre et le chapô, Lire
-> l'article traduit (Google Translate, `lienTraduit` : la page est chargée par le navigateur, rien n'entre dans l'outil),
-> Lire l'original, version archivée (payants), favori, note, analyse. Un sujet ouvre son suivi. « Lire traduit » ajouté
-> aussi au détail du mode terminal. 202 tests, vérifié en mobile clair/sombre en local. Déployé (Worker `74506cf5`),
-> bundle servi vérifié. Non testé : que chaque source s'affiche bien via Google Translate (certaines le bloquent).
 
 ## Décisions (et pourquoi)
 

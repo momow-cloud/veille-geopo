@@ -77,6 +77,8 @@ export interface ContexteBriefing {
     titre: string;
     resume: string;
     publieLe: string;
+    /** Sujet de regroupement ; absent d'un Worker antérieur au 15/12/2026. */
+    sujetId?: string | null;
   }[];
   dossiers: {
     id: string;

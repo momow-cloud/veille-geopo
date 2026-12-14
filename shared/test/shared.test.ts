@@ -155,6 +155,14 @@ describe('tour de la nuit de Courrier international', () => {
     expect(choix.map((a) => a.id)).toEqual(['r1', 'n', 'd']);
     expect(choisirArticlesBriefing([art('a', 'A', 2), art('b', 'B', 1)], 3).map((a) => a.id)).toEqual(['a', 'b']);
   });
+  it('sous le plafond, écarte la redondance d’un gros sujet plutôt que les sujets anciens', () => {
+    const a = (id: string, source: string, sujetId?: string) => ({ id, source, url: `https://x.org/${id}`, titre: id, resume: '', publieLe: '2026-12-10T08:00:00Z', ...(sujetId ? { sujetId } : {}) });
+    // Du plus récent au plus ancien : quatre articles du même sujet, puis deux sujets seuls.
+    const liste = [a('g1', 'Reuters', 'g'), a('g2', 'Reuters', 'g'), a('g3', 'Reuters', 'g'), a('g4', 'Le Monde', 'g'), a('s1', 'AP', 's1'), a('s2', 'AP')];
+    expect(choisirArticlesBriefing(liste, 3).map((x) => x.id)).toEqual(['g1', 's1', 's2']);
+    // Une autre source passe avant le deuxième article de Reuters.
+    expect(choisirArticlesBriefing(liste, 4).map((x) => x.id)).toEqual(['g1', 'g4', 's1', 's2']);
+  });
 });
 
 describe('références du briefing écrites en noms de source', () => {

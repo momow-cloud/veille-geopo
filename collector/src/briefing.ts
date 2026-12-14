@@ -12,12 +12,12 @@ import { configDepuisEnv, envoyerBriefing, lireContexte, secoursParWorker, type 
 import { raisonDeSauter } from './creneau.ts';
 
 /**
- * Au-delà, on garde les plus récents. 350 jusqu'au 01/12 : 250 articles écartés certains jours (procès
- * Duterte perdu le 01/12) pour ~40 000 tokens en entrée, loin du quota. 800 (~430 caractères par article
- * le 22/11, soit ~355 000) garde le prompt sous les 400 000 caractères qu'accepte le secours
- * (/api/ingest/ia) ; au-delà, seul le secours échoue. Le Worker en renvoie 1 000 au plus.
+ * Au-delà, on écarte d'abord la redondance des gros sujets (`choisirArticlesBriefing`). 350 jusqu'au
+ * 01/12, 800 jusqu'au 14/12 : 76 à 142 articles tombaient encore en semaine. Mesuré du 12 au 14/12 :
+ * ~300 caractères par article, fiches risque comprises (239 802 pour 800), donc ~300 000 pour 1 000, sous les
+ * 400 000 qu'accepte le secours (/api/ingest/ia). Le Worker en renvoie 1 500 au plus.
  */
-const MAX_ARTICLES = 800;
+const MAX_ARTICLES = 1_000;
 
 const config = configDepuisEnv();
 const cle = process.env.GEMINI_API_KEY;
@@ -56,12 +56,12 @@ const date = dateParis();
 // Fiches de risque pays : notes et dates seulement (les points pèseraient sur un prompt déjà long).
 const risques = (contexte.risques ?? []).map((r) => ({ ...r, points: [] }));
 console.log(`Briefing du ${date} : ${articles.length} articles, ${contexte.dossiers.length} dossiers, ${risques.length} fiches risque pays.`);
-// Mesure : combien d'articles le plafond écarte, et la taille du prompt (le Worker en renvoie 1 000 au plus).
+// Mesure : combien d'articles le plafond écarte, et la taille du prompt (le Worker en renvoie 1 500 au plus).
 const ecartes = contexte.articles.length - articles.length;
 if (ecartes > 0) {
-  const total = contexte.articles.length >= 1000 ? '1 000 ou plus' : String(contexte.articles.length);
-  const coupure = articles.at(-1)?.publieLe ?? '?';
-  console.log(`Fenêtre de 24 h : ${total} articles, ${ecartes} écartés (gardés : publiés après ${coupure}).`);
+  const total = contexte.articles.length >= 1500 ? '1 500 ou plus' : String(contexte.articles.length);
+  const sujets = (liste: typeof articles) => new Set(liste.map((a) => a.sujetId ?? a.id)).size;
+  console.log(`Fenêtre de 24 h : ${total} articles, ${ecartes} écartés ; ${sujets(articles)} sujets gardés sur ${sujets(contexte.articles)}.`);
 }
 
 async function generer(dossiers: ContexteBriefing['dossiers'], briefingPrecedent: string | null): Promise<{ contenu: string; modele: string }> {

@@ -1,5 +1,13 @@
 # HANDOFF — archive du journal
 
+> **6 décembre 2026 — fil mobile : toucher un article ouvre une fiche de lecture dans l'appli.** Demande de MOH :
+> sur téléphone, la carte menait droit au site de la source. Désormais (`FeuilleLecture`, `components/articles.tsx`)
+> une feuille montre titre et chapô (traduits si le mode est actif), puis : Traduire le titre et le chapô, Lire
+> l'article traduit (Google Translate, `lienTraduit` : la page est chargée par le navigateur, rien n'entre dans l'outil),
+> Lire l'original, version archivée (payants), favori, note, analyse. Un sujet ouvre son suivi. « Lire traduit » ajouté
+> aussi au détail du mode terminal. 202 tests, vérifié en mobile clair/sombre en local. Déployé (Worker `74506cf5`),
+> bundle servi vérifié. Non testé : que chaque source s'affiche bien via Google Translate (certaines le bloquent).
+
 > **5 décembre 2026 (soir, fin) — briefing par mail : abonnement par adresse, plus par compte.** MOH signale que le
 > compte visiteur sert à plusieurs personnes : avec une adresse par compte, chaque visiteur voyait l'adresse de l'abonné dans le
 > bloc « Par mail », pouvait la désabonner ou la remplacer. Migration 0017 : `abonnements` clé `jeton`, `email` unique,

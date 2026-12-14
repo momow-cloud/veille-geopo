@@ -85,11 +85,31 @@ export function racinesDeLaNuit(titre: string): string[][] {
 const LIES_PAR_SUJET = 6;
 
 /**
- * Choisit les articles du briefing sous le plafond : le tour de la nuit, puis, pour chacun de
- * ses sujets, les articles qui en parlent (le 01/12, le procès Duterte, sujet « Philippines »,
- * tombait sous la coupure des 350 plus récents), puis les plus récents. Ordre d'origine conservé.
+ * Rang de chaque article dans son sujet : 0 pour le premier gardé, 1 pour le suivant… Une source
+ * déjà prise passe après les autres, pour garder des points de vue différents ; à égalité, le plus récent.
  */
-export function choisirArticlesBriefing<T extends ArticleContexte>(articles: T[], max: number): T[] {
+function rangsDansSujet<T extends ArticleContexte & { sujetId?: string | null }>(articles: T[]): Map<T, number> {
+  const parSujet = new Map<string, { a: T; tour: number }[]>();
+  for (const a of articles) {
+    const cle = a.sujetId ?? a.id;
+    const groupe = parSujet.get(cle) ?? [];
+    groupe.push({ a, tour: groupe.filter((g) => g.a.source === a.source).length });
+    parSujet.set(cle, groupe);
+  }
+  const rangs = new Map<T, number>();
+  for (const groupe of parSujet.values()) groupe.sort((x, y) => x.tour - y.tour).forEach(({ a }, i) => rangs.set(a, i));
+  return rangs;
+}
+
+/**
+ * Choisit les articles du briefing sous le plafond (`articles` va du plus récent au plus ancien) :
+ * le tour de la nuit, puis, pour chacun de ses sujets, les articles qui en parlent (le 01/12, le procès
+ * Duterte, sujet « Philippines », tombait sous la coupure), puis un article par sujet, un deuxième, etc.
+ * Garder les plus récents perdait pour de bon la matinée de la veille, parue juste après le briefing
+ * précédent : 46 à 76 sujets entiers par jour du 09 au 11/12, quand le plus gros gardait 78 articles.
+ * Ordre d'origine conservé.
+ */
+export function choisirArticlesBriefing<T extends ArticleContexte & { sujetId?: string | null }>(articles: T[], max: number): T[] {
   const nuits = articles.filter(estTourDeLaNuit);
   const gardes = new Set<T>(nuits);
   const sujets = nuits.flatMap((n) => racinesDeLaNuit(n.titre));
@@ -105,7 +125,9 @@ export function choisirArticlesBriefing<T extends ArticleContexte>(articles: T[]
       }
     }
   }
-  for (const a of articles) {
+  const rangs = rangsDansSujet(articles);
+  // Tri stable : à rang égal, les plus récents d'abord.
+  for (const a of [...articles].sort((x, y) => rangs.get(x)! - rangs.get(y)!)) {
     if (gardes.size >= max) break;
     gardes.add(a);
   }
