@@ -349,7 +349,7 @@ describe('appelerGemini', () => {
       appels.push(String(url));
       return new Promise<Response>((_, refuser) => init?.signal?.addEventListener('abort', () => refuser(init.signal!.reason)));
     };
-    const commun = { cle: 'k', modeles: ['a', 'b'], systeme: 's', message: 'm', fetch: muet, delaiMs: 10_000, budgetMs: 30, secondTourApresMs: 1_000, attendre: async (ms: number) => void pauses.push(ms) };
+    const commun = { cle: 'k', modeles: ['a', 'b'], systeme: 's', message: 'm', fetch: muet, delaiMs: 10_000, budgetMs: 200, secondTourApresMs: 1_000, attendre: async (ms: number) => void pauses.push(ms) };
     const r = await appelerGemini({ ...commun, secours: async () => ({ texte: 'ok', modele: 'secours' }) });
     expect(r).toEqual({ texte: 'ok', modele: 'secours', echecs: ['a : délai dépassé (0 s)', 'b : pas essayé (temps épuisé)'] });
     await expect(appelerGemini(commun)).rejects.toThrow(/temps épuisé/);

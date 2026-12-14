@@ -6,8 +6,8 @@
 
 ## Prochaine étape
 
-**Choix des articles du briefing (14/12, nuit) : committé, NI POUSSÉ NI DÉPLOYÉ, accord de MOH attendu.** Déployer le Worker
-(il renvoie `sujetId` et 1 500 articles) **et** pousser (collecteur) ; l'un sans l'autre marche, sans le tri par sujet. Ensuite, un jour de
+**Choix des articles du briefing (14/12, nuit) : poussé et déployé** (Worker `d98391ca`, accord de MOH ;
+pages 200, API 401 sans session). Premier briefing concerné : celui du 15/12. À vérifier, un jour de
 semaine, lire dans le journal du briefing « Fenêtre de 24 h : … sujets gardés sur … » (absent si rien n'est écarté) et « Prompt : »
 (moins de 400 000 caractères).
 

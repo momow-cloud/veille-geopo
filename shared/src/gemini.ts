@@ -139,7 +139,8 @@ async function unTour(
   for (const modele of options.modeles) {
     const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(modele)}:generateContent`;
     const reste = echeance - Date.now();
-    if (reste <= 0) {
+    // Moins d'un dixième du budget : le modèle n'aurait pas le temps de répondre.
+    if (reste < (options.budgetMs ?? 0) / 10) {
       tentatives.push(`${prefixe}${modele} : pas essayé (temps épuisé)`);
       break;
     }
