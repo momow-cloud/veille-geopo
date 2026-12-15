@@ -1,5 +1,15 @@
 # HANDOFF — archive du journal
 
+> **14 décembre 2026 (soir) — collecte coupée à 10 min : délais et budget de temps pour Gemini ; « Désaccords » resserrés.**
+> La collecte de 14 h 17 UTC a été coupée par GitHub pendant « sujets » (9 min de silence), sujets du passage perdus. Mesuré sur
+> 100 collectes : 3.8-flash répond aux apports en 110 s (médiane), presque toujours en moins de 180 s, ou jamais ; Node abandonne à 5 min
+> (« fetch failed », 6 fois depuis le 07/12), puis 3.6-flash répond en 70 s au plus. Seul le briefing avait un délai. Désormais :
+> `budgetMs` dans `appelerGemini` (temps total, second tour compris ; ensuite le secours), apports 180 s par modèle et 300 s en tout,
+> tri 60 s et 120 s, Worker 90 s par modèle (20 s pour la traduction), job de collecte à 20 min. **Briefing** : 8 des
+> 10 briefings de décembre ayant la section y mettaient des bilans qui montent dans la journée ou des arrondis (410, 411 ou 413 milliards de dollars
+> pour le même budget japonais) ; consigne réécrite (pas essayée avec un vrai Gemini : pas de clé en local). 204 tests, typecheck
+> propre, essai réel contre un serveur muet. Toujours **0 dossier** en base.
+
 > **14 décembre 2026 — DeepSeek en secours : essayé, écarté, rien de changé au code.** Question de MOH (« il n'y a que
 > Gemini »). Via Workers AI, `deepseek-v4.1-flash-1017` est refusé (« not available on the Workers Free plan ») et les autres
 > DeepSeek sont retirés depuis le 20/11 ; l'API DeepSeek directe est payante (solde à recharger). Pas de comparaison de qualité,

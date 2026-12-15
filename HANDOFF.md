@@ -6,21 +6,11 @@
 
 ## Prochaine étape
 
-**Consigne du briefing sur les fiches risque et les signaux faibles (14/12, nuit) : poussé et déployé** (Worker `69011191`, accord
-de MOH ; pages 200, API 401 sans session, CI verte). À juger sur le briefing du 15/12 : zéro ou une remarque Bpifrance, jamais « la fiche n'intègre pas… » ; signaux faibles sans formule de fin creuse.
-Si Gemini persiste, retirer les fiches du prompt du briefing (`risques` dans `collector/src/briefing.ts`) : décision de MOH.
-
-**Choix des articles du briefing (14/12, nuit) : poussé et déployé** (Worker `d98391ca`, accord de MOH ;
-pages 200, API 401 sans session). Premier briefing concerné : celui du 15/12. À vérifier, un jour de
-semaine, lire dans le journal du briefing « Fenêtre de 24 h : … sujets gardés sur … » (absent si rien n'est écarté) et « Prompt : »
-(moins de 400 000 caractères).
-
-**Délais Gemini partout + « Désaccords » resserrés (14/12 au soir) : poussé et déployé** (Worker `b4dd77c0`, accord de MOH ; pages 200, API 401 sans session, CI verte).
-Collecte de 20 h 17 UTC le 14/12 réussie en 3 min 25 (3.8-flash en 503, 3.6-flash a pris le relais) ; le délai de 180 s n'a pas encore joué. À vérifier :
-1. dans les journaux de collecte, « Modèle écarté : gemini-3.8-flash : délai dépassé (180 s) » à la place de
-   « réseau (fetch failed) », et « sujets » sous 5 min (pointe à 7 min 31 avant) ;
-2. sur le briefing suivant : plus de bilan qui monte ni d'arrondi dans « Désaccords entre sources » ; la section
-   doit disparaître la plupart des jours. Si elle revient, régler la consigne dans `shared/src/prompts.ts`.
+**Briefing du 15/12 relu (premier après les trois déploiements du 14/12) : tout tient.** Zéro remarque Bpifrance ;
+signaux faibles sans chute creuse (un seul faible : « nouveaux billets en euros », anecdotique) ; pas de section « Désaccords » ;
+« Prompt : 289 226 caractères », 962 articles, aucune ligne « Fenêtre de 24 h » (rien d'écarté) ; écrit par 3.6-flash
+(3.8 en 503). Collecte de 06 h 17 UTC : « délai dépassé (180 s) » a joué à la place du « fetch failed », « sujets » en 3 min 42.
+**Rien à régler.** Juger encore « Désaccords » quand la section reviendra (bilans qui montent, arrondis).
 
 **Briefing par mail : abonnement par adresse depuis le 05/12 au soir (Worker `7adf658f`, migration 0017)** — le compte visiteur est partagé, une adresse par compte faisait voir l'adresse de l'abonné à tous les visiteurs. **Historique** : déployé d'abord (Worker `20e2e45b`, accord de MOH « fais tout seul »), secrets GMAIL_ADRESSE et GMAIL_MOT_DE_PASSE posés par MOH (vérifié par wrangler secret list) ; envoi par le Gmail de MOH** (Brevo abandonné :
 inscription trop lourde, décision de MOH). À MOH : validation en deux étapes Google, mot de passe d'application
@@ -389,6 +379,11 @@ Hors du dossier `worker`, les commandes wrangler demandent `--name veille-geopo`
 
 ## Journal
 
+> **15 décembre 2026 — vérification des déploiements du 14/12, rien changé au code.** Briefing du 15/12 : aucune mention
+> Bpifrance, signaux faibles propres, pas de « Désaccords », prompt à 289 226 caractères pour 962 articles, rien d'écarté.
+> Collectes : 3.8-flash écarté par le délai de 180 s (06 h 17 UTC) ou en 503, 3.6-flash prend le relais ; « sujets » 3 min 42.
+> Toujours 0 dossier en base.
+
 > **14 décembre 2026 (nuit, suite) — audit des briefings du 04 au 14/12 : fin du tic Bpifrance.** 14 mentions de fiches en 11 jours, une au
 > moins par jour, presque toutes pour dire qu'une fiche de 2025 « n'intègre pas » l'événement de la veille (et « Allemagne AAA » à propos de l'AfD).
 > Cause : `CONSIGNE_RISQUES` le demandait. Réécrite : seulement si un fait change le risque de payer, d'investir ou de commercer et va à l'encontre
@@ -403,16 +398,6 @@ Hors du dossier `worker`, les commandes wrangler demandent `--name veille-geopo`
 > article par sujet, puis un deuxième…, sources différentes d'abord, et le plafond passe à 1 000 (~300 000 caractères) : plus
 > rien d'écarté ces trois jours-là. 205 tests. Usage en base : 0 dossier, 0 note, 0 favori, 0 pièce, 1 abonné au mail
 > (envoyé chaque matin depuis le 06/12) : c'est le briefing qui sert, l'améliorer d'abord.
-
-> **14 décembre 2026 (soir) — collecte coupée à 10 min : délais et budget de temps pour Gemini ; « Désaccords » resserrés.**
-> La collecte de 14 h 17 UTC a été coupée par GitHub pendant « sujets » (9 min de silence), sujets du passage perdus. Mesuré sur
-> 100 collectes : 3.8-flash répond aux apports en 110 s (médiane), presque toujours en moins de 180 s, ou jamais ; Node abandonne à 5 min
-> (« fetch failed », 6 fois depuis le 07/12), puis 3.6-flash répond en 70 s au plus. Seul le briefing avait un délai. Désormais :
-> `budgetMs` dans `appelerGemini` (temps total, second tour compris ; ensuite le secours), apports 180 s par modèle et 300 s en tout,
-> tri 60 s et 120 s, Worker 90 s par modèle (20 s pour la traduction), job de collecte à 20 min. **Briefing** : 8 des
-> 10 briefings de décembre ayant la section y mettaient des bilans qui montent dans la journée ou des arrondis (410, 411 ou 413 milliards de dollars
-> pour le même budget japonais) ; consigne réécrite (pas essayée avec un vrai Gemini : pas de clé en local). 204 tests, typecheck
-> propre, essai réel contre un serveur muet. Toujours **0 dossier** en base.
 
 ## Décisions (et pourquoi)
 
