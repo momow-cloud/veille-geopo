@@ -6,14 +6,13 @@
 
 ## Prochaine étape
 
-**URGENT (18/12) — GitHub Actions à l'arrêt jusqu'au 01/01/2027 : quota de 2 000 min du compte momow-cloud épuisé.**
-Depuis le 18/12 vers 4 h, chaque collecte et briefing échoue en quelques secondes (« The job was not started because … spending
-limit », mails GitHub « Run failed » + « used 100% »). Les deux dépôts privés (veille-geopo, veille-ecofi) partagent le quota.
-Consommé du 01 au 18/12 (estimé) : Collecte géopo ~736 min, Collecte éco ~1 042, Briefings ~207, Tests ~33 ; une collecte dure
-~3 à 5 min, dont ~2 min 30 d'attente de Gemini dans « sujets ». Au rythme actuel (~3 400 min/mois), le quota retomberait vers le 20/01.
-**Décision attendue de MOH** : (a) passer les deux dépôts en public (minutes illimitées, effet immédiat ; historiques vérifiés
-sans secret le 18/12) ou (b) rester privé : rien ne tourne avant le 01/01, puis réduire (collecte toutes les 4 h, « sujets » moins
-souvent). **Ne jamais poser de budget payant ni de carte.**
+**GitHub Actions : dépôts passés en public le 18/12 (décision de MOH : « fais ce qu'il y a de mieux »).** Le quota de 2 000 min
+du compte momow-cloud était épuisé depuis le 18/12 vers 4 h (collectes et briefings des deux veilles en échec, « spending limit »).
+En public, les minutes sont illimitées et gratuites. Contrôlé avant : historiques sans secret, aucun `pull_request_target`, les PR de
+fork n'ont pas les secrets et attendent une approbation (« first_time_contributors »). Désormais visibles de tous : le code,
+`HANDOFF.md`, `CLAUDE.md`, l'adresse du Worker et l'e-mail des commits. **Ne jamais rien committer de secret** (règle déjà en place).
+À reporter dans l'éco : `timeout-minutes: 20` dans `collecte.yml` (encore à 10, coupe « jalons »).
+Si un jour on repasse en privé : ~3 400 min/mois au rythme actuel, donc réduire d'abord (collecte toutes les 4 h).
 
 Firecrawl (cloud, offre gratuite) : 50 % des 1 000 crédits consommés le 11/12, renouvelés le 25/12. Le mail propose d'ajouter une
 carte (1 500 crédits, puis passage automatique à 19 $/mois) : **refusé d'office**, contrainte 0 €. Lecture d'articles : Firecrawl Local.
@@ -391,9 +390,12 @@ Hors du dossier `worker`, les commandes wrangler demandent `--name veille-geopo`
 
 ## Journal
 
-> **18 décembre 2026 — mails GitHub et Firecrawl lus : Actions bloquées par le quota.** Quota Actions du compte (2 000 min)
-> épuisé le 18/12 : collectes et briefing des deux veilles en échec depuis 4 h, jusqu'au 01/01. Cause vérifiée dans l'annotation
-> des runs. Choix public / privé laissé à MOH (voir Prochaine étape). Firecrawl cloud à 50 % le 11/12, sans conséquence. Rien changé au code.
+> **18 décembre 2026 — quota GitHub Actions épuisé : dépôts passés en public.** Mails lus : quota Actions du compte
+> (2 000 min) épuisé le 18/12, collectes et briefing des deux veilles en échec depuis 4 h. Consommé du 01 au 18/12 : Collecte éco
+> ~1 040 min, géopo ~740, briefings ~210, tests ~30. Historiques et workflows contrôlés, puis veille-geopo et veille-ecofi passés
+> en public ; collectes relancées à 15 h 30 UTC : passées (collecte + sujets) dans les deux. Rattrapage du briefing géopo dans
+> la collecte coupé à 20 min (3.8 et 3.6-flash en 503, échecs affichés seulement à la fin) ; relancé seul : enregistré par
+> 3.5-flash-lite à 16 h. Éco : briefing rattrapé, « jalons » coupé par le timeout de 10 min (jamais porté à 20 dans l'éco). Firecrawl cloud à 50 % le 11/12 : ne pas ajouter de carte. Rien changé au code.
 
 > **15 décembre 2026 — vérification des déploiements du 14/12, rien changé au code.** Briefing du 15/12 : aucune mention
 > Bpifrance, signaux faibles propres, pas de « Désaccords », prompt à 289 226 caractères pour 962 articles, rien d'écarté.
