@@ -6,6 +6,18 @@
 
 ## Prochaine étape
 
+**URGENT (18/12) — GitHub Actions à l'arrêt jusqu'au 01/01/2027 : quota de 2 000 min du compte momow-cloud épuisé.**
+Depuis le 18/12 vers 4 h, chaque collecte et briefing échoue en quelques secondes (« The job was not started because … spending
+limit », mails GitHub « Run failed » + « used 100% »). Les deux dépôts privés (veille-geopo, veille-ecofi) partagent le quota.
+Consommé du 01 au 18/12 (estimé) : Collecte géopo ~736 min, Collecte éco ~1 042, Briefings ~207, Tests ~33 ; une collecte dure
+~3 à 5 min, dont ~2 min 30 d'attente de Gemini dans « sujets ». Au rythme actuel (~3 400 min/mois), le quota retomberait vers le 20/01.
+**Décision attendue de MOH** : (a) passer les deux dépôts en public (minutes illimitées, effet immédiat ; historiques vérifiés
+sans secret le 18/12) ou (b) rester privé : rien ne tourne avant le 01/01, puis réduire (collecte toutes les 4 h, « sujets » moins
+souvent). **Ne jamais poser de budget payant ni de carte.**
+
+Firecrawl (cloud, offre gratuite) : 50 % des 1 000 crédits consommés le 11/12, renouvelés le 25/12. Le mail propose d'ajouter une
+carte (1 500 crédits, puis passage automatique à 19 $/mois) : **refusé d'office**, contrainte 0 €. Lecture d'articles : Firecrawl Local.
+
 **Briefing du 15/12 relu (premier après les trois déploiements du 14/12) : tout tient.** Zéro remarque Bpifrance ;
 signaux faibles sans chute creuse (un seul faible : « nouveaux billets en euros », anecdotique) ; pas de section « Désaccords » ;
 « Prompt : 289 226 caractères », 962 articles, aucune ligne « Fenêtre de 24 h » (rien d'écarté) ; écrit par 3.6-flash
@@ -379,6 +391,10 @@ Hors du dossier `worker`, les commandes wrangler demandent `--name veille-geopo`
 
 ## Journal
 
+> **18 décembre 2026 — mails GitHub et Firecrawl lus : Actions bloquées par le quota.** Quota Actions du compte (2 000 min)
+> épuisé le 18/12 : collectes et briefing des deux veilles en échec depuis 4 h, jusqu'au 01/01. Cause vérifiée dans l'annotation
+> des runs. Choix public / privé laissé à MOH (voir Prochaine étape). Firecrawl cloud à 50 % le 11/12, sans conséquence. Rien changé au code.
+
 > **15 décembre 2026 — vérification des déploiements du 14/12, rien changé au code.** Briefing du 15/12 : aucune mention
 > Bpifrance, signaux faibles propres, pas de « Désaccords », prompt à 289 226 caractères pour 962 articles, rien d'écarté.
 > Collectes : 3.8-flash écarté par le délai de 180 s (06 h 17 UTC) ou en 503, 3.6-flash prend le relais ; « sujets » 3 min 42.
@@ -390,14 +406,6 @@ Hors du dossier `worker`, les commandes wrangler demandent `--name veille-geopo`
 > de la note ; une remarque au plus par briefing. Âge des fiches faux d'un mois (jours / 30) : `moisFiche`, au calendrier,
 > dans les prompts et à l'écran (pas revu dans le navigateur, seul le nombre change). Signaux faibles : plus de « marque
 > l'incertitude », qui donnait des chutes creuses. 205 tests. Consignes pas essayées avec un vrai Gemini.
-
-> **14 décembre 2026 (nuit) — briefing : la matinée de la veille n'est plus perdue.** Sous le plafond de 800, on gardait les plus
-> récents : tombaient les articles parus juste après le briefing précédent, donc lus par aucun briefing (le 11/12, de 5 h 20 à
-> 10 h 44 UTC). Rejoué sur les vrais articles des 09, 10 et 11/12 : 46 à 76 sujets entiers perdus par jour (gallium chinois vers les
-> États-Unis, mobilité militaire de l'UE, AP au Darfour), quand le plus gros gardait jusqu'à 78 articles. Désormais `choisirArticlesBriefing` prend un
-> article par sujet, puis un deuxième…, sources différentes d'abord, et le plafond passe à 1 000 (~300 000 caractères) : plus
-> rien d'écarté ces trois jours-là. 205 tests. Usage en base : 0 dossier, 0 note, 0 favori, 0 pièce, 1 abonné au mail
-> (envoyé chaque matin depuis le 06/12) : c'est le briefing qui sert, l'améliorer d'abord.
 
 ## Décisions (et pourquoi)
 

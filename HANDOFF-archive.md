@@ -1,5 +1,13 @@
 # HANDOFF — archive du journal
 
+> **14 décembre 2026 (nuit) — briefing : la matinée de la veille n'est plus perdue.** Sous le plafond de 800, on gardait les plus
+> récents : tombaient les articles parus juste après le briefing précédent, donc lus par aucun briefing (le 11/12, de 5 h 20 à
+> 10 h 44 UTC). Rejoué sur les vrais articles des 09, 10 et 11/12 : 46 à 76 sujets entiers perdus par jour (gallium chinois vers les
+> États-Unis, mobilité militaire de l'UE, AP au Darfour), quand le plus gros gardait jusqu'à 78 articles. Désormais `choisirArticlesBriefing` prend un
+> article par sujet, puis un deuxième…, sources différentes d'abord, et le plafond passe à 1 000 (~300 000 caractères) : plus
+> rien d'écarté ces trois jours-là. 205 tests. Usage en base : 0 dossier, 0 note, 0 favori, 0 pièce, 1 abonné au mail
+> (envoyé chaque matin depuis le 06/12) : c'est le briefing qui sert, l'améliorer d'abord.
+
 > **14 décembre 2026 (soir) — collecte coupée à 10 min : délais et budget de temps pour Gemini ; « Désaccords » resserrés.**
 > La collecte de 14 h 17 UTC a été coupée par GitHub pendant « sujets » (9 min de silence), sujets du passage perdus. Mesuré sur
 > 100 collectes : 3.8-flash répond aux apports en 110 s (médiane), presque toujours en moins de 180 s, ou jamais ; Node abandonne à 5 min
