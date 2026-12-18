@@ -11,7 +11,7 @@ du compte momow-cloud était épuisé depuis le 18/12 vers 4 h (collectes et bri
 En public, les minutes sont illimitées et gratuites. Contrôlé avant : historiques sans secret, aucun `pull_request_target`, les PR de
 fork n'ont pas les secrets et attendent une approbation (« first_time_contributors »). Désormais visibles de tous : le code,
 `HANDOFF.md`, `CLAUDE.md`, l'adresse du Worker et l'e-mail des commits. **Ne jamais rien committer de secret** (règle déjà en place).
-À reporter dans l'éco : `timeout-minutes: 20` dans `collecte.yml` (encore à 10, coupe « jalons »).
+Éco : `timeout-minutes` de la collecte porté à 20 le 18/12 (commit `416f3a3` de veille-ecofi, poussé).
 Si un jour on repasse en privé : ~3 400 min/mois au rythme actuel, donc réduire d'abord (collecte toutes les 4 h).
 
 Firecrawl (cloud, offre gratuite) : 50 % des 1 000 crédits consommés le 11/12, renouvelés le 25/12. Le mail propose d'ajouter une
