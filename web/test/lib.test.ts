@@ -141,3 +141,28 @@ describe('groupesChronologie', () => {
     ]);
   });
 });
+
+describe('lecture d’un article', () => {
+  it('garde le corps de l’article en blocs de texte, sans le menu ni les scripts', async () => {
+    const { estLArticle, extraireTexte, nombreDeMots } = await import('../src/lib/lecture');
+    const html = `<html><head><title>T</title></head><body>
+      <nav><a href="/">Accueil</a><a href="/monde">Monde</a></nav>
+      <article>
+        <h1>Frappes sur Nikopol</h1>
+        ${Array.from({ length: 8 }, (_, i) => `<p>Point ${i} : la Russie a frappé des cibles dans sept régions au cours de la nuit, dont une voie ferrée à Nikopol, selon Kyiv.</p>`).join('')}
+        <h2>Ce que dit Moscou</h2>
+        <blockquote><p>Des cibles militaires seulement.</p></blockquote>
+        <ul><li>Premier point</li><li>Second point</li></ul>
+        <script>alert(1)</script>
+      </article></body></html>`;
+    const lu = extraireTexte(html, 'https://exemple.org/a');
+    const blocs = lu.blocs;
+    expect(estLArticle('Frappes russes sur Nikopol et sept régions', lu)).toBe(true);
+    expect(estLArticle('Le Sénat bloque le budget de la défense', lu)).toBe(false);
+    expect(blocs.some((b) => b.type === 'intertitre' && b.texte === 'Ce que dit Moscou')).toBe(true);
+    expect(blocs).toContainEqual({ type: 'citation', texte: 'Des cibles militaires seulement.' });
+    expect(blocs.filter((b) => b.type === 'puce')).toHaveLength(2);
+    expect(blocs.some((b) => b.texte.includes('alert') || b.texte.includes('Accueil'))).toBe(false);
+    expect(nombreDeMots(blocs)).toBeGreaterThan(100);
+  });
+});

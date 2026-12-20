@@ -609,6 +609,52 @@ describe('dossiers, notes et pièces', () => {
     expect((await api('/traductions', json('POST', {}))).statut).toBe(400);
   });
 
+  it('lit la page d’un article au clic, sans rien écrire en base', async () => {
+    const corps = `<html><head><meta charset="utf-8"></head><body><article>${'<p>Les frappes ont visé le réseau ferré de Nikopol pendant la nuit.</p>'.repeat(40)}</article></body></html>`;
+    const donnees = await jeuDeDonnees();
+    const directe = await article('https://rfi.fr/lecture-directe');
+    const google = await article('https://news.google.com/rss/articles/CBMiABC?oc=5');
+    const bloquee = await article('https://rfi.fr/lecture-bloquee');
+    const courte = await article('https://rfi.fr/lecture-courte');
+    await ingerer({ ...donnees, articles: [directe, google, bloquee, courte] });
+
+    const appels: string[] = [];
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (entree) => {
+      const url = String(entree instanceof Request ? entree.url : entree);
+      appels.push(url);
+      if (url === 'https://rfi.fr/lecture-directe') return new Response(corps, { headers: { 'content-type': 'text/html; charset=utf-8' } });
+      if (url === 'https://rfi.fr/lecture-courte') return new Response('<p>Accès refusé</p>', { headers: { 'content-type': 'text/html' } });
+      return new Response('bloqué', { status: 403 });
+    });
+
+    const r1 = await api(`/articles/${directe.id}/texte`);
+    expect(r1.statut).toBe(200);
+    expect(r1.corps).toMatchObject({ source: 'directe', url: 'https://rfi.fr/lecture-directe' });
+    expect(r1.corps.html).toContain('Nikopol');
+    expect((await api(`/articles/${bloquee.id}/texte`)).statut).toBe(422);
+    expect((await api(`/articles/${courte.id}/texte`)).statut).toBe(422);
+    // Lien Google News pas encore décodé : le Worker ne va pas chez Google (429 depuis Cloudflare).
+    expect((await api(`/articles/${google.id}/texte`)).statut).toBe(422);
+    expect(appels.some((u) => u.includes('google'))).toBe(false);
+    expect((await api('/articles/inconnu/texte')).statut).toBe(404);
+    expect(await env.DB.prepare("SELECT count(*) n FROM articles WHERE resume LIKE '%Nikopol%'").first('n')).toBe(0);
+  });
+
+  it('remplace les liens Google News par l’adresse décodée, sans changer l’identifiant', async () => {
+    const donnees = await jeuDeDonnees();
+    const google = await article('https://news.google.com/rss/articles/CBMiXYZ?oc=5');
+    await ingerer({ ...donnees, articles: [google] });
+    const jeton = { authorization: `Bearer ${JETON_INGEST}` };
+    const liste = await requete('/api/ingest/liens-google', { headers: jeton });
+    expect(((await liste.json()) as any).liens).toEqual([{ id: google.id, url: google.url }]);
+    const r = await requete('/api/ingest/liens-google', json('POST', { liens: [{ id: google.id, url: 'https://www.reuters.com/vrai' }] }, jeton));
+    expect(await r.json()).toEqual({ remplaces: 1 });
+    // La collecte suivante renvoie le lien Google : il ne remplace pas l’adresse décodée.
+    await ingerer({ ...donnees, articles: [google] });
+    expect(await env.DB.prepare('SELECT url FROM articles WHERE id = ?').bind(google.id).first('url')).toBe('https://www.reuters.com/vrai');
+    expect((await requete('/api/ingest/liens-google', json('POST', { liens: [{ id: 'x', url: 'javascript:alert(1)' }] }, jeton))).status).toBe(400);
+  });
+
   it('l’export contient tout ce que l’utilisateur a écrit', async () => {
     await api('/notes', json('POST', { texte: 'Note à sauvegarder' }));
     const { corps } = await api('/export');

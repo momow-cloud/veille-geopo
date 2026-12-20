@@ -112,6 +112,7 @@ export const exigerSession: MiddlewareHandler<Contexte> = async (c, suite) => {
 const PERMIS_VISITEUR: [string, RegExp][] = [
   ['GET', /^\/(articles|articles\/par-ids|jalons\/comptes|hebdo|risques|sources|etat|briefings|briefings\/[^/]+)$/],
   ['GET', /^\/sujets\/[^/]+(\/precedents)?$/],
+  ['GET', /^\/articles\/[^/]+\/texte$/],
   ['GET', /^\/fronts\/[^/]+\/(jalons|page)$/],
   ['POST', /^\/(catalogue\/comptes|traductions|hebdo)$/],
   // Briefing par mail : s'inscrire, recevoir celui du jour. Pas de DELETE : le compte est partagé,

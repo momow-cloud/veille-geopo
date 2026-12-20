@@ -22,6 +22,32 @@ ingest.post('/', async (c) => {
   return c.json(await ingerer(c.env.DB, r.data, retention));
 });
 
+// Liens Google News à remplacer par l'adresse réelle de l'article (décodée par le collecteur, voir liensGoogle.ts).
+ingest.get('/liens-google', async (c) => {
+  const limite = Math.min(Math.max(Number(c.req.query('limite') ?? 40) || 40, 1), 200);
+  const depuis = new Date(Date.now() - 3 * 86_400_000).toISOString();
+  const { results } = await c.env.DB.prepare(
+    'SELECT id, url FROM articles WHERE url LIKE \'https://news.google.com/%\' AND publie_le > ? ORDER BY publie_le DESC LIMIT ?',
+  )
+    .bind(depuis, limite)
+    .all<{ id: string; url: string }>();
+  return c.json({ liens: results });
+});
+
+ingest.post('/liens-google', async (c) => {
+  const r = z
+    .object({ liens: z.array(z.object({ id: z.string().max(64), url: z.string().url().max(2000).regex(/^https?:\/\//) })).max(200) })
+    .safeParse(await c.req.json().catch(() => undefined));
+  if (!r.success) return c.json({ erreur: 'données invalides' }, 400);
+  if (r.data.liens.length === 0) return c.json({ remplaces: 0 });
+  const resultats = await c.env.DB.batch(
+    r.data.liens.map((l) =>
+      c.env.DB.prepare('UPDATE articles SET url = ? WHERE id = ? AND url LIKE \'https://news.google.com/%\'').bind(l.url, l.id),
+    ),
+  );
+  return c.json({ remplaces: resultats.reduce((n, x) => n + (x.meta.changes ?? 0), 0) });
+});
+
 ingest.get('/contexte', async (c) => {
   const heures = Math.min(Math.max(Number(c.req.query('heures') ?? 24) || 24, 1), 168);
   return c.json(await contexteBriefing(c.env.DB, heures));

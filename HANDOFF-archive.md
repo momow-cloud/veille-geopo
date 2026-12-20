@@ -1,5 +1,10 @@
 # HANDOFF — archive du journal
 
+> **15 décembre 2026 — vérification des déploiements du 14/12, rien changé au code.** Briefing du 15/12 : aucune mention
+> Bpifrance, signaux faibles propres, pas de « Désaccords », prompt à 289 226 caractères pour 962 articles, rien d'écarté.
+> Collectes : 3.8-flash écarté par le délai de 180 s (06 h 17 UTC) ou en 503, 3.6-flash prend le relais ; « sujets » 3 min 42.
+> Toujours 0 dossier en base.
+
 > **14 décembre 2026 (nuit, suite) — audit des briefings du 04 au 14/12 : fin du tic Bpifrance.** 14 mentions de fiches en 11 jours, une au
 > moins par jour, presque toutes pour dire qu'une fiche de 2025 « n'intègre pas » l'événement de la veille (et « Allemagne AAA » à propos de l'AfD).
 > Cause : `CONSIGNE_RISQUES` le demandait. Réécrite : seulement si un fait change le risque de payer, d'investir ou de commercer et va à l'encontre

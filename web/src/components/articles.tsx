@@ -9,6 +9,7 @@ import { api } from '@/services/api';
 import type { Article } from '@/services/types';
 import { signaler, signalerErreur, useDroits } from '@/stores';
 import { SuiviSujet, titreLigne } from './Sujet';
+import { TexteArticle } from './TexteArticle';
 import { Feuille } from './ui';
 
 export function CarteArticle({ article, surChangement, compacte = false }: { article: Article; surChangement?: (a: Article) => void; compacte?: boolean }) {
@@ -221,6 +222,7 @@ function FeuilleLecture({
           </>
         )}
       </div>
+      <TexteArticle article={article} />
     </Feuille>
   );
 }

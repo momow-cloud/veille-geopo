@@ -33,6 +33,7 @@ import type { Article, Note } from '@/services/types';
 import { signalerErreur, useDroits, useFiltres, useMiseEnPage } from '@/stores';
 import { FeuilleAjoutPiece, FeuilleNote, lienTraduit } from './articles';
 import { SuiviSujet, titreLigne } from './Sujet';
+import { TexteArticle } from './TexteArticle';
 import { OngletsVue } from './VuesFil';
 
 export function FilTerminal() {
@@ -442,6 +443,8 @@ function Detail({
           {ecrire && bouton('Analyse', FilePlus2, () => actionFeuille('piece'))}
           {bouton('Traduire', Languages, basculerTraduction, traduits.actif)}
         </div>
+
+        {!article.sujet && id === article.id && <TexteArticle article={article} />}
 
         {article.sujet && (
           <section className="mt-6">{sujetId ? <SuiviSujet id={sujetId} courant={article.id} /> : <p className="font-mono text-xs text-encre-3">…</p>}</section>

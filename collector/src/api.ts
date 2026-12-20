@@ -23,7 +23,7 @@ export const PAUSES_MS = [2_000, 8_000];
  * Appel au Worker. `reessayer` : seulement pour un appel qu'on peut rejouer sans doublon (lecture,
  * articles en INSERT OR IGNORE) ; refait l'appel sur une erreur réseau ou un HTTP 5xx.
  */
-async function appeler<T>(config: ConfigApi, chemin: string, init: RequestInit = {}, reessayer = false, pauses = PAUSES_MS): Promise<T> {
+export async function appeler<T>(config: ConfigApi, chemin: string, init: RequestInit = {}, reessayer = false, pauses = PAUSES_MS): Promise<T> {
   const methode = init.method ?? 'GET';
   for (let essai = 0; ; essai++) {
     let reponse: Response;

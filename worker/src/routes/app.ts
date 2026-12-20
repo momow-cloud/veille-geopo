@@ -64,6 +64,7 @@ import * as jalons from '../db/jalons.ts';
 import * as hebdo from '../db/hebdo.ts';
 import * as avis from '../db/avis.ts';
 import * as risques from '../db/risques.ts';
+import { lirePage } from '../lecture.ts';
 import { enregistrerTraductions, preparerTraductions } from '../db/traductions.ts';
 import type { Compte, Contexte, Env } from '../env.ts';
 
@@ -682,6 +683,24 @@ app.put('/jalons/:id', async (c) => {
 app.delete('/jalons/:id', async (c) =>
   (await jalons.supprimerJalon(c.env.DB, c.req.param('id'))) ? c.json({ ok: true }) : c.json({ erreur: 'jalon introuvable' }, 404),
 );
+
+// Lire l'article dans le panneau : la page est cherchée au clic (voir lecture.ts), gardée 6 h dans le cache
+// de Cloudflare, jamais en base.
+app.get('/articles/:id/texte', async (c) => {
+  const id = c.req.param('id');
+  const url = await c.env.DB.prepare('SELECT url FROM articles WHERE id = ?').bind(id).first<string>('url');
+  if (!url) return c.json({ erreur: 'article introuvable' }, 404);
+  const cache = (globalThis as { caches?: { default?: Cache } }).caches?.default;
+  const cle = new Request(`https://lecture.cache/${id}`);
+  const garde = await cache?.match(cle);
+  if (garde) return new Response(garde.body, garde);
+  const page = await lirePage(url);
+  if (!page) return c.json({ erreur: 'Le site ne laisse pas lire cette page.' }, 422);
+  const reponse = c.json(page);
+  reponse.headers.set('cache-control', 'private, max-age=21600');
+  if (cache) c.executionCtx.waitUntil(cache.put(cle, new Response(JSON.stringify(page), { headers: { 'content-type': 'application/json', 'cache-control': 'max-age=21600' } })));
+  return reponse;
+});
 
 app.get('/articles/par-ids', async (c) => {
   const ids = (liste(c.req.query('ids')) ?? []).slice(0, 100);

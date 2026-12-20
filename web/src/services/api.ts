@@ -119,6 +119,14 @@ export const api = {
   articles: (f: FiltresFil, avant?: string | null) => appel<PageArticles>(`/articles${parametres(f, avant)}`),
   articlesParIds: (ids: string[]) =>
     ids.length ? appel<{ articles: Article[] }>(`/articles/par-ids?ids=${ids.join(',')}`) : Promise.resolve({ articles: [] }),
+  /** La page de l'article, cherchée au clic (HTML brut : le texte est extrait par lib/lecture). */
+  texte: (id: string) => appel<{ url: string; source: 'directe'; html: string }>(`/articles/${id}/texte`),
+  /** Repli quand le site bloque le Worker : Jina Reader (gratuit, sans clé), appelé depuis le navigateur. */
+  texteJina: async (url: string): Promise<string> => {
+    const r = await fetch(`https://r.jina.ai/${url}`, { headers: { 'x-return-format': 'html' }, signal: AbortSignal.timeout(30_000) });
+    if (!r.ok) throw new ErreurApi(`Jina Reader : ${r.status}`, r.status);
+    return r.text();
+  },
   favori: (id: string, favori: boolean) => appel(`/articles/${id}/favori`, envoyer('POST', { favori })),
   sujet: (id: string) => appel<DetailSujet>(`/sujets/${id}`),
   /** « Ça rappelle… » : précédents déjà générés (null sinon), ou génération (quota Gemini). */

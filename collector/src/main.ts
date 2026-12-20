@@ -6,6 +6,7 @@
  */
 import { configDepuisEnv, envoyerIngestion } from './api.ts';
 import { collecterTout } from './collecte.ts';
+import { decoderLiensGoogle } from './liensGoogle.ts';
 import { lireSources } from './sources.ts';
 
 const aSec = process.argv.includes('--a-sec');
@@ -35,6 +36,11 @@ const { inseres } = await envoyerIngestion(config, {
   articles,
 });
 console.log(`${inseres} nouveaux articles enregistrés.`);
+try {
+  console.log(`${await decoderLiensGoogle(config)} lien(s) Google News remplacé(s) par l'adresse de l'article.`);
+} catch (e) {
+  console.log(`Liens Google News : ${(e as Error).message}`);
+}
 // Ne fait pas échouer le workflow pour quelques sources en panne : c'est visible dans l'app.
 if (echecs === sources.length) {
   console.error('Toutes les sources ont échoué : problème réseau probable.');
