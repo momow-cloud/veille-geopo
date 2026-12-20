@@ -508,6 +508,23 @@ describe('fil d’articles', () => {
     expect(favoris.map((a: any) => a.id)).toEqual([id]);
     expect((await api('/articles/inexistant/favori', json('POST', { favori: true }))).statut).toBe(404);
   });
+
+  it('ouvre une affaire de plus de 100 articles (limite de variables de D1)', async () => {
+    const donnees = await jeuDeDonnees();
+    donnees.articles = await Promise.all(
+      Array.from({ length: 150 }, (_, i) => article(`https://rfi.fr/affaire-${i}`, { titre: `Épisode ${i}`, publieLe: ilYa(1 + i / 10) })),
+    );
+    await ingerer(donnees);
+    const ids = donnees.articles.map((a) => a.id);
+    const sujet = ids.at(-1)!;
+    await env.DB.prepare('INSERT INTO sujets (id, titre, maj_le) VALUES (?, ?, ?)').bind(sujet, 'Affaire longue', ilYa(0)).run();
+    await env.DB.prepare('UPDATE articles SET sujet_id = ?').bind(sujet).run();
+    await api(`/articles/${sujet}/favori`, json('POST', { favori: true }));
+    const r = await api(`/sujets/${sujet}`);
+    expect(r.statut).toBe(200);
+    expect(r.corps.articles).toHaveLength(150);
+    expect(r.corps.articles.find((a: any) => a.id === sujet).favori).toBe(true);
+  });
 });
 
 describe('dossiers, notes et pièces', () => {

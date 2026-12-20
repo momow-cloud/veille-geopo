@@ -490,11 +490,15 @@ export async function marquerFavori(db: D1Database, compte: string, id: string, 
 /** Remplace le drapeau `favori` (« favori de quelqu'un ») par celui du compte connecté. */
 export async function avecFavoris<T extends { id: string; favori: boolean }>(db: D1Database, compte: string, articles: T[]): Promise<T[]> {
   if (articles.length === 0) return articles;
-  const ids = [...new Set(articles.map((a) => a.id))].slice(0, 400);
-  const { results } = await db
-    .prepare(`SELECT article_id FROM favoris WHERE compte_id = ? AND article_id IN (${ids.map(() => '?').join(',')})`)
-    .bind(compte, ...ids)
-    .all<{ article_id: string }>();
-  const siens = new Set(results.map((r) => r.article_id));
+  const ids = [...new Set(articles.map((a) => a.id))];
+  // D1 refuse plus de 100 variables par requête : une affaire de 270 articles faisait tomber /sujets/:id en 500.
+  const paquets: string[][] = [];
+  for (let i = 0; i < ids.length; i += 90) paquets.push(ids.slice(i, i + 90));
+  const reponses = await db.batch<{ article_id: string }>(
+    paquets.map((p) =>
+      db.prepare(`SELECT article_id FROM favoris WHERE compte_id = ? AND article_id IN (${p.map(() => '?').join(',')})`).bind(compte, ...p),
+    ),
+  );
+  const siens = new Set(reponses.flatMap((r) => r.results.map((x) => x.article_id)));
   return articles.map((a) => ({ ...a, favori: siens.has(a.id) }));
 }
