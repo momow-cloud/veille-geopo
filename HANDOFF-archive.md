@@ -1,5 +1,12 @@
 # HANDOFF — archive du journal
 
+> **18 décembre 2026 — quota GitHub Actions épuisé : dépôts passés en public.** Mails lus : quota Actions du compte
+> (2 000 min) épuisé le 18/12, collectes et briefing des deux veilles en échec depuis 4 h. Consommé du 01 au 18/12 : Collecte éco
+> ~1 040 min, géopo ~740, briefings ~210, tests ~30. Historiques et workflows contrôlés, puis veille-geopo et veille-ecofi passés
+> en public ; collectes relancées à 15 h 30 UTC : passées (collecte + sujets) dans les deux. Rattrapage du briefing géopo dans
+> la collecte coupé à 20 min (3.8 et 3.6-flash en 503, échecs affichés seulement à la fin) ; relancé seul : enregistré par
+> 3.5-flash-lite à 16 h. Éco : briefing rattrapé, « jalons » coupé par le timeout de 10 min (jamais porté à 20 dans l'éco). Firecrawl cloud à 50 % le 11/12 : ne pas ajouter de carte. Rien changé au code.
+
 > **15 décembre 2026 — vérification des déploiements du 14/12, rien changé au code.** Briefing du 15/12 : aucune mention
 > Bpifrance, signaux faibles propres, pas de « Désaccords », prompt à 289 226 caractères pour 962 articles, rien d'écarté.
 > Collectes : 3.8-flash écarté par le délai de 180 s (06 h 17 UTC) ou en 503, 3.6-flash prend le relais ; « sujets » 3 min 42.

@@ -392,16 +392,11 @@ Hors du dossier `worker`, les commandes wrangler demandent `--name veille-geopo`
 
 ## Journal
 
+> **21 décembre 2026 — un article d’une affaire se lit dans le panneau.** Demande de MOH : dans la chronologie d’une affaire (panneau de droite, feuille du téléphone, grand dossier), un appui sur le titre d’un article ouvrait le site ; il ouvre maintenant le texte sur place (`LectureDansSujet` dans `web/src/components/Sujet.tsx`, même `TexteArticle` que pour un article seul), avec « Retour au sujet » et « Voir l’original » toujours visible. Le lien externe au survol reste. 211 tests ; vérifié en local sur une affaire de test (grand écran sombre, téléphone clair). **Pas encore déployé.**
+
 > **20 décembre 2026 (soir) — lecture de l’article dans le panneau (Worker `1fc96eec`).** Demande de MOH (« lire l’article directement à droite », « passe outre les règles » ; ouvert à tous, visiteurs compris) : la règle du 18/11 est levée, CLAUDE.md réécrit. Au clic : `GET /api/articles/:id/texte` (le Worker cherche la page, cache Cloudflare 6 h, rien en D1), sinon Jina Reader appelé **depuis le navigateur** (Jina et Google répondent 429 aux IP de Cloudflare, vérifié dans `wrangler tail`) ; extraction Readability dans le navigateur, rendu en texte seul (aucun HTML du site injecté) ; contrôle du titre contre les pages d’accueil. Testé en prod : 9 sites sur 14 en direct (Le Monde, FT, Nikkei (début seulement), DW, Figaro, Al Jazeera, Le Temps, Kyiv Independent) ; Ouest-France, Libération, NYT, Reuters illisibles. Liens Google News (~25 % des articles) : décodés par le collecteur après l’ingestion (`collector/src/liensGoogle.ts`, 40 par collecte, pause 1,5 s, arrêt au premier 429), `url` remplacée, identifiant inchangé. **Pas encore vu tourner sur GitHub Actions.** 211 tests ; vérifié mobile et grand écran, clair et sombre.
 
 > **20 décembre 2026 — panneau de droite vide sur les grosses affaires : corrigé et déployé (Worker `ab1bf5fb`).** Sous le titre d’une affaire, « … » sans fin : `GET /api/sujets/:id` en 500, « too many SQL variables » (logs `wrangler tail`). `avecFavoris` liait un paramètre par article, et D1 en refuse plus de 100 : toute affaire de plus de ~99 articles tombait. Requête découpée par paquets de 90 dans un `db.batch`. Test ajouté (affaire de 150 articles, échoue sans le correctif). 206 tests. En prod : les 10 premières affaires « Du moment » en 200, chronologie visible (Chrome, compte visiteur).
-
-> **18 décembre 2026 — quota GitHub Actions épuisé : dépôts passés en public.** Mails lus : quota Actions du compte
-> (2 000 min) épuisé le 18/12, collectes et briefing des deux veilles en échec depuis 4 h. Consommé du 01 au 18/12 : Collecte éco
-> ~1 040 min, géopo ~740, briefings ~210, tests ~30. Historiques et workflows contrôlés, puis veille-geopo et veille-ecofi passés
-> en public ; collectes relancées à 15 h 30 UTC : passées (collecte + sujets) dans les deux. Rattrapage du briefing géopo dans
-> la collecte coupé à 20 min (3.8 et 3.6-flash en 503, échecs affichés seulement à la fin) ; relancé seul : enregistré par
-> 3.5-flash-lite à 16 h. Éco : briefing rattrapé, « jalons » coupé par le timeout de 10 min (jamais porté à 20 dans l'éco). Firecrawl cloud à 50 % le 11/12 : ne pas ajouter de carte. Rien changé au code.
 
 ## Décisions (et pourquoi)
 

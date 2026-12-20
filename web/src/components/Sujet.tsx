@@ -12,6 +12,7 @@ import { api } from '@/services/api';
 import type { Article, DetailSujet, Precedents, SujetLie } from '@/services/types';
 import { signalerErreur, useDroits } from '@/stores';
 import { AvisIa, cleAvis } from './AvisIa';
+import { TexteArticle } from './TexteArticle';
 import { Markdown } from './ui';
 
 /** Touche `h` du terminal : demande « Ça rappelle… » pour le sujet affiché à droite. */
@@ -39,7 +40,37 @@ export function useSujet(id: string | null | undefined): DetailSujet | null | 'c
   return detail;
 }
 
-export function ChronologieSujet({ detail, courant }: { detail: DetailSujet; courant?: string }) {
+/**
+ * Titre d'un article de la chronologie : avec `lire`, un appui ouvre le texte sur place ;
+ * sinon c'est un lien vers l'original.
+ */
+function TitreArticle({
+  a,
+  lire,
+  className,
+  title,
+  children,
+}: {
+  a: Article;
+  lire?: ((a: Article) => void) | undefined;
+  className: string;
+  title?: string | undefined;
+  children: React.ReactNode;
+}) {
+  if (lire)
+    return (
+      <button type="button" onClick={() => lire(a)} className={`${className} cursor-pointer text-left`} title={title}>
+        {children}
+      </button>
+    );
+  return (
+    <a href={a.url} target="_blank" rel="noopener noreferrer" className={className} title={title}>
+      {children}
+    </a>
+  );
+}
+
+export function ChronologieSujet({ detail, courant, lire }: { detail: DetailSujet; courant?: string; lire?: (a: Article) => void }) {
   const [reprisesOuvertes, setReprisesOuvertes] = useState(false);
   const fondateur = detail.articles.at(-1);
   const utiles = detail.articles.filter((a) => !a.redondant);
@@ -63,9 +94,9 @@ export function ChronologieSujet({ detail, courant }: { detail: DetailSujet; cou
               </span>
               <LienOriginal url={a.url} payant={a.payant} />
             </div>
-            <a href={a.url} target="_blank" rel="noopener noreferrer" className="mt-0.5 block text-[0.9rem] leading-snug text-encre hover:underline" title={traduits.de(a.id) ? a.titre : undefined}>
+            <TitreArticle a={a} lire={lire} className="mt-0.5 block text-[0.9rem] leading-snug text-encre hover:underline" title={traduits.de(a.id) ? a.titre : undefined}>
               {titre(a)}
-            </a>
+            </TitreArticle>
             {a.apport ? (
               <p className="mt-1 text-[0.86rem] leading-relaxed text-encre-2">
                 <span className="font-mono text-[0.66rem] font-semibold tracking-wider text-accent uppercase">Neuf </span>
@@ -94,10 +125,10 @@ export function ChronologieSujet({ detail, courant }: { detail: DetailSujet; cou
             <ul className="mt-2 space-y-1.5 pl-5">
               {reprises.map((a) => (
                 <li key={a.id} className="group flex items-baseline gap-2 text-[0.84rem] leading-snug">
-                  <a href={a.url} target="_blank" rel="noopener noreferrer" className="min-w-0 flex-1 text-encre-2 hover:underline">
+                  <TitreArticle a={a} lire={lire} className="min-w-0 flex-1 text-encre-2 hover:underline">
                     <span className="font-mono text-[0.66rem] text-encre-3 uppercase">{a.sourceNom} · </span>
                     {titre(a)}
-                  </a>
+                  </TitreArticle>
                   <LienOriginal url={a.url} payant={a.payant} />
                 </li>
               ))}
@@ -112,7 +143,7 @@ export function ChronologieSujet({ detail, courant }: { detail: DetailSujet; cou
 /**
  * « Voir l'original » : apparaît au survol de l'article (toujours visible sur écran tactile).
  */
-function LienOriginal({ url, payant }: { url: string; payant: boolean }) {
+function LienOriginal({ url, payant, toujours = false }: { url: string; payant: boolean; toujours?: boolean }) {
   const classe =
     'flex shrink-0 items-center gap-1 rounded px-1.5 py-0.5 font-mono text-[0.64rem] font-semibold tracking-wider text-accent uppercase normal-nums hover:bg-accent-doux';
   const archive = payant ? lienArchive(url) : undefined;
@@ -128,7 +159,7 @@ function LienOriginal({ url, payant }: { url: string; payant: boolean }) {
         href={url}
         target="_blank"
         rel="noopener noreferrer"
-        className={`${classe} focus-visible:opacity-100 [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:opacity-100`}
+        className={toujours ? classe : `${classe} focus-visible:opacity-100 [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:opacity-100`}
       >
         Voir l’original <ExternalLink size={11} aria-hidden />
       </a>
@@ -142,12 +173,36 @@ function LienOriginal({ url, payant }: { url: string; payant: boolean }) {
  */
 export function SuiviSujet({ id, courant }: { id: string; courant?: string }) {
   const [pile, setPile] = useState<{ id: string; titre: string }[]>([]);
-  useEffect(() => setPile([]), [id]);
+  const [lu, setLu] = useState<Article | null>(null);
+  const haut = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    setPile([]);
+    setLu(null);
+  }, [id]);
   const affiche = pile.at(-1);
   const detail = useSujet(affiche?.id ?? id);
+  // Ouvrir ou refermer un article ramène en haut du suivi, pas en bas du panneau.
+  const remonter = () => requestAnimationFrame(() => haut.current?.scrollIntoView({ block: 'start' }));
+  const lire = useCallback((a: Article) => {
+    setLu(a);
+    remonter();
+  }, []);
+
+  if (lu)
+    return (
+      <div ref={haut} className="scroll-mt-6">
+        <LectureDansSujet
+          article={lu}
+          retour={() => {
+            setLu(null);
+            remonter();
+          }}
+        />
+      </div>
+    );
 
   return (
-    <div>
+    <div ref={haut} className="scroll-mt-6">
       {affiche && (
         <div className="mb-4 border-b border-trait pb-3">
           <button
@@ -168,12 +223,36 @@ export function SuiviSujet({ id, courant }: { id: string; courant?: string }) {
         <p className="font-mono text-xs text-encre-3">…</p>
       ) : (
         <>
-          <ChronologieSujet detail={detail} {...(affiche ? {} : { courant })} />
+          <ChronologieSujet detail={detail} lire={lire} {...(affiche ? {} : { courant })} />
           <SujetsLies lies={detail.lies} ouvrir={(l) => setPile((p) => [...p, { id: l.id, titre: l.titre }])} />
           <GrandsDossiersDuSujet fronts={detail.fronts} />
           <CaRappelle id={affiche?.id ?? id} />
         </>
       )}
+    </div>
+  );
+}
+
+/** Un article du sujet, lu sur place ; « Retour au sujet » ramène à la chronologie. */
+function LectureDansSujet({ article, retour }: { article: Article; retour: () => void }) {
+  const traduits = useTraduits([article.id]);
+  const traduction = traduits.de(article.id);
+  return (
+    <div>
+      <button onClick={retour} className="flex items-center gap-1 font-mono text-[0.68rem] tracking-wide text-encre-3 uppercase hover:text-encre">
+        <ArrowLeft size={12} /> Retour au sujet
+      </button>
+      <div className="mt-3 flex items-baseline gap-2 font-mono text-[0.68rem] tracking-wide text-encre-3 uppercase">
+        <span className="min-w-0 flex-1">
+          <span className="font-semibold text-encre-2">{article.sourceNom}</span> · {depuis(article.publieLe)}
+        </span>
+        <LienOriginal url={article.url} payant={article.payant} toujours />
+      </div>
+      <h3 className="mt-1 font-texte text-[1.15rem] leading-snug font-semibold" title={traduction ? article.titre : undefined}>
+        {traduction?.titre ?? article.titre}
+      </h3>
+      {article.resume && <p className="mt-2 font-texte text-[0.95rem] leading-relaxed text-encre-2">{traduction?.resume || article.resume}</p>}
+      <TexteArticle article={article} />
     </div>
   );
 }
