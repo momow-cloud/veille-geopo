@@ -390,6 +390,8 @@ Hors du dossier `worker`, les commandes wrangler demandent `--name veille-geopo`
 
 ## Journal
 
+> **20 décembre 2026 — panneau de droite vide sur les grosses affaires : corrigé et déployé (Worker `ab1bf5fb`).** Sous le titre d’une affaire, « … » sans fin : `GET /api/sujets/:id` en 500, « too many SQL variables » (logs `wrangler tail`). `avecFavoris` liait un paramètre par article, et D1 en refuse plus de 100 : toute affaire de plus de ~99 articles tombait. Requête découpée par paquets de 90 dans un `db.batch`. Test ajouté (affaire de 150 articles, échoue sans le correctif). 206 tests. En prod : les 10 premières affaires « Du moment » en 200, chronologie visible (Chrome, compte visiteur).
+
 > **18 décembre 2026 — quota GitHub Actions épuisé : dépôts passés en public.** Mails lus : quota Actions du compte
 > (2 000 min) épuisé le 18/12, collectes et briefing des deux veilles en échec depuis 4 h. Consommé du 01 au 18/12 : Collecte éco
 > ~1 040 min, géopo ~740, briefings ~210, tests ~30. Historiques et workflows contrôlés, puis veille-geopo et veille-ecofi passés
@@ -401,13 +403,6 @@ Hors du dossier `worker`, les commandes wrangler demandent `--name veille-geopo`
 > Bpifrance, signaux faibles propres, pas de « Désaccords », prompt à 289 226 caractères pour 962 articles, rien d'écarté.
 > Collectes : 3.8-flash écarté par le délai de 180 s (06 h 17 UTC) ou en 503, 3.6-flash prend le relais ; « sujets » 3 min 42.
 > Toujours 0 dossier en base.
-
-> **14 décembre 2026 (nuit, suite) — audit des briefings du 04 au 14/12 : fin du tic Bpifrance.** 14 mentions de fiches en 11 jours, une au
-> moins par jour, presque toutes pour dire qu'une fiche de 2025 « n'intègre pas » l'événement de la veille (et « Allemagne AAA » à propos de l'AfD).
-> Cause : `CONSIGNE_RISQUES` le demandait. Réécrite : seulement si un fait change le risque de payer, d'investir ou de commercer et va à l'encontre
-> de la note ; une remarque au plus par briefing. Âge des fiches faux d'un mois (jours / 30) : `moisFiche`, au calendrier,
-> dans les prompts et à l'écran (pas revu dans le navigateur, seul le nombre change). Signaux faibles : plus de « marque
-> l'incertitude », qui donnait des chutes creuses. 205 tests. Consignes pas essayées avec un vrai Gemini.
 
 ## Décisions (et pourquoi)
 

@@ -1,5 +1,12 @@
 # HANDOFF — archive du journal
 
+> **14 décembre 2026 (nuit, suite) — audit des briefings du 04 au 14/12 : fin du tic Bpifrance.** 14 mentions de fiches en 11 jours, une au
+> moins par jour, presque toutes pour dire qu'une fiche de 2025 « n'intègre pas » l'événement de la veille (et « Allemagne AAA » à propos de l'AfD).
+> Cause : `CONSIGNE_RISQUES` le demandait. Réécrite : seulement si un fait change le risque de payer, d'investir ou de commercer et va à l'encontre
+> de la note ; une remarque au plus par briefing. Âge des fiches faux d'un mois (jours / 30) : `moisFiche`, au calendrier,
+> dans les prompts et à l'écran (pas revu dans le navigateur, seul le nombre change). Signaux faibles : plus de « marque
+> l'incertitude », qui donnait des chutes creuses. 205 tests. Consignes pas essayées avec un vrai Gemini.
+
 > **14 décembre 2026 (nuit) — briefing : la matinée de la veille n'est plus perdue.** Sous le plafond de 800, on gardait les plus
 > récents : tombaient les articles parus juste après le briefing précédent, donc lus par aucun briefing (le 11/12, de 5 h 20 à
 > 10 h 44 UTC). Rejoué sur les vrais articles des 09, 10 et 11/12 : 46 à 76 sujets entiers perdus par jour (gallium chinois vers les
