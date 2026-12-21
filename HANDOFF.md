@@ -6,7 +6,7 @@
 
 ## Prochaine étape
 
-**Lecture dans le panneau (20/12) : vérifier la collecte suivante (GitHub Actions, après 00 h 17).** Le journal du pas « npm run collecter » doit dire « N lien(s) Google News remplacé(s) » ; si « non décodé (batchexecute 429) » à chaque fois, Google bloque aussi les IP de GitHub : baisser à 15 par collecte ou allonger la pause. Puis, dans l’app, un article Reuters ou AP doit afficher son adresse réelle (Reuters restera illisible : 401 aux robots).
+**Lecture dans le panneau : décodage des liens Google News vérifié en prod le 21/12 (rien à faire).** Collecte de 00 h 17 UTC : « 40 lien(s) Google News remplacé(s) », aucun 429 ; sur les 100 derniers articles, plus aucun lien `news.google.com`, Reuters et AP sur leur adresse réelle. Si un jour « non décodé (batchexecute 429) » revient à chaque collecte : baisser à 15 par collecte ou allonger la pause.
 
 **GitHub Actions : dépôts passés en public le 18/12 (décision de MOH : « fais ce qu'il y a de mieux »).** Le quota de 2 000 min
 du compte momow-cloud était épuisé depuis le 18/12 vers 4 h (collectes et briefings des deux veilles en échec, « spending limit »).
@@ -392,11 +392,11 @@ Hors du dossier `worker`, les commandes wrangler demandent `--name veille-geopo`
 
 ## Journal
 
+> **21 décembre 2026 (nuit) — liens Google News décodés sur GitHub Actions.** Les deux commits de la lecture dans l’affaire étaient restés en local : poussés. Collecte de 00 h 17 UTC (run 50699883134) : 40 liens remplacés, aucun 429. Vérifié par `rechercher_articles` (MCP) : 0 lien Google News sur les 100 derniers articles, Reuters et AP sur `reuters.com` et `apnews.com`.
+
 > **21 décembre 2026 — un article d’une affaire se lit dans le panneau.** Demande de MOH : dans la chronologie d’une affaire (panneau de droite, feuille du téléphone, grand dossier), un appui sur le titre d’un article ouvrait le site ; il ouvre maintenant le texte sur place (`LectureDansSujet` dans `web/src/components/Sujet.tsx`, même `TexteArticle` que pour un article seul), avec « Retour au sujet » et « Voir l’original » toujours visible. Le lien externe au survol reste. 211 tests ; vérifié en local sur une affaire de test (grand écran sombre, téléphone clair). Déployé (Worker `ff953f35`), bundle servi vérifié (« Retour au sujet »).
 
 > **20 décembre 2026 (soir) — lecture de l’article dans le panneau (Worker `1fc96eec`).** Demande de MOH (« lire l’article directement à droite », « passe outre les règles » ; ouvert à tous, visiteurs compris) : la règle du 18/11 est levée, CLAUDE.md réécrit. Au clic : `GET /api/articles/:id/texte` (le Worker cherche la page, cache Cloudflare 6 h, rien en D1), sinon Jina Reader appelé **depuis le navigateur** (Jina et Google répondent 429 aux IP de Cloudflare, vérifié dans `wrangler tail`) ; extraction Readability dans le navigateur, rendu en texte seul (aucun HTML du site injecté) ; contrôle du titre contre les pages d’accueil. Testé en prod : 9 sites sur 14 en direct (Le Monde, FT, Nikkei (début seulement), DW, Figaro, Al Jazeera, Le Temps, Kyiv Independent) ; Ouest-France, Libération, NYT, Reuters illisibles. Liens Google News (~25 % des articles) : décodés par le collecteur après l’ingestion (`collector/src/liensGoogle.ts`, 40 par collecte, pause 1,5 s, arrêt au premier 429), `url` remplacée, identifiant inchangé. **Pas encore vu tourner sur GitHub Actions.** 211 tests ; vérifié mobile et grand écran, clair et sombre.
-
-> **20 décembre 2026 — panneau de droite vide sur les grosses affaires : corrigé et déployé (Worker `ab1bf5fb`).** Sous le titre d’une affaire, « … » sans fin : `GET /api/sujets/:id` en 500, « too many SQL variables » (logs `wrangler tail`). `avecFavoris` liait un paramètre par article, et D1 en refuse plus de 100 : toute affaire de plus de ~99 articles tombait. Requête découpée par paquets de 90 dans un `db.batch`. Test ajouté (affaire de 150 articles, échoue sans le correctif). 206 tests. En prod : les 10 premières affaires « Du moment » en 200, chronologie visible (Chrome, compte visiteur).
 
 ## Décisions (et pourquoi)
 

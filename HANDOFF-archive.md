@@ -1,5 +1,7 @@
 # HANDOFF — archive du journal
 
+> **20 décembre 2026 — panneau de droite vide sur les grosses affaires : corrigé et déployé (Worker `ab1bf5fb`).** Sous le titre d’une affaire, « … » sans fin : `GET /api/sujets/:id` en 500, « too many SQL variables » (logs `wrangler tail`). `avecFavoris` liait un paramètre par article, et D1 en refuse plus de 100 : toute affaire de plus de ~99 articles tombait. Requête découpée par paquets de 90 dans un `db.batch`. Test ajouté (affaire de 150 articles, échoue sans le correctif). 206 tests. En prod : les 10 premières affaires « Du moment » en 200, chronologie visible (Chrome, compte visiteur).
+
 > **18 décembre 2026 — quota GitHub Actions épuisé : dépôts passés en public.** Mails lus : quota Actions du compte
 > (2 000 min) épuisé le 18/12, collectes et briefing des deux veilles en échec depuis 4 h. Consommé du 01 au 18/12 : Collecte éco
 > ~1 040 min, géopo ~740, briefings ~210, tests ~30. Historiques et workflows contrôlés, puis veille-geopo et veille-ecofi passés
