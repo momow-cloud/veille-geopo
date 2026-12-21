@@ -10,6 +10,7 @@
 import { appelerGeminiExigeant, blocRisques, choisirArticlesBriefing, SECOND_TOUR_COLLECTEUR_MS, DELAI_GEMINI_BRIEFING_MS, dateParis, estTourDeLaNuit, filtrerDesaccords, lireModeles, promptBriefing, resoudreReferences, retirerSection } from '@veille/shared';
 import { configDepuisEnv, envoyerBriefing, lireContexte, secoursParWorker, type ContexteBriefing } from './api.ts';
 import { raisonDeSauter } from './creneau.ts';
+import { decoderLiensDuTexte } from './liensGoogle.ts';
 
 /**
  * Au-delà, on écarte d'abord la redondance des gros sujets (`choisirArticlesBriefing`). 350 jusqu'au
@@ -85,7 +86,7 @@ async function generer(dossiers: ContexteBriefing['dossiers'], briefingPrecedent
   });
   for (const e of echecs ?? []) console.warn(`Modèle écarté : ${e}`);
   if (jetons) console.log(`Tokens Gemini : ${jetons.entree} en entrée, ${jetons.sortie} en sortie.`);
-  const brut = filtrerDesaccords(resoudreReferences(texte, prompt.refs));
+  const brut = await decoderLiensDuTexte(filtrerDesaccords(resoudreReferences(texte, prompt.refs)));
   // Garde-fou : sans dossier, le modèle a déjà inventé une section « Dossiers suivis ».
   return {
     contenu: dossiers.length > 0 ? brut : retirerSection(brut, 'Dossiers suivis'),

@@ -63,7 +63,6 @@ sources:
 
   # ── Revues, think tanks et institutions (ajoutés le 15/11/2026) ─────
   - { id: responsible-statecraft, nom: Responsible Statecraft, url: "https://responsiblestatecraft.org/feed/", langue: en, type: revue }
-  - { id: jamestown, nom: Jamestown Foundation, url: "https://jamestown.org/feed/", langue: en, type: think-tank }
   - { id: insight-crime, nom: InSight Crime, url: "https://insightcrime.org/feed/", langue: en, type: revue, regions: [amerique-latine] }
   - { id: aiea, nom: AIEA, url: "https://www.iaea.org/feeds/topnews", langue: en, type: institution }
 
@@ -76,6 +75,8 @@ sources:
   - { id: chatham-house, nom: Chatham House, url: "https://news.google.com/rss/search?q=site:chathamhouse.org+when:7d&hl=en-US&gl=US&ceid=US:en", site: "https://www.chathamhouse.org/", langue: en, type: think-tank }
   - { id: ecfr, nom: ECFR, url: "https://news.google.com/rss/search?q=site:ecfr.eu+when:7d&hl=en-US&gl=US&ceid=US:en", site: "https://ecfr.eu/", langue: en, type: think-tank, regions: [europe] }
   - { id: isw, nom: ISW, url: "https://news.google.com/rss/search?q=site:understandingwar.org+when:7d&hl=en-US&gl=US&ceid=US:en", site: "https://understandingwar.org/", langue: en, type: think-tank }
+  # Le flux direct (jamestown.org/feed) répond 403 depuis le 15/12/2026.
+  - { id: jamestown, nom: Jamestown Foundation, url: "https://news.google.com/rss/search?q=site:jamestown.org+when:7d&hl=en-US&gl=US&ceid=US:en", site: "https://jamestown.org/", langue: en, type: think-tank }
   - { id: brookings, nom: Brookings, url: "https://news.google.com/rss/search?q=site:brookings.edu+when:7d&hl=en-US&gl=US&ceid=US:en", site: "https://www.brookings.edu/", langue: en, type: think-tank }
   - { id: carnegie, nom: Carnegie Endowment, url: "https://news.google.com/rss/search?q=site:carnegieendowment.org+when:7d&hl=en-US&gl=US&ceid=US:en", site: "https://carnegieendowment.org/", langue: en, type: think-tank }
   - { id: csis, nom: CSIS, url: "https://news.google.com/rss/search?q=site:csis.org+when:7d&hl=en-US&gl=US&ceid=US:en", site: "https://www.csis.org/", langue: en, type: think-tank }
